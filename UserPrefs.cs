@@ -88,6 +88,29 @@ public class CalendarPrefs
 }
 
 /// <summary>
+/// The Soundcore earbuds card. Whether the card is shown lives in <see cref="LayoutPrefs"/>
+/// like every other widget; this is only how to talk to the earbuds and what to display.
+/// Nothing here is personal: an empty <see cref="DeviceName"/> means "whatever paired
+/// Soundcore device Windows reports".
+/// </summary>
+public class EarbudsPrefs
+{
+    /// <summary>"" = take the first connected Soundcore device, then any paired one.</summary>
+    public string DeviceName { get; set; } = "";
+
+    /// <summary>How often to ask the earbuds for a fresh reading.</summary>
+    public int PollSeconds { get; set; } = 30;
+
+    public bool ShowCase { get; set; } = true;
+
+    /// <summary>Show the second line (Adaptive / Manual 3 / Transport: Plane).</summary>
+    public bool ShowDetail { get; set; } = true;
+
+    /// <summary>Clamped on read so a hand-edited prefs file cannot spin the radio.</summary>
+    public int EffectivePollSeconds => Math.Clamp(PollSeconds, 10, 600);
+}
+
+/// <summary>
 /// User-editable preferences that do not affect window placement. Kept in the
 /// user's profile (never next to the exe and never in source control) because
 /// account names and app paths are personal.
@@ -105,6 +128,8 @@ public class UserPrefs
     public RatePrefs Rates { get; set; } = new();
     public CalendarPrefs Calendar { get; set; } = new();
     public FlashPrefs Flash { get; set; } = new();
+    public LayoutPrefs Layout { get; set; } = new();
+    public EarbudsPrefs Earbuds { get; set; } = new();
 
     // Off by default: the event log records that a notification arrived and from which
     // app, but not its title, so a log shared for support does not leak message text.

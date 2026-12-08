@@ -46,6 +46,9 @@ public partial class MainWindow
             ApplyClaudeNotConfigured();
     }
 
+    /// <summary>Applies the Classic grid or the custom canvas after a layout change.</summary>
+    internal void ApplyLayout() => Layout.Apply(Prefs.Layout);
+
     /// <summary>Redraws the date line and the five-day strip after a calendar change.</summary>
     internal void RefreshCalendar()
     {

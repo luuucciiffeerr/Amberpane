@@ -130,6 +130,21 @@ public partial class SettingsWindow : Window
                     () => _panel.Prefs.ClaudeMonitorToken, v => _panel.Prefs.ClaudeMonitorToken = v),
                 Text("AI usage status file", "Optional fallback: a status.json on this PC.",
                     () => _panel.Prefs.ClaudeStatusPath, v => _panel.Prefs.ClaudeStatusPath = v),
+
+#if LIBERTYDESK
+                Text("Earbuds device", "Leave empty to use whatever paired Soundcore device Windows reports.",
+                    () => _panel.Prefs.Earbuds.DeviceName, v => _panel.Prefs.Earbuds.DeviceName = v),
+                Number("Earbuds poll seconds", "How often to ask the earbuds for a reading (10 to 600).",
+                    () => _panel.Prefs.Earbuds.PollSeconds,
+                    v => _panel.Prefs.Earbuds.PollSeconds = (int)Math.Round(v)),
+                Toggle("Show the case battery", "The charging case reports its own level on some models.",
+                    () => _panel.Prefs.Earbuds.ShowCase, v => _panel.Prefs.Earbuds.ShowCase = v),
+                Toggle("Show the noise detail", "The line under the mode: Adaptive, Manual 1-5 or Transport.",
+                    () => _panel.Prefs.Earbuds.ShowDetail, v => _panel.Prefs.Earbuds.ShowDetail = v),
+                Action("Open LibertyDesk",
+                    "The earbuds allow one control client. Close LibertyDesk to let this panel read them, or open it to take full control.",
+                    OpenLibertyDesk, "Open"),
+#endif
             },
         });
 
@@ -153,6 +168,43 @@ public partial class SettingsWindow : Window
                     () => _panel.Config.Topmost, v => _panel.Config.Topmost = v),
             },
         });
+
+        var widgetsPage = new Page { Title = "Widgets", Glyph = "\uE71D" };
+        widgetsPage.Fields.Add(Choice("Layout preset",
+            "Classic is the original fixed grid. The others place every card on a 1600 x 828 canvas, so changing it needs no restart and rearranges only what the preset says.",
+            LayoutPresets.All.Select(p => p.Title).ToArray(),
+            () => _panel.Prefs.Layout.ActivePreset.Title,
+            v =>
+            {
+                var preset = LayoutPresets.All
+                    .FirstOrDefault(p => string.Equals(p.Title, v, StringComparison.OrdinalIgnoreCase));
+                if (preset is null) return;
+                _panel.Prefs.Layout.Preset = preset.Id;
+                _panel.ApplyLayout();
+                SetStatus(preset.Help);
+            }));
+        widgetsPage.Fields.Add(Action("Reset this preset",
+            "Drops your edits to the current preset and returns it to the layout it shipped with. Other presets keep their own edits.",
+            () =>
+            {
+                var id = _panel.Prefs.Layout.Preset;
+                _panel.Prefs.Layout.ClearEdits(id);
+                _panel.ApplyLayout();
+                SetStatus("The " + _panel.Prefs.Layout.ActivePreset.Title + " preset is back to its shipped layout.");
+            }, "Reset"));
+        foreach (var widget in WidgetCatalog.All)
+        {
+            var definition = widget;
+            widgetsPage.Fields.Add(Toggle(definition.Descriptor.Title,
+                definition.Descriptor.Category + " widget. Turning it off hides it in every preset; on a canvas preset it also leaves no gap.",
+                () => Placement(definition).Enabled,
+                v =>
+                {
+                    EditPlacement(definition, p => p.Enabled = v);
+                    _panel.ApplyLayout();
+                }));
+        }
+        _pages.Add(widgetsPage);
 
         _pages.Add(new Page
         {
@@ -216,6 +268,31 @@ public partial class SettingsWindow : Window
             },
         });
     }
+
+    /// <summary>The effective placement for a widget in the active preset.</summary>
+    private WidgetPlacement Placement(WidgetDefinition widget) =>
+        _panel.Prefs.Layout.PlacementFor(widget);
+
+    /// <summary>
+    /// Stores an edit for one widget in the active preset. The stock rectangle is copied
+    /// first, so an edit never leaks into another preset or into the shipped default.
+    /// </summary>
+    private void EditPlacement(WidgetDefinition widget, Action<WidgetPlacement> edit)
+    {
+        var layout = _panel.Prefs.Layout;
+        var copy = layout.PlacementFor(widget).Copy();
+        edit(copy);
+        layout.SetEdit(layout.Preset, widget.Descriptor.Id, copy);
+    }
+
+#if LIBERTYDESK
+    private void OpenLibertyDesk()
+    {
+        bool ok = LibertyDeskLocator.Open(out var message);
+        Log.Event("earbuds", "settings: " + message);
+        SetStatus(message);
+    }
+#endif
 
     private static string Version =>
         typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
@@ -427,6 +504,7 @@ public partial class SettingsWindow : Window
             _panel.Prefs.Save();
             var configError = _panel.SaveConfig();
             _panel.RefreshIntegrationState();
+            _panel.ApplyLayout();
             SetStatus(configError == null
                 ? "Saved to " + AppData.Dir
                 : "Preferences saved; placement needs a writable folder: " + configError);
