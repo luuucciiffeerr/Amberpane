@@ -37,6 +37,33 @@ public static class CatAnimation
         return ((step % n) + n) % n;
     }
 
+    public const string BehaviourFull = "full";
+    public const string BehaviourPatrol = "patrol";
+    public const string BehaviourQuiet = "quiet";
+
+    /// <summary>The behaviours the settings offer, in the order it shows them.</summary>
+    public static readonly string[] Behaviours = { BehaviourFull, BehaviourPatrol, BehaviourQuiet };
+
+    public static string NormaliseBehaviour(string? behaviour) =>
+        behaviour == BehaviourPatrol || behaviour == BehaviourQuiet ? behaviour : BehaviourFull;
+
+    /// <summary>
+    /// Chance that a walking tick turns into a sit. Patrol never stops (0), quiet sits most
+    /// of the time, and full is the shipped rhythm: a cat that sits more than it walks is
+    /// furniture.
+    /// </summary>
+    public static double SitChance(string? behaviour) => NormaliseBehaviour(behaviour) switch
+    {
+        BehaviourPatrol => 0,
+        BehaviourQuiet => 0.25,
+        _ => 0.012,
+    };
+
+    /// <summary>Chance that a pause becomes a nap. Patrol never gets that far.</summary>
+    public static double NapChance(string? behaviour) => NormaliseBehaviour(behaviour) == BehaviourPatrol
+        ? 0
+        : 0.05;
+
     /// <summary>An idle pause: 4 to 12 seconds, in ticks (14 ticks is 4.2 s, 40 is 12 s).</summary>
     public static int SitTicks(Random random) => random.Next(14, 41);
 

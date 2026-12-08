@@ -77,6 +77,12 @@ public class CatPrefs
 {
     public bool Enabled { get; set; } = true;
     public int Size { get; set; } = 1;
+
+    /// <summary>0.5 to 2: how fast a tick is. 1 is the art's own rhythm.</summary>
+    public double Speed { get; set; } = 1.0;
+
+    /// <summary><c>full</c> (walk, sit, nap), <c>patrol</c> (never stops) or <c>quiet</c>.</summary>
+    public string Behaviour { get; set; } = CatAnimation.BehaviourFull;
 }
 
 public class FlashPrefs

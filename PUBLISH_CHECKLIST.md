@@ -74,9 +74,10 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
 - [~] **Pixel cat** - drawn from the sprite sheet in `assets/cat/` (text grids, palette,
       generator, contact sheet, 8 frames at 24x24), whole-pixel scaling from the monitor
       scale, a tested schedule for sit/nap/walk, stands down in full screen and in the
-      island and dock, on/off and size settings that apply live (off = zero cat pixels in
-      the frame). *Gap: speed and behaviour settings, and the owner's review of the
-      contact sheet.*
+      island and dock, and on/off, size, speed and behaviour settings that all apply live
+      (off = zero cat pixels in the frame; the behaviour rates are pure functions in
+      `CatAnimation`, so patrol=never-sits and quiet=sits-more are tests rather than
+      vibes). *Gap: the owner's review of the contact sheet.*
 - [~] **Docs** - getting started, configuration, layout, motion, privacy, troubleshooting,
       compatibility, architecture, adding a widget, contributing, security, decisions,
       progress, manual QA, changelog, code of conduct. *Gap: generated-from-schema settings

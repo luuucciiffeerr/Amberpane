@@ -325,6 +325,26 @@ public partial class SettingsWindow : Window
                 Toggle("Pixel cat", "A small cat patrols the card borders, sits for a while and naps. It stands down in full-screen apps and in the island and dock form factors.",
                     () => _panel.Prefs.Cat.Enabled,
                     v => { _panel.Prefs.Cat.Enabled = v; _panel.ApplyCatSettings(); }),
+                Number("Cat speed", "0.5 to 2. Half is a slow stroll, double is brisk, 1 is the rhythm the art was drawn for.",
+                    () => _panel.Prefs.Cat.Speed, v => _panel.Prefs.Cat.Speed = Math.Clamp(v, 0.5, 2)),
+                Choice("Cat behaviour",
+                    "Walk, sit and nap is the shipped rhythm. Patrol never stops walking. Mostly sitting spends most of its time dozing.",
+                    new[] { "Walk, sit and nap", "Patrol only", "Mostly sitting" },
+                    () => _panel.Prefs.Cat.Behaviour switch
+                    {
+                        CatAnimation.BehaviourPatrol => "Patrol only",
+                        CatAnimation.BehaviourQuiet => "Mostly sitting",
+                        _ => "Walk, sit and nap",
+                    },
+                    v =>
+                    {
+                        _panel.Prefs.Cat.Behaviour = v switch
+                        {
+                            "Patrol only" => CatAnimation.BehaviourPatrol,
+                            "Mostly sitting" => CatAnimation.BehaviourQuiet,
+                            _ => CatAnimation.BehaviourFull,
+                        };
+                    }),
                 Choice("Cat size", "How large it is drawn. The art is 24x24 pixels and is always scaled by whole pixels, so the edges stay crisp at any monitor scale.",
                     new[] { "1x", "2x", "3x", "4x" },
                     () => _panel.Prefs.Cat.Size + "x",

@@ -1614,7 +1614,7 @@ public partial class MainWindow
         if (App.SafeMode) return;   // no motion at all in safe mode
         _catTimer = new DispatcherTimer
         {
-            Interval = TimeSpan.FromMilliseconds(CatAnimation.TickMs),
+            Interval = CatTickInterval(),
         };
         _catTimer.Tick += (_, _) => StepCat();
         _catTimer.Start();
@@ -1636,6 +1636,13 @@ public partial class MainWindow
         Log.Event("app", "demo mode " + (on ? "on (tray)" : "off (tray)"));
         if (on) ApplyDemo();
         else Wake();
+    }
+
+    /// <summary>One tick, scaled by the speed setting and clamped so it cannot spin.</summary>
+    private TimeSpan CatTickInterval()
+    {
+        double speed = Math.Clamp(Prefs.Cat.Speed, 0.5, 2.0);
+        return TimeSpan.FromMilliseconds(CatAnimation.TickMs / speed);
     }
 
     internal void ApplyCatSettings()
@@ -1832,13 +1839,14 @@ public partial class MainWindow
 
         ShowCatFrame();
 
+        var behaviour = Prefs.Cat.Behaviour;
         if (Random.Shared.NextDouble() < 0.03) JumpToNeighbour(pt, 44);
-        if (Random.Shared.NextDouble() < 0.012)
+        if (Random.Shared.NextDouble() < CatAnimation.SitChance(behaviour))
         {
             _catPause = CatAnimation.SitTicks(Random.Shared);
             _catState = CatState.Sit;
         }
-        else if (_catPause == 0 && Random.Shared.NextDouble() < 0.004)
+        else if (_catPause == 0 && Random.Shared.NextDouble() < CatAnimation.NapChance(behaviour))
         {
             _catSleep = CatAnimation.SleepTicks(Random.Shared);
             _catState = CatState.Sleep;

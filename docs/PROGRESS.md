@@ -53,6 +53,19 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The cat's speed and temperament are settings, and they are tested
+
+Closes the last gap on the pixel-cat line: `Cat.Speed` (0.5 to 2) changes the stepper's
+interval - the clamp means a hand-edited value cannot spin it - and `Cat.Behaviour` picks
+between `full` (walk, sit and nap), `patrol` (never stops) and `quiet` (mostly dozing).
+
+The rates are pure functions in `CatAnimation` rather than numbers buried in the loop, so
+"patrol never sits" and "quiet sits more than full" are tests instead of vibes, and a
+behaviour value the settings file made up reads as `full` rather than doing something
+strange. Eight new tests cover it; 171/171 overall.
+
+Both settings apply live: `ApplyCatSettings` stops the stepper, rebuilds the sprite at the
+new size and starts again at the new interval.
 ## 2026-12-09 - The motion soak: twelve bursts, nothing accumulates
 
 Plan 11.4 asks for a 60-second soak with animations triggered every five seconds and no
