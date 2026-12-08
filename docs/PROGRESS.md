@@ -3,6 +3,31 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - Phase 2: test project, secret store, safer prefs
+
+- **Tests.** `tests/Amberpane.Tests` (xunit, 10 tests) and `Amberpane.slnx`; `dotnet build`
+  and `dotnet test` at the repository root now cover the app and the tests. Covered:
+  atomic write (content, overwrite, no `.tmp` left, missing folders), legacy migration
+  (copies, leaves the source, never overwrites, writes the marker), prefs round-trip,
+  unknown-key preservation, plaintext-token migration, secret round-trip/removal.
+- **Secrets (rule 9).** `Secrets.cs` stores values with DPAPI for the current user in
+  `secrets.dat`. `ClaudeMonitorToken` is no longer serialized to `prefs.json`; a plaintext
+  value in an older file is moved out on load. The tests assert it appears in neither file.
+- **Forward compatibility.** Unknown keys in `prefs.json` survive a save
+  (`JsonExtensionData`), so upgrading and downgrading cannot silently drop settings.
+- **CLI.** `--version` prints the informational version (redirect stdout to capture it from
+  a GUI-subsystem exe). `--reset-settings` moves `prefs.json`, `settings.json` and
+  `secrets.dat` to timestamped `.bak` files, so the reset is reversible.
+- Verified: solution build 0 warnings, 10/10 tests, `e2e-chat.ps1` chat and fallback both
+  PASS, scrub-check clean.
+
+## 2026-12-08 - M1: real-phone chat confirmed
+
+- The composer delivered a real chat note through a local NectarLink build carrying the
+  `POST /v1/chat` patch (local API level 3): the route answered `200` with an id, and the
+  note arrived on a paired phone as a message bubble. This closes the chat goal at the
+  device level; the automated harness (`tools/e2e-chat.ps1`) covers the transport.
+
 ## 2026-12-08 - M1: chat proved end to end, no phone needed
 
 - The composer was exercised against a stand-in NectarLink (`tools/fake-nectarlink.ps1`) that

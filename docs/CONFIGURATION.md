@@ -123,3 +123,5 @@ taskbar can always come back.
 | `--nectar-dir <dir>` | Read the NectarLink local-API token and port from `<dir>` instead of `%LOCALAPPDATA%\Nectarlink`. Used by `tools/e2e-chat.ps1` to point at a stand-in without touching the real install. |
 | `--settings` | Open the settings window on start. |
 | `--dump-layout [file]` | Write every card rectangle (device-independent pixels) and the window/DE gap to a file (default `layout-dump.json`) and exit. |
+| `--version` | Print the version and exit. A GUI-subsystem exe has no console of its own, so redirect stdout to capture it: `Amberpane.exe --version > version.txt`. |
+| `--reset-settings` | Move `prefs.json`, `settings.json` and `secrets.dat` to timestamped `.bak` files and start from defaults. Nothing is deleted. |
