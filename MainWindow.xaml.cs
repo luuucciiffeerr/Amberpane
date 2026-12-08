@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     internal readonly WidgetConfig Config = WidgetConfig.Load();
     internal readonly UserPrefs Prefs = UserPrefs.Load();
     internal readonly NectarClient Nectar = new();
+    internal readonly LayoutEngine Layout = new();
     internal readonly SystemMetrics MetricsSys = new();
     internal readonly TopProcesses Processes = new();
     internal readonly CancellationTokenSource Cts = new();
@@ -376,6 +377,11 @@ public partial class MainWindow : Window
         // when a notification arrives before the first phone poll.
         if (FindResource("AccentBrush") is SolidColorBrush accent) ApplyFlashBrush(accent.Color);
 
+        Layout.Initialize(name => FindName(name) as FrameworkElement, layoutCanvas, layoutView);
+        Layout.Apply(Prefs.Layout);
+
+        StartEarbuds();
+
         if (App.DemoMode) ApplyDemo();
 
         LayoutDump.ScheduleIfRequested(this);
@@ -403,6 +409,7 @@ public partial class MainWindow : Window
             _clockTimer?.Stop(); _metricTimer?.Stop(); _procTimer?.Stop();
             MetricsSys.Dispose();
             Nectar.Dispose();
+            CloseEarbuds();
         }
         catch { }
     }

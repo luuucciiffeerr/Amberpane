@@ -232,6 +232,11 @@ public partial class MainWindow
                     Ui(ApplyClaudeNotConfigured);
                 }
 
+                // Local Bluetooth, not the network: its own schedule, so a sleeping pair of
+                // earbuds or a wedged radio cannot hold up any other panel. It is a no-op
+                // when the widget is off, which is what "disabled" has to mean.
+                await EarbudsStageAsync(ct).ConfigureAwait(false);
+
                 if (!App.NetworkOff && (DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
                 {
                     _lastReceived = DateTime.UtcNow;
@@ -2134,6 +2139,8 @@ public partial class MainWindow
                 Posted = now.AddMinutes(-9).ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
             },
         });
+
+        ApplyDemoEarbuds();
 
         lvRam.ItemsSource = DemoProcesses(byRam: true);
         lvCpu.ItemsSource = DemoProcesses(byRam: false);

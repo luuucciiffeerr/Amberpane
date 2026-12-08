@@ -14,6 +14,14 @@
       <TranslateTransform x:Name="rootShift" X="0" Y="0"/>
     </Border.RenderTransform>
 
+    <Grid>
+    <!-- Custom layout surface. It shares the window's coordinate space (the Classic
+         preset was measured from here), so a placement matches the grid exactly.
+         Collapsed in Classic, where the grid below is the layout and nothing moves. -->
+    <Viewbox x:Name="layoutView" Stretch="Fill" Visibility="Collapsed" Panel.ZIndex="50">
+      <Canvas x:Name="layoutCanvas" Width="1600" Height="828" Background="Transparent"/>
+    </Viewbox>
+
     <Grid Margin="18,14,18,16">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
@@ -75,7 +83,7 @@
             <RowDefinition Height="Auto"/>
           </Grid.RowDefinitions>
 
-          <Border Grid.Row="0" Style="{StaticResource Card}" Padding="16,12,16,12">
+          <Border x:Name="cardPhonePrimary" Grid.Row="0" Style="{StaticResource Card}" Padding="16,12,16,12">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -367,7 +375,7 @@
           </Grid.RowDefinitions>
 
           <!-- clock + music -->
-          <Border Grid.Row="0" Style="{StaticResource Card}" Padding="14,10">
+          <Border x:Name="cardClock" Grid.Row="0" Style="{StaticResource Card}" Padding="14,10">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="168"/>
@@ -443,7 +451,7 @@
           </Border>
 
           <!-- calendar / weather / currency -->
-          <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,9" Margin="0,12,0,12">
+          <Border x:Name="cardInfo" Grid.Row="1" Style="{StaticResource Card}" Padding="14,9" Margin="0,12,0,12">
             <Grid>
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
@@ -471,7 +479,7 @@
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="11,8">
+            <Border x:Name="cardCpu" Grid.Column="0" Style="{StaticResource Card}" Padding="11,8">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="CPU" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
@@ -483,7 +491,7 @@
               </Grid>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="11,8">
+            <Border x:Name="cardRam" Grid.Column="2" Style="{StaticResource Card}" Padding="11,8">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="RAM" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
@@ -495,7 +503,7 @@
               </Grid>
             </Border>
 
-            <Border Grid.Column="4" Style="{StaticResource Card}" Padding="11,8">
+            <Border x:Name="cardGpu" Grid.Column="4" Style="{StaticResource Card}" Padding="11,8">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock x:Name="gpuLabel" Text="GPU" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" TextTrimming="CharacterEllipsis"/>
@@ -507,7 +515,7 @@
               </Grid>
             </Border>
 
-            <Border Grid.Column="6" Style="{StaticResource Card}" Padding="11,8">
+            <Border x:Name="cardTemps" Grid.Column="6" Style="{StaticResource Card}" Padding="11,8">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="TEMP °C" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
@@ -528,7 +536,7 @@
               </Grid>
             </Border>
 
-            <Border Grid.Column="8" Style="{StaticResource Card}" Padding="11,8">
+            <Border x:Name="cardDisk" Grid.Column="8" Style="{StaticResource Card}" Padding="11,8">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="DISK" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
@@ -540,7 +548,7 @@
               </Grid>
             </Border>
 
-            <Border Grid.Column="10" Style="{StaticResource Card}" Padding="11,8">
+            <Border x:Name="cardNet" Grid.Column="10" Style="{StaticResource Card}" Padding="11,8">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <StackPanel Orientation="Horizontal">
@@ -565,7 +573,7 @@
               <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,11">
+            <Border x:Name="cardProcRam" Grid.Column="0" Style="{StaticResource Card}" Padding="14,11">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid Margin="1,0,1,7">
@@ -611,7 +619,7 @@
               </Grid>
             </Border>
 
-            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,11">
+            <Border x:Name="cardProcCpu" Grid.Column="2" Style="{StaticResource Card}" Padding="14,11">
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <Grid Margin="1,0,1,7">
@@ -659,15 +667,18 @@
           </Grid>
         </Grid>
 
-        <!-- ============ right column: launcher, pins, claude usage ============ -->
+        <!-- ============ right column: launcher, pins, earbuds, claude usage ============
+             Fixed heights, not star rows: these four must render exactly the rectangles the
+             layout engine seeds Custom with, or switching preset would move things around. -->
         <Grid x:Name="rightCol" Grid.Column="4">
           <Grid.RowDefinitions>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="330"/>
+            <RowDefinition Height="164"/>
+            <RowDefinition Height="176"/>
+            <RowDefinition Height="90"/>
           </Grid.RowDefinitions>
 
-          <Border Grid.Row="0" Style="{StaticResource Card}" Padding="13,11">
+          <Border x:Name="cardLaunchers" Grid.Row="0" Style="{StaticResource Card}" Padding="13,11">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -684,7 +695,7 @@
             </Grid>
           </Border>
 
-          <Border Grid.Row="1" Style="{StaticResource Card}" Padding="13,11" Margin="0,12,0,12">
+          <Border x:Name="cardPins" Grid.Row="1" Style="{StaticResource Card}" Padding="13,11" Margin="0,12,0,12">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -701,7 +712,50 @@
             </Grid>
           </Border>
 
-          <Border x:Name="claudeCard" Grid.Row="2" Style="{StaticResource Card}" Padding="13,11">
+          <Border x:Name="cardEarbuds" Grid.Row="2" Style="{StaticResource Card}" Padding="13,11" Margin="0,0,0,12">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <Grid Grid.Row="0" Margin="1,0,1,5">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="EARBUDS" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                <Button x:Name="btnEarbudsRefresh" Grid.Column="1" Content="&#xE72C;" FontFamily="{StaticResource IconFont}"
+                        Click="EarbudsRefresh_Click" Style="{StaticResource MiniButton}" Padding="6,1" Margin="0"
+                        AutomationProperties.Name="Refresh earbuds"
+                        ToolTip="Ask the earbuds for a fresh reading now"/>
+              </Grid>
+              <TextBlock x:Name="vEarbudsName" Grid.Row="1" Text="" FontSize="11.5" FontWeight="SemiBold"
+                         Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="vEarbudsState" Grid.Row="2" Text="" FontSize="10.5" Foreground="{DynamicResource DimBrush}"
+                         TextWrapping="Wrap" Margin="0,1,0,0"/>
+              <StackPanel Grid.Row="3" Orientation="Horizontal" Margin="0,4,0,0" x:Name="vEarbudsBattery">
+                <TextBlock x:Name="vEarbudsLeft" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,12,0"/>
+                <TextBlock x:Name="vEarbudsRight" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,12,0"/>
+                <TextBlock x:Name="vEarbudsCase" Text="" FontSize="12" Foreground="{DynamicResource DimBrush}"/>
+              </StackPanel>
+              <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,5,0,0">
+                <Button x:Name="btnAncNoise" Content="Noise cancelling" Click="EarbudsMode_Click" Tag="anc"
+                        Style="{StaticResource MiniButton}" Padding="8,3" Margin="0,0,5,0"
+                        AutomationProperties.Name="Set noise cancelling"/>
+                <Button x:Name="btnAncTrans" Content="Transparency" Click="EarbudsMode_Click" Tag="trans"
+                        Style="{StaticResource MiniButton}" Padding="8,3" Margin="0,0,5,0"
+                        AutomationProperties.Name="Set transparency"/>
+                <Button x:Name="btnAncNormal" Content="Normal" Click="EarbudsMode_Click" Tag="normal"
+                        Style="{StaticResource MiniButton}" Padding="8,3" Margin="0"
+                        AutomationProperties.Name="Set normal mode"/>
+              </StackPanel>
+              <TextBlock x:Name="vEarbudsDetail" Grid.Row="5" Text="" FontSize="9.5" Foreground="{DynamicResource DimBrush}"
+                         Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
+            </Grid>
+          </Border>
+
+          <Border x:Name="claudeCard" Grid.Row="3" Style="{StaticResource Card}" Padding="13,11">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -808,6 +862,7 @@
       <!-- notification flash: one soft pulse inside the panel, never a window effect and
            never hit-testable (see MainWindow.Flash.cs) -->
       <Border x:Name="flashOverlay" Grid.RowSpan="2" IsHitTestVisible="False" Opacity="0" Panel.ZIndex="60"/>
+      </Grid>
     </Grid>
   </Border>
 </Window>
