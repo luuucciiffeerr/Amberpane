@@ -3,6 +3,45 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - Phase 5 (first slice), release guard, contributor guide
+
+- **Settings search.** A box in the header filters **every page at once** by label or help
+  text and renders the hits as a real page, so a hit is edited with the same getter and
+  setter it has on its own page; its help says which page it came from, and clearing the box
+  goes back to where you were.
+- **Revert, per row and per window.** Every row shows a `↺` glyph while it differs from
+  how it was when the window opened; **Revert** in the footer puts all of them back. Both
+  work without knowing the factory default, which is what makes a settings window safe to
+  experiment in.
+- **Export / Import.** One JSON file holds both documents (`prefs` and `settings`); import
+  applies it to the **running** panel - layout, placement and integrations refresh without
+  a restart. Tokens are not in the file (the secret store is not part of the document) and a
+  test asserts that. Four `SettingsRoundTripTests` cover both documents, a partial file
+  from an older build, and the token exclusion.
+- **A layout bug the search found.** Nine anchor pills in one row squeezed the label column
+  to 15 px and wrapped its help text into a 2800 px column. Choices now wrap, labels keep a
+  minimum width and controls a maximum one; the window's minimum width went 780 -> 900.
+- **The package cannot ship the unlicensed dependency by accident.** `package-release.ps1`
+  now refuses to build while `LibertyDesk.Core` is in the build (decision D13) unless you
+  pass `-AllowEarbuds`, and says exactly what to do instead. Verified both ways: refuses
+  with a clear message, and packages with the flag (72.4 MB zip, SHA256 recorded).
+- **`docs/ADDING-A-WIDGET.md`** - the ten-step recipe with the earbuds card as the worked
+  example, the rules, the checklist and a copy-paste prompt for an agent, plus the exact
+  verification commands. It is explicit that the `IWidget` / `SettingDescriptor` path is
+  declared but **not wired yet**, so nobody registers a factory and wonders why nothing
+  renders.
+- **`docs/MANUAL_QA.md`** gains the owner's checks for the earbuds (including the
+  LibertyDesk stand-down), the four form factors (drag, resize, hover, pin, keep-clear,
+  150 %) and the settings actions.
+
+**Verification:** 71/71 tests, 0 warnings, scrub clean, `e2e-chat` chat and fallback PASS,
+release package produced (and refused without the flag).
+
+**Still open for Phase 5:** the rest of the settings matrix (Motion, Shortcuts and Advanced
+pages), descriptor-driven widget options, and the schema-parity test that fails when a key
+has no UI. Then Phases 6-8 (features, motion, UX), 9 (remaining docs pages), 10 (CI on a
+real remote), 11 (QA matrix) and 12 (publication).
+
 ## 2026-12-08 - Phase 4: four form factors, one placement calculation
 
 - **`WindowPlacement.cs`** does every placement as a pure function of the settings (no
