@@ -92,14 +92,14 @@ Choices worth knowing:
 
 - **Legacy files keep their behaviour.** A settings file with no `Mode` resolves through its
   own `FillMonitor` switch, and the computed rectangle is identical to the old code's - proved
-  by a test and by a dump on the real machine (`-1600,0 1600x828` before and after).
+  by a test and by a dump on the real machine: the same rectangle as before, to the pixel.
 - **Entering a bar or island moves off Classic, and only off Classic.** The Classic grid is
   fixed at its own size and cannot be a strip or a pill, so those modes need the canvas
   (Strip for the bar, Compact for the island). A preset the user chose themselves is never
   overridden.
 - **The bar shows its row, not a squashed panel.** The canvas is wrapped in a host the size of
   the visible band, so a 209 px bar shows the 209 px Strip row at its own proportions instead
-  of compressing the whole 1600x828 panel into a strip.
+  of compressing the whole panel into a strip.
 - **Top and bottom edges only, for now.** A bar down the side needs a portrait layout that
   does not exist yet; offering it would mean shipping a broken option. The geometry already
   handles left/right, so it is a layout away.
