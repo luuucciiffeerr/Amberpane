@@ -355,6 +355,7 @@ public partial class MainWindow : Window
         });
 
         Log.Write("Loaded: size=" + Width + "x" + Height + " topmost=" + Topmost + " monitor=" + Config.MonitorIndex);
+        LayoutDump.ScheduleIfRequested(this);
         UpdateClock();
         UpdateMetrics();
         UpdateTables();

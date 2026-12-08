@@ -3,6 +3,31 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - M1: .NET 10, settings window, baseline tooling
+
+- **Retargeted to `net10.0-windows`** (D4). SDK 10.0.404 installed; `global.json` pins it,
+  `Directory.Build.props` turns warnings into errors, and the build is clean with **0
+  warnings**. `System.Diagnostics.PerformanceCounter` no longer needs a PackageReference
+  (net10 ships it; NU1510 failed the build until it was removed). WFAC010/WFO0003 (a
+  Windows Forms analyzer asking for DPI settings out of the manifest) is suppressed with a
+  comment: this is a WPF-first app and per-monitor-v2 in the manifest is the supported path.
+- **Parity:** the net10 build dumps the same 16 card rectangles as the net8 baseline -
+  **0 of 16 rects differ**. Idle CPU 0.98 % vs 0.83 % (+0.15 points, inside the +0.3 rule),
+  working set 266 MB vs 259 MB, handles 1481 vs 1464.
+- **`--dump-layout [file]`** writes card rectangles + the live palette to JSON
+  (`LayoutDump.cs`); `docs/baseline/layout.json` is the Classic preset's source of truth.
+- **Baseline tooling:** `tools/measure-idle.ps1` (60 s window, normalised by core count),
+  `tools/capture-window.ps1` (PrintWindow, optional title filter),
+  `docs/baseline/inventory.md` (hosts, timers, files written, processes started).
+- **Settings window** (`SettingsWindow.xaml`): pages are lists of typed fields rendered by
+  one routine, so a new option is a field rather than a screen. Pages: Integrations
+  (weather + city search, rate provider, AI usage), Layout (monitor, fill, size, margin,
+  topmost), Appearance (secondary calendar), About (version, data folder, licenses).
+  Changes apply to the running panel immediately (debounced save) via
+  `MainWindow.Settings.cs`; opened from the tray menu or `--settings`.
+- Verified: window opens at 940x660, all four pages render, and the panel keeps its
+  placement. Screenshot kept in `private/baseline/settings.png`.
+
 ## 2026-12-08 - M1: secondary calendar is a setting
 
 - `CalendarPrefs.Secondary` (`none` | `persian`) now drives both the Jalali line under the
