@@ -53,6 +53,28 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The motion soak: twelve bursts, nothing accumulates
+
+Plan 11.4 asks for a 60-second soak with animations triggered every five seconds and no
+growth in handles, GDI objects or memory. There was no way to trigger animations from
+outside the app, so `--soak-animations` was added: it fires the motion and flash previews
+every 5 s and stops itself after twelve, changing nothing else about how the panel runs.
+
+`tools/soak-motion.ps1` samples the process before and after, counting GDI and user
+objects through `GetGuiResources` - `HandleCount` does not include them, which is why the
+idle tool's "gdi" column was really the thread count and this one is not.
+
+**Two runs, both green:**
+
+| | handles | GDI | user | memory | threads |
+|---|---|---|---|---|---|
+| run 1 | -36 | **62 -> 62** | -2 | -4 MB | -9 |
+| run 2 | -18 | **62 -> 62** | +1 | +9 MB | -7 |
+
+GDI is flat at 62 against the plan's baseline of about 61, and every other number moves
+down or by a rounding error - repeated animations leave nothing behind. The script also
+parses how many bursts actually fired (it first reported the number of matching log lines,
+which was 1; the log said 12, and the check now asserts at least ten).
 ## 2026-12-09 - The tray does what the plan's quality-of-life list asked for
 
 Plan 6.4 lists the tray menu as: Show/Hide, Settings, Edit layout, Open NectarLink, Pause

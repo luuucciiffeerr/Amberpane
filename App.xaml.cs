@@ -119,6 +119,29 @@ public partial class App : System.Windows.Application
             _main = new MainWindow();
             _main.Show();
 
+            // --soak-animations: fire the preview animations every five seconds so a
+            // long run can watch for handles, GDI objects or memory that never come back
+            // down (plan 11.4). Measurement only - it changes nothing about how the panel
+            // behaves otherwise, and it stops by itself after twelve bursts.
+            if (Array.Exists(args, a => string.Equals(a, "--soak-animations", StringComparison.OrdinalIgnoreCase)))
+            {
+                int bursts = 0;
+                var soak = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+                soak.Tick += (_, _) =>
+                {
+                    if (++bursts > 12)
+                    {
+                        soak.Stop();
+                        Log.Event("app", "soak: " + (bursts - 1) + " animation bursts fired");
+                        return;
+                    }
+                    _main.PreviewMotion();
+                    _main.PreviewFlash();
+                };
+                soak.Start();
+                Log.Event("app", "soak: an animation burst every 5 s for 60 s");
+            }
+
             if (ScreenshotPath is { Length: > 0 } shot)
             {
                 // Four seconds lets the first layout, the clock and the card sizes settle.

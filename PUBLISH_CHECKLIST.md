@@ -65,8 +65,12 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
 - [~] **Motion system** - tokens in one place, level and speed gating, reduced-motion
       behaviour, the full catalogue (enter, hover lift, press, number tween, ring sweep,
       skeleton, cross-fade, layout settle, toggle thumb) implemented through helpers with
-      their decisions tested, and the idle gate measured (0.85 % against a 0.94 % baseline).
-      *Gap: wiring the catalogue into every control, and the 60-second soak with triggers.*
+      their decisions tested, the idle gate measured (0.85 % against a 0.94 % baseline) and
+      the 60-second soak passed: twelve animation bursts fired through
+      `--soak-animations`, GDI 62 -> 62, user objects +1, handles -18, memory +9 MB, so
+      nothing accumulates (two runs, both green). *Gap: wiring the catalogue into every
+      control - the helpers exist and are tested, but only the fades are called from the
+      panel today.*
 - [~] **Pixel cat** - drawn from the sprite sheet in `assets/cat/` (text grids, palette,
       generator, contact sheet, 8 frames at 24x24), whole-pixel scaling from the monitor
       scale, a tested schedule for sit/nap/walk, stands down in full screen and in the
