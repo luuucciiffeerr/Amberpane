@@ -1,9 +1,10 @@
 # Configuration
 
-There is no Settings window yet (it lands in the productisation plan, phase 5). Until
-then everything is a JSON file, and every value has a safe default: **nothing personal is
-assumed and every integration that needs a location or a provider is off until you turn it
-on.**
+The Settings window is a view over these files: it reads them, writes them back and can
+export or import them, but the JSON is the source of truth - which is why every key is
+listed here whether or not the window shows a row for it. Every value has a safe default:
+**nothing personal is assumed and every integration that needs a location or a provider is
+off until you turn it on.**
 
 ## Where the files live
 
@@ -240,7 +241,7 @@ Optional, read once at startup from the data folder (then from next to the exe):
 | `--fresh-profile <dir>` | Use `<dir>` for `prefs.json`, `settings.json`, `events.log` and `outbox\` instead of `%LOCALAPPDATA%\Amberpane`. Nothing in the real profile is read or written. |
 | `--nectar-dir <dir>` | Read the NectarLink local-API token and port from `<dir>` instead of `%LOCALAPPDATA%\Nectarlink`. Used by `tools/e2e-chat.ps1` to point at a stand-in without touching the real install. |
 | `--settings` | Open the settings window on start. |
-| `--dump-layout [file]` | Write every card rectangle (device-independent pixels) and the window/DE gap to a file (default `layout-dump.json`) and exit. |
+| `--dump-layout [file]` | Write every card rectangle (device-independent pixels) and the window/DE gap to a file (default `layout-dump.json`). It dumps the *live* panel and then keeps running - read the file and close the window when you have it. |
 | `--version` | Print the version and exit. A GUI-subsystem exe has no console of its own, so redirect stdout to capture it: `Amberpane.exe --version > version.txt`. |
 | `--reset-settings` | Move `prefs.json`, `settings.json` and `secrets.dat` to timestamped `.bak` files and start from defaults. Nothing is deleted. |
 | `--safe-mode` | No integrations, no motion, factory defaults. For diagnosing a crash or a bad interaction. |

@@ -27,7 +27,9 @@ and it went through every step.
 
 **A widget that is off does no work.** The layout engine is the single authority on
 visibility; `IsWidgetEnabled(id)` is what a polling stage checks before it touches the
-network or the radio. Disabling a widget must mean zero subscriptions and zero requests.
+network or the radio (it lives in `MainWindow.Earbuds.cs` beside the stage that needed it
+first, and `WidgetProviders.cs` is where your widget must declare which provider it gates -
+a test fails otherwise). Disabling a widget must mean zero subscriptions and zero requests.
 
 ## 2. The ten steps
 
@@ -44,8 +46,15 @@ The example builds the earbuds card; substitute your own content.
    ```
    Minima are not decorative: they are the smallest size the card can render without
    clipping, measured from what the card actually needs.
-3. **Give it a rectangle in every preset** in `LayoutPresets.cs`. For Classic, measure
-   rather than guess:
+3. **Give it a rectangle in every preset** in `LayoutPresets.cs`.
+
+   > **Classic has no slack.** Every column's rows sum to exactly the canvas height, so a
+   > new card *must* take height from an existing one - "do not modify other widgets" and
+   > "add a widget" cannot both be literal here. Take it from a single donor that has room
+   > (an empty lower half is ideal), move only that rectangle, and say which one and why in
+   > the commit message. Moving one row by hand is right; redesigning the preset is not.
+
+   For Classic, measure rather than guess:
    ```powershell
    Amberpane.exe --fresh-profile $env:TEMP\ap --demo --dump-layout $env:TEMP\ap.json
    ```
@@ -121,10 +130,16 @@ powershell -File tools/e2e-chat.ps1 -Mode chat  # PASS (your change did not brea
 Then prove the card renders and can be turned off:
 
 ```powershell
-Amberpane.exe --fresh-profile $env:TEMP\ap --demo --screenshot $env:TEMP\ap.png
-Amberpane.exe --fresh-profile $env:TEMP\ap --demo --dump-layout $env:TEMP\ap.json
+$exe = "bin\Release\net10.0-windows10.0.19041.0\Amberpane.exe"   # there is no exe at the repo root
+& $exe --fresh-profile $env:TEMP\ap --demo --screenshot $env:TEMP\ap.png
+& $exe --fresh-profile $env:TEMP\ap --demo --dump-layout $env:TEMP\ap.json   # keeps running: read it, then kill it
 ```
 
-The dump must contain your card's id with the rectangle your preset table claims, and the
-screenshot must show it. Turning the widget off in Settings > Widgets must hide it in every
-preset and stop its stage (check `widget.log` for the absence of its lines).
+The dump lists cards by **element name** (`cardBattery`), not by widget id - the id lives
+in `WidgetCatalog`, so match the element your descriptor registers. Its rectangle must be
+the one your preset table claims, and the screenshot must show the card.
+
+Turning the widget off in Settings > Widgets must hide it in every preset: run the dump once
+per preset and confirm your element reports `visible=False` while the other rectangles stay
+put. Check `widget.log` for the absence of its lines in a **normal** run - demo mode
+already suppresses the stage, so a demo run proves nothing about it.
