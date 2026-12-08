@@ -53,6 +53,50 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The guide works: a fresh agent added a widget, and told us where the guide lies
+
+**The acceptance run (plan 13.4).** A session with no prior context was given the
+repository and the guide's own copy-paste prompt. It produced **`pc-battery`** - the
+laptop's charge and whether it is on mains - registered, given rectangles in all three
+presets, demo data, 13 tests, settings rows and documentation, in one pass with 0 warnings
+and every verification command green. The off-means-off requirement was met too: with the
+widget off, `widget.log` has no battery lines at all and the dump reports the card
+`visible=False`.
+
+**What the run found in the guide** (the plan says fix the guide, not the agent):
+
+1. Classic is 100 % packed, so any new card must take height from an existing one - and
+   the task also said "do not modify other widgets". The guide now says this outright and
+   tells the author to pick one donor and record it.
+2. `--dump-layout` does not exit (the code says so) while `CONFIGURATION.md` claimed it
+   does; the doc was wrong and is corrected.
+3. The bare `Amberpane.exe` path in the guide's snippet does not exist; it now names the
+   real build output.
+4. The dump contains element names, not widget ids - the guide said "your card's id".
+5. Demo mode correctly suppresses a stage, so "check the log for its absence" needs a
+   non-demo run; the guide says which.
+6. There was no scripted check for "off in every preset"; the guide now points at the
+   dump for each preset.
+7. `IsWidgetEnabled` lives in `MainWindow.Earbuds.cs`, which the guide never mentioned.
+
+## 2026-12-09 - A widget that is off does no work (decision: the contract is checkable)
+
+Until now only the earbuds stage asked `IsWidgetEnabled`; the phone poll, the timeline, the
+AI-usage poll, the browser-profile disk scan, the metric sampler and the process pass all
+kept running for cards that were not on the screen.
+
+`WidgetProviders.cs` turns the rule into something a test can hold: every catalog widget
+declares the provider it switches off, or is listed as display-only, and
+`WidgetProvidersTests` fails when a card declares neither - which is exactly what would
+have happened to `pc-battery` an hour later. The stages take their groups from the same
+table, so the declaration is load-bearing rather than a comment.
+
+**Proved from outside:** `tools/e2e-zero-requests.ps1` reads the widget list out of
+`Widgets.cs` (so a widget added later is covered without anyone remembering), turns all 18
+off, and counts what reaches a fake NectarLink: **0 requests**, against 8 with defaults -
+the control run is what makes the zero mean something.
+
+Verified: 0 warnings, 143/143 tests (9 new), scrub clean, e2e-zero PASS.
 ## 2026-12-08 - On-screen privacy and hide-on-lock (D16)
 
 Two gaps the checklist had named as the biggest user-visible ones left.

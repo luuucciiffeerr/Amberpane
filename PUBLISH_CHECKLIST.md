@@ -37,9 +37,13 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
 
 ## Mostly done
 
-- [~] **All widgets behind the widget contract** - the catalog, the preset tables and
-      `IsWidgetEnabled` are in place and the earbuds stage is proven to do nothing when
-      disabled. *Gap: no test asserts zero subscriptions for every widget.*
+- [x] **All widgets behind the widget contract** - `WidgetProviders.cs` makes every catalog
+      widget declare the provider it switches off (or that it is display-only), and
+      `WidgetProvidersTests` fails if a new card declares neither. Every stage now asks
+      before it works: phone poll, timeline, AI usage, browser-profile scan, the metric
+      sampler and the process pass. `tools/e2e-zero-requests.ps1` proves it from outside -
+      all 18 widgets off means **0 HTTP requests** to NectarLink, defaults means 8, so the
+      zero is the gate and not a broken probe.
 - [~] **Settings window** - search, revert (per row and whole window), export/import,
       live apply, and the Motion, Shortcuts and Advanced pages are in; a docs-to-model
       parity test is green. *Gap: the rest of the settings matrix (9.3) and the
@@ -85,8 +89,12 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
 - [ ] **Full-history secret scan** (gitleaks) before the first push.
 - [ ] **CI on a real remote** - the workflow is written and validated by running the same
       commands locally, but has never executed on GitHub because no remote exists yet.
-- [ ] **The "add a widget" acceptance run** - a fresh agent session given only
-      `docs/ADDING-A-WIDGET.md` should add the sample widget; that run has not happened.
+- [x] **The "add a widget" acceptance run** - a fresh agent session given only
+      `docs/ADDING-A-WIDGET.md` produced `pc-battery` in one pass: 13 files, 0 warnings,
+      134 tests green at the time, scrub clean, e2e-chat PASS, the layout dump matching the
+      preset table card for card, and off-means-off shown by a log with no battery lines and
+      `visible=False` in two presets. It also reported seven places the guide was wrong or
+      silent (see `docs/ADDING-A-WIDGET.md` and PROGRESS); the guide was fixed, not the run.
 - [ ] **Owner QA** - everything in `docs/MANUAL_QA.md`.
 
 ## Go gates (nothing happens without the owner's explicit "go")

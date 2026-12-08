@@ -177,7 +177,8 @@ public partial class MainWindow
                 }
             skipMedia:;
 
-                if ((DateTime.UtcNow - _lastProfiles).TotalMinutes > 5)
+                if (IsWidgetEnabled("launcher-profiles") &&
+                    (DateTime.UtcNow - _lastProfiles).TotalMinutes > 5)
                 {
                     _lastProfiles = DateTime.UtcNow;
                     var profs = BrowserProfiles.Discover();
@@ -217,8 +218,11 @@ public partial class MainWindow
                     }
                 }
 
-                bool claudeConfigured = !App.NetworkOff && (!string.IsNullOrWhiteSpace(Prefs.ClaudeMonitorUrl) ||
-                                        !string.IsNullOrWhiteSpace(Prefs.ClaudeStatusPath));
+                // Configured is not enough: the card also has to be on. An integration the
+                // user turned off in Settings stops polling the moment its card is hidden.
+                bool claudeConfigured = IsWidgetEnabled("ai-usage") && !App.NetworkOff &&
+                                        (!string.IsNullOrWhiteSpace(Prefs.ClaudeMonitorUrl) ||
+                                         !string.IsNullOrWhiteSpace(Prefs.ClaudeStatusPath));
                 if (claudeConfigured && (DateTime.UtcNow - _lastClaude).TotalSeconds > ClaudePollSeconds)
                 {
                     _lastClaude = DateTime.UtcNow;
@@ -241,7 +245,8 @@ public partial class MainWindow
                 // kernel call and does nothing at all while its widget is off.
                 await BatteryStageAsync(ct).ConfigureAwait(false);
 
-                if (!App.NetworkOff && (DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
+                if (!App.NetworkOff && IsWidgetEnabled("notifications") &&
+                    (DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
                 {
                     _lastReceived = DateTime.UtcNow;
                     // NectarClient has no timeout of its own (approval flows can be

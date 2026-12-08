@@ -56,6 +56,11 @@ public partial class MainWindow
 
     private async Task RefreshPhonesAsync(bool first)
     {
+        // One poll feeds three cards (foreground phone, second phone, received strip). With
+        // all of them off the panel has no reason to talk to NectarLink at all - no status,
+        // no device list, no notification counts - so it does not.
+        if (!WidgetProviders.AnyEnabled(IsWidgetEnabled, WidgetProviders.PhoneSide)) return;
+
         var sw = System.Diagnostics.Stopwatch.StartNew();
         var ct = Cts.Token;
         if (first || !Nectar.AgentReady) Nectar.RefreshDiscovery();

@@ -926,6 +926,10 @@ public partial class MainWindow : Window
 
     private void UpdateMetrics()
     {
+        // Six cards share one sampler, so the group is what decides: with every metric
+        // card off there is nothing on screen to sample for, and the loop does nothing.
+        if (!WidgetProviders.AnyEnabled(IsWidgetEnabled, WidgetProviders.Metrics)) return;
+
         var sw = System.Diagnostics.Stopwatch.StartNew();
         try
         {
@@ -1018,6 +1022,13 @@ public partial class MainWindow : Window
 
     private void UpdateTables()
     {
+        // Both tables share one pass; with neither on, no process is enumerated at all.
+        if (!WidgetProviders.AnyEnabled(IsWidgetEnabled, WidgetProviders.ProcessTables))
+        {
+            Perf.Add("tables", 0);
+            return;
+        }
+
         var sw = System.Diagnostics.Stopwatch.StartNew();
         // A fullscreen game or presentation hides the panel anyway; enumerating every
         // process (and pulling icons off disk) while it runs is pure interference.
