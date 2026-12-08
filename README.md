@@ -11,6 +11,36 @@ taskbar or a dock.
 > **Status: pre-1.0, not yet released.** The source in this repository is being prepared for
 > a first public build. There are no release binaries yet.
 
+![Amberpane in demo mode](docs/demo.png)
+
+## What it does
+
+| Area | Panels |
+| --- | --- |
+| Phone | battery and charging, connection state, W-Fi/Bluetooth/DND/ringer/torch, notifications with reply, a chat composer and the recent items the phone sent |
+| PC | CPU, RAM, GPU, disk, network, temperatures, top processes by RAM and CPU, now playing |
+| Info | clock, calendar (optional second calendar), optional weather, optional exchange rates |
+| Extras | launcher tiles, pinned apps, optional AI-usage card |
+
+Everything degrades honestly: a missing integration says so instead of showing a fake value.
+
+## Test it without a phone
+
+```powershell
+powershell -File tools/e2e-chat.ps1 -Mode chat       # send a chat note to a stand-in API
+powershell -File tools/e2e-chat.ps1 -Mode fallback   # older API: the .txt fallback
+Amberpane.exe --demo --screenshot shot.png           # sample data, no personal content
+```
+
+## Documentation
+
+- [Configuration](docs/CONFIGURATION.md) - every setting, file and command-line flag
+- [Architecture](docs/ARCHITECTURE.md) - threads, data sources, performance rules
+- [Manual QA](docs/MANUAL_QA.md) - what a release must be checked against by hand
+- [Contributing](CONTRIBUTING.md) - build, test, hard rules
+- [Security](SECURITY.md) - what is stored and where
+- [Changelog](CHANGELOG.md)
+
 ## Requirements
 
 - Windows 10 1809+ or Windows 11, x64

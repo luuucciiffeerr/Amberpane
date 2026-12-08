@@ -1,0 +1,49 @@
+name: build
+
+on:
+  push:
+    branches: [main, publish/prep]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.404'
+
+      - name: Restore and build (warnings are errors)
+        run: dotnet build Amberpane.slnx -c Release --nologo
+
+      - name: Test
+        run: dotnet test Amberpane.slnx -c Release --no-build --nologo
+
+      - name: Scrub check (no personal or machine paths in tracked files)
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/scrub-check.ps1
+
+      - name: Composer end-to-end (stand-in NectarLink, no phone)
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/e2e-chat.ps1 -Mode chat
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/e2e-chat.ps1 -Mode fallback
+
+      # A hosted runner has no interactive desktop, so a WPF window may not paint. This
+      # step is evidence when it works and never blocks a merge.
+      - name: Demo screenshot
+        continue-on-error: true
+        run: dotnet run --project Amberpane.csproj -c Release --no-build -- --fresh-profile .\artifacts\profile --demo --screenshot .\artifacts\demo.png
+
+      - name: Upload demo screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-screenshot
+          path: artifacts/demo.png
+          if-no-files-found: ignore

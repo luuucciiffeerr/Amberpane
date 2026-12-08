@@ -236,6 +236,10 @@ public partial class SettingsWindow : Window
 
         foreach (var field in page.Fields)
             pageHost.Children.Add(BuildRow(field));
+
+        // One motion system for page changes: a short fade with a small lift, and nothing
+        // at all when Windows animations are off.
+        Motion.FadeSlideIn(pageHost, Motion.Durations.Fast, 10);
     }
 
     private FrameworkElement BuildRow(Field field)
