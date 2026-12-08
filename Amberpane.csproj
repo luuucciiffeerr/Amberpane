@@ -25,6 +25,14 @@
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />
   </ItemGroup>
+  <!-- The test project lives under tests/ and is its own assembly; keep its files out
+       of the app's default glob so xunit types never leak into the shipped exe. -->
+  <ItemGroup>
+    <Compile Remove="tests\**\*.cs" />
+    <Page Remove="tests\**\*.xaml" />
+    <None Remove="tests\**" />
+    <EmbeddedResource Remove="tests\**" />
+  </ItemGroup>
   <!-- No PackageReference for System.Diagnostics.PerformanceCounter on .NET 10:
        the SDK ships it in the shared framework and NU1510 fails the build otherwise. -->
 </Project>

@@ -1,4 +1,7 @@
 using System;
+using System.IO;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows;
 using WinForms = System.Windows.Forms;
@@ -16,8 +19,17 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
-        // --fresh-profile <dir>: keep a test run away from the real preferences.
         var args = e.Args;
+
+        // --version: print the version and leave, before a mutex or a window exists.
+        if (Array.Exists(args, s => string.Equals(s, "--version", StringComparison.OrdinalIgnoreCase)))
+        {
+            WriteVersion();
+            Shutdown();
+            return;
+        }
+
+        // --fresh-profile <dir>: keep a test run away from the real preferences.
         for (int i = 0; i < args.Length; i++)
         {
             if (!string.Equals(args[i], "--fresh-profile", StringComparison.OrdinalIgnoreCase) || i + 1 >= args.Length)
@@ -37,6 +49,11 @@ public partial class App : System.Windows.Application
                 break;
             }
         }
+
+        // --reset-settings: move the preference files aside and start from defaults.
+        // The old files are kept, not deleted, so the change is reversible.
+        if (Array.Exists(args, s => string.Equals(s, "--reset-settings", StringComparison.OrdinalIgnoreCase)))
+            ResetSettings();
 
         // First run only: adopt the data of the app this one replaced, by copying.
         // This runs before the first log line so the copied data folder already exists.
@@ -136,6 +153,49 @@ public partial class App : System.Windows.Application
         global::Amberpane.MainWindow.AllowClose = true;
         try { _tray?.Dispose(); } catch { }
         Shutdown();
+    }
+
+    /// <summary>
+    /// Moves the preference files to timestamped backups so the next load starts from
+    /// factory defaults. Nothing is deleted: the backed-up files can be renamed back.
+    /// </summary>
+    private static void ResetSettings()
+    {
+        var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");
+        foreach (var name in new[] { "prefs.json", "settings.json", "secrets.dat" })
+        {
+            var path = AppData.PathOf(name);
+            try
+            {
+                if (File.Exists(path)) File.Move(path, path + "." + stamp + ".bak");
+            }
+            catch (Exception ex) { Log.Write("reset-settings " + name + ": " + ex.Message); }
+        }
+        Log.Event("settings", "reset to defaults; previous files kept as *.bak");
+    }
+
+    private const int AttachParentProcess = -1;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern bool AttachConsole(int processId);
+
+    /// <summary>
+    /// Prints the version to the terminal that launched the exe, if there is one.
+    /// A windowless exe has no console of its own, so it borrows the parent's.
+    /// </summary>
+    private static void WriteVersion()
+    {
+        try
+        {
+            AttachConsole(AttachParentProcess);
+            var assembly = typeof(App).Assembly;
+            var informational = assembly
+                .GetCustomAttribute<System.Reflection.AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+            var version = informational ?? assembly.GetName().Version?.ToString() ?? "unknown";
+            Console.WriteLine("Amberpane " + version);
+            Console.Out.Flush();
+        }
+        catch { /* no console: nothing to print to */ }
     }
 
     protected override void OnExit(ExitEventArgs e)

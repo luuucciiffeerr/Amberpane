@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Amberpane;
 
@@ -106,11 +108,15 @@ public class UserPrefs
 
     // Optional AI-usage integration: any claude-monitor compatible endpoint, local or
     // hosted. Off by default - an empty URL means the card stays idle. A hosted
-    // deployment needs its shared token; it is stored through the secret store, not
-    // in this file, when the settings UI writes it (plain text is migrated on load).
+    // deployment needs its shared token; it lives in the secret store (DPAPI), never
+    // in this file. A plaintext token found in an older file is moved there on load.
     public string ClaudeMonitorUrl { get; set; } = "";
-    public string ClaudeMonitorToken { get; set; } = "";
+    [JsonIgnore] public string ClaudeMonitorToken { get; set; } = "";
     public string ClaudeStatusPath { get; set; } = "";
+
+    // Unknown keys written by a newer build are carried through a save instead of
+    // being silently dropped, so downgrading and upgrading cannot lose settings.
+    [JsonExtensionData] public Dictionary<string, JsonElement> Extra { get; set; } = new();
 
     public static List<LauncherSite> DefaultSites() => new()
     {
@@ -129,22 +135,74 @@ public class UserPrefs
             if (File.Exists(FilePath))
             {
                 var opts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-                var p = JsonSerializer.Deserialize<UserPrefs>(File.ReadAllText(FilePath), opts);
+                var raw = File.ReadAllText(FilePath);
+                // Read the legacy plaintext token before deserializing: an ignored property
+                // is skipped, not handed to the extension-data bag.
+                var legacyToken = FindPlaintextToken(raw);
+                var p = JsonSerializer.Deserialize<UserPrefs>(raw, opts);
                 if (p != null)
                 {
                     if (p.Sites.Count == 0) p.Sites = DefaultSites();
+                    p.ClaudeMonitorToken = Secrets.Get(Secrets.Keys.ClaudeMonitorToken) ?? "";
+                    if (!string.IsNullOrEmpty(legacyToken))
+                    {
+                        Secrets.Set(Secrets.Keys.ClaudeMonitorToken, legacyToken);
+                        p.ClaudeMonitorToken = legacyToken;
+                        DropExtraToken(p);
+                        p.Save();
+                    }
                     return p;
                 }
             }
         }
         catch (Exception ex) { Log.Write("prefs load failed: " + ex.Message); }
-        return new UserPrefs();
+        var fresh = new UserPrefs();
+        fresh.ClaudeMonitorToken = Secrets.Get(Secrets.Keys.ClaudeMonitorToken) ?? "";
+        return fresh;
+    }
+
+    /// <summary>The plaintext AI-usage token in a legacy file, if there is one.</summary>
+    private static string FindPlaintextToken(string json)
+    {
+        try
+        {
+            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions
+            {
+                AllowTrailingCommas = true,
+                CommentHandling = JsonCommentHandling.Skip,
+            });
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) return "";
+            foreach (var property in doc.RootElement.EnumerateObject())
+            {
+                if (!string.Equals(property.Name, "ClaudeMonitorToken", StringComparison.OrdinalIgnoreCase))
+                    continue;
+                if (property.Value.ValueKind == JsonValueKind.String)
+                    return property.Value.GetString() ?? "";
+            }
+        }
+        catch { }
+        return "";
+    }
+
+    /// <summary>
+    /// Drops a leftover token key from the extension-data bag, so a later save cannot
+    /// write the old plaintext value back.
+    /// </summary>
+    private static void DropExtraToken(UserPrefs prefs)
+    {
+        foreach (var key in prefs.Extra.Keys.ToList())
+        {
+            if (string.Equals(key, "ClaudeMonitorToken", StringComparison.OrdinalIgnoreCase))
+                prefs.Extra.Remove(key);
+        }
     }
 
     public void Save()
     {
         try
         {
+            // The token is never part of the JSON; it goes to the secret store.
+            Secrets.Set(Secrets.Keys.ClaudeMonitorToken, ClaudeMonitorToken);
             var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
             AppData.WriteAtomic(FilePath, json);
         }

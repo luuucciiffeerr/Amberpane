@@ -55,22 +55,32 @@ public static class AppData
     /// </summary>
     public static bool MigrateLegacy()
     {
+        if (Directory.Exists(Dir) || !Directory.Exists(LegacyDir)) return false;
+        return Migrate(LegacyDir, Dir);
+    }
+
+    /// <summary>
+    /// Copies every file from <paramref name="source"/> into <paramref name="target"/>,
+    /// leaving the source untouched, then writes a marker that says where the data came
+    /// from. Split out from <see cref="MigrateLegacy"/> so the behaviour can be tested
+    /// against two throwaway folders instead of the user's real profile.
+    /// </summary>
+    public static bool Migrate(string source, string target)
+    {
         try
         {
-            if (Directory.Exists(Dir) || !Directory.Exists(LegacyDir)) return false;
-
-            Directory.CreateDirectory(Dir);
-            foreach (var file in Directory.GetFiles(LegacyDir, "*", SearchOption.AllDirectories))
+            Directory.CreateDirectory(target);
+            foreach (var file in Directory.GetFiles(source, "*", SearchOption.AllDirectories))
             {
-                var relative = Path.GetRelativePath(LegacyDir, file);
-                var target = Path.Combine(Dir, relative);
-                var parent = Path.GetDirectoryName(target);
+                var relative = Path.GetRelativePath(source, file);
+                var destination = Path.Combine(target, relative);
+                var parent = Path.GetDirectoryName(destination);
                 if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
-                try { File.Copy(file, target, overwrite: false); } catch { }
+                try { File.Copy(file, destination, overwrite: false); } catch { }
             }
 
-            File.WriteAllText(PathOf("migrated-from.txt"),
-                "Copied from " + LegacyDir + " on " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "." +
+            File.WriteAllText(Path.Combine(target, "migrated-from.txt"),
+                "Copied from " + source + " on " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "." +
                 Environment.NewLine +
                 "The original folder was left untouched. It can be deleted once this build looks right." +
                 Environment.NewLine);
