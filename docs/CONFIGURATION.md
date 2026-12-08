@@ -113,3 +113,13 @@ Optional, read once at startup from the folder that contains the exe:
 The panel re-fits itself when appbars (taskbar, docks) appear or disappear, with hysteresis:
 it shrinks immediately and only grows once the work area has been stable, so an auto-hiding
 taskbar can always come back.
+
+
+## Command line
+
+| Argument | Effect |
+| --- | --- |
+| `--fresh-profile <dir>` | Use `<dir>` for `prefs.json`, `settings.json`, `events.log` and `outbox\` instead of `%LOCALAPPDATA%\Amberpane`. Nothing in the real profile is read or written. |
+| `--nectar-dir <dir>` | Read the NectarLink local-API token and port from `<dir>` instead of `%LOCALAPPDATA%\Nectarlink`. Used by `tools/e2e-chat.ps1` to point at a stand-in without touching the real install. |
+| `--settings` | Open the settings window on start. |
+| `--dump-layout [file]` | Write every card rectangle (device-independent pixels) and the window/DE gap to a file (default `layout-dump.json`) and exit. |

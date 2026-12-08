@@ -26,6 +26,23 @@ Needs: NectarLink with the local API on, a paired phone online, the phone unlock
    installed build; `HTTP 409 no_device` means no paired phone; `409 device_offline` means
    the phone is not connected.
 
+
+### Automating section 1 without a phone
+
+`tools/e2e-chat.ps1` starts a stand-in NectarLink (`tools/fake-nectarlink.ps1`), points
+the app at it with `--nectar-dir` (the real NectarLink files are never touched), types a
+note into the composer and presses Send:
+
+```powershell
+powershell -File tools/e2e-chat.ps1 -Mode chat       # POST /v1/chat -> a chat note
+powershell -File tools/e2e-chat.ps1 -Mode fallback   # no /v1/chat -> a .txt file
+```
+
+Each run prints PASS/FAIL, the app's `[chat]` log line, what the stand-in received, the
+composer status line, and saves `window.png`. This proves the transport and the fallback.
+Only a real phone can prove the bubble actually appears in the phone's chat, so steps 1-5
+above are still required for a release.
+
 ## 2. Notification flash (when it lands)
 
 1. With the panel visible and the phone online, trigger a notification (send yourself an SMS

@@ -43,6 +43,13 @@ public sealed class NectarClient : IDisposable
     private readonly HttpClient _http = new() { Timeout = Timeout.InfiniteTimeSpan };
     private readonly string _dataDir;
 
+    /// <summary>
+    /// Where NectarLink keeps its local-API token and port. Overridable for a test run
+    /// (`--nectar-dir`), so a fake NectarLink can be exercised without reading or touching
+    /// the real install's files. Null means the normal per-user location.
+    /// </summary>
+    public static string? OverrideDataDir;
+
     private static readonly JsonSerializerOptions JsonOpts = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -51,7 +58,9 @@ public sealed class NectarClient : IDisposable
 
     public NectarClient(string? dataDir = null)
     {
-        _dataDir = dataDir ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nectarlink");
+        _dataDir = dataDir
+            ?? OverrideDataDir
+            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Nectarlink");
         _http.DefaultRequestHeaders.Clear();
     }
 

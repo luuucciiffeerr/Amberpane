@@ -3,6 +3,20 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - M1: chat proved end to end, no phone needed
+
+- The composer was exercised against a stand-in NectarLink (`tools/fake-nectarlink.ps1`) that
+  speaks the same loopback contract, so the whole path is now reproducible on any machine:
+  - **chat mode:** `POST /v1/chat` -> `Sent to <phone> as a chat note`, nothing sent as a
+    file, and the note appears in the `FROM THIS PHONE` strip as `CHAT`.
+  - **fallback mode:** the stand-in answers `404`, the app writes `e2e-....txt` and posts it
+    through `/v1/send` -> `Sent as e2e-....txt - this NectarLink has no chat route`.
+  `tools/e2e-chat.ps1` drives both (UI Automation types the note and clicks Send) and prints
+  PASS/FAIL; both modes pass.
+- New `--nectar-dir <dir>` argument reads the local-API token and port from a chosen folder
+  instead of the real NectarLink install, so the test never reads or changes the owner's
+  files. Documented in `docs/CONFIGURATION.md`.
+
 ## 2026-12-08 - M1: NectarLink chat patch verified, "Open NectarLink" affordance
 
 - The upstream patch on `feat/local-api-chat` (`POST /v1/chat`, API level 3) builds and its
