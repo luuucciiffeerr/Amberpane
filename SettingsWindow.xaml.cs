@@ -278,6 +278,15 @@ public partial class SettingsWindow : Window
                     _panel.ApplyLayout();
                 }));
         }
+        // Options for one widget, sitting with the switch that turns it on.
+        widgetsPage.Fields.Add(Number("Battery poll seconds",
+            "How often the battery card reads this PC, in seconds (5 to 600).",
+            () => _panel.Prefs.Battery.PollSeconds,
+            v => _panel.Prefs.Battery.PollSeconds = (int)Math.Round(Math.Clamp(v, 5, 600))));
+        widgetsPage.Fields.Add(Number("Battery low warning",
+            "At or below this percentage the card says low and turns yellow. 0 never warns (0 to 100).",
+            () => _panel.Prefs.Battery.WarnBelow,
+            v => _panel.Prefs.Battery.WarnBelow = (int)Math.Round(Math.Clamp(v, 0, 100))));
         _pages.Add(widgetsPage);
 
         _pages.Add(new Page

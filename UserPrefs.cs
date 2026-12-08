@@ -111,6 +111,26 @@ public class EarbudsPrefs
 }
 
 /// <summary>
+/// The battery card. Whether the card is shown lives in <see cref="LayoutPrefs"/> like
+/// every other widget; this is only how often to read it and when to say it is low.
+/// Nothing here is personal: the reading itself comes from Windows, never from this file.
+/// </summary>
+public class BatteryPrefs
+{
+    /// <summary>Seconds between readings.</summary>
+    public int PollSeconds { get; set; } = 30;
+
+    /// <summary>Percent at or below which the card warns. 0 never warns.</summary>
+    public int WarnBelow { get; set; } = 20;
+
+    /// <summary>Clamped on read so a hand-edited prefs file cannot spin the CPU.</summary>
+    public int EffectivePollSeconds => Math.Clamp(PollSeconds, 5, 600);
+
+    /// <summary>Clamped on read: 0 is "never", 100 warns at every level.</summary>
+    public int EffectiveWarnBelow => Math.Clamp(WarnBelow, 0, 100);
+}
+
+/// <summary>
 /// User-editable preferences that do not affect window placement. Kept in the
 /// user's profile (never next to the exe and never in source control) because
 /// account names and app paths are personal.
@@ -162,6 +182,7 @@ public class UserPrefs
     public FlashPrefs Flash { get; set; } = new();
     public LayoutPrefs Layout { get; set; } = new();
     public EarbudsPrefs Earbuds { get; set; } = new();
+    public BatteryPrefs Battery { get; set; } = new();
 
     // Off by default: the event log records that a notification arrived and from which
     // app, but not its title, so a log shared for support does not leak message text.

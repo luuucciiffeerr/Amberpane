@@ -689,6 +689,7 @@ public partial class MainWindow : Window
         if (Mode == WindowPlacement.Island) SetIslandBodyVisible(_island.Expanded);
 
         StartEarbuds();
+        StartBattery();
 
         if (App.DemoMode) ApplyDemo();
 

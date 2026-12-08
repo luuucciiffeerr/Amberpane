@@ -675,18 +675,51 @@
           </Grid>
         </Grid>
 
-        <!-- ============ right column: launcher, pins, earbuds, claude usage ============
-             Fixed heights, not star rows: these four must render exactly the rectangles the
-             layout engine seeds Custom with, or switching preset would move things around. -->
+        <!-- ============ right column: battery, launcher, pins, earbuds, claude usage ====
+             Fixed heights, not star rows: these five must render exactly the rectangles the
+             layout engine seeds Custom with, or switching preset would move things around.
+             The battery card is the newest row and the launcher gives up its height for it
+             (330 -> 226), because the canvas has no slack left to grow into. -->
         <Grid x:Name="rightCol" Grid.Column="4">
           <Grid.RowDefinitions>
-            <RowDefinition Height="330"/>
+            <RowDefinition Height="104"/>
+            <RowDefinition Height="226"/>
             <RowDefinition Height="164"/>
             <RowDefinition Height="176"/>
             <RowDefinition Height="90"/>
           </Grid.RowDefinitions>
 
-          <Border x:Name="cardLaunchers" Grid.Row="0" Style="{StaticResource Card}" Padding="13,11">
+          <!-- battery of this PC: percent, whether it is charging, and how full it is -->
+          <Border x:Name="cardBattery" Grid.Row="0" Style="{StaticResource Card}" Padding="13,11">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              <Grid Grid.Row="0" Margin="1,0,1,5">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="PC BATTERY" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="vBatteryGlyph" Grid.Column="1" Text="&#xE83F;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                           Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+              </Grid>
+              <TextBlock x:Name="vBatteryPercent" Grid.Row="1" Text="--" FontSize="23" FontWeight="Bold"
+                         Foreground="{DynamicResource AccentBrush}"/>
+              <TextBlock x:Name="vBatteryState" Grid.Row="2" Text="" FontSize="10.5" Foreground="{DynamicResource DimBrush}"
+                         Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+              <Grid Grid.Row="3" Margin="0,7,0,0" Height="6">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition x:Name="batteryFillColumn" Width="0"/>
+                  <ColumnDefinition x:Name="batteryEmptyColumn" Width="*"/>
+                </Grid.ColumnDefinitions>
+                <Border x:Name="batteryFill" Grid.Column="0" Background="{DynamicResource AccentBrush}" CornerRadius="3"/>
+                <Border Grid.Column="1" Background="{DynamicResource ChipBrush}" CornerRadius="3"/>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <Border x:Name="cardLaunchers" Grid.Row="1" Style="{StaticResource Card}" Padding="13,11">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -703,7 +736,7 @@
             </Grid>
           </Border>
 
-          <Border x:Name="cardPins" Grid.Row="1" Style="{StaticResource Card}" Padding="13,11" Margin="0,12,0,12">
+          <Border x:Name="cardPins" Grid.Row="2" Style="{StaticResource Card}" Padding="13,11" Margin="0,12,0,12">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -720,7 +753,7 @@
             </Grid>
           </Border>
 
-          <Border x:Name="cardEarbuds" Grid.Row="2" Style="{StaticResource Card}" Padding="13,11" Margin="0,0,0,12">
+          <Border x:Name="cardEarbuds" Grid.Row="3" Style="{StaticResource Card}" Padding="13,11" Margin="0,0,0,12">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -763,7 +796,7 @@
             </Grid>
           </Border>
 
-          <Border x:Name="claudeCard" Grid.Row="3" Style="{StaticResource Card}" Padding="13,11">
+          <Border x:Name="claudeCard" Grid.Row="4" Style="{StaticResource Card}" Padding="13,11">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

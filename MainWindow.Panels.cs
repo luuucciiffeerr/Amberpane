@@ -237,6 +237,10 @@ public partial class MainWindow
                 // when the widget is off, which is what "disabled" has to mean.
                 await EarbudsStageAsync(ct).ConfigureAwait(false);
 
+                // One more local reading, on its own schedule: the battery costs one
+                // kernel call and does nothing at all while its widget is off.
+                await BatteryStageAsync(ct).ConfigureAwait(false);
+
                 if (!App.NetworkOff && (DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
                 {
                     _lastReceived = DateTime.UtcNow;
@@ -2162,6 +2166,7 @@ public partial class MainWindow
         });
 
         ApplyDemoEarbuds();
+        ApplyDemoBattery();
 
         lvRam.ItemsSource = DemoProcesses(byRam: true);
         lvCpu.ItemsSource = DemoProcesses(byRam: false);

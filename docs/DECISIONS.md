@@ -198,3 +198,28 @@ absences (no NectarLink installed, versus installed with no agent added) get two
 answers, because telling the second group to reinstall sends them in a circle.
 calendar (none, Persian, Hijri, others via `System.Globalization`) is a setting. Jalali is
 available, not mandatory.
+
+## D18 - The battery card lives at the top of the right rail (2026-12-09)
+
+Adding **Battery of this PC** ran into the one thing the widget guide does not spell out:
+the Classic canvas has **no slack**. Every column's rows already sum to exactly the 760 px
+the body is tall, so a new card can only be drawn by taking height from an existing row -
+the question was which row, because that decides how many other widgets' rectangles move.
+
+**Chosen:** the right rail's first row, with `launcher-profiles` giving up 104 px
+(330 -> 226).
+
+- Joining the six metric cards was the most natural home and the worst diff: seven equal
+columns change **twelve** rectangles across Classic and Compact, and the bar row in Strip
+cannot take a seventh card without failing the test that pins that row's exact membership.
+- The left column would have worked with one changed rectangle too, but it is the phone
+column: a PC reading between the phone card and its notifications has no business there.
+- The right rail is where status cards already live (earbuds, AI usage), the launcher list
+is a `ScrollViewer` so losing a third of its height costs nothing but a shorter list, and
+the change is visible in review: **one other rectangle moves in the entire repository.**
+
+`--dump-layout` is what settles it rather than arithmetic: Classic still measures 18/18
+against the preset table with the new card at 1282,52,300,104. **Cost:** the launcher card
+is 226 tall instead of 330, and Strip's only free space is the 154-wide column down the
+right edge, so the battery ships hidden there with a rectangle already drawn for it - the
+same deal every other Strip widget outside the bar row got.

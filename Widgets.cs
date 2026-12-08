@@ -95,6 +95,11 @@ public static class WidgetCatalog
         Xaml("pc-temps",        "Temperatures",      "\uE9CA", "PC",       "cardTemps",        134, 122, 100, 90),
         Xaml("pc-disk",         "Disk",              "\uEDA2", "PC",       "cardDisk",         134, 122, 100, 90),
         Xaml("pc-net",          "Network",           "\uE968", "PC",       "cardNet",          128, 122, 100, 90),
+        // The battery sits in the right rail rather than the metric row, so the six
+        // metric cards keep their measured width; the rail's launcher row gives up the
+        // height for it. Minima are what the card needs to draw its label, percentage,
+        // state line and bar without clipping.
+        Xaml("pc-battery",      "Battery of this PC", "\uE83F", "PC",       "cardBattery",      300, 104, 150, 100),
         Xaml("process-ram",     "Processes by RAM",  "\uE9D9", "PC",       "cardProcRam",      420, 342, 280, 160),
         Xaml("process-cpu",     "Processes by CPU",  "\uE9D9", "PC",       "cardProcCpu",      416, 342, 280, 160),
         Xaml("launcher-profiles","Open in profile",  "\uE774", "Launchers","cardLaunchers",    300, 260, 220, 140),
