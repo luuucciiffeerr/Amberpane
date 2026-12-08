@@ -80,3 +80,59 @@ above are still required for a release.
 2. Expected: 5h/7d bars with reset countdowns, `live` plus the time in the card header.
 3. Stop the server: the card says offline with the exact error, and the rest of the panel
    keeps updating.
+
+## 7. Earbuds (needs the real pair)
+
+Needs: Soundcore earbuds paired in Windows, and `LibertyDesk` either closed or open.
+
+1. Close LibertyDesk, put the earbuds in your ears, open the panel.
+2. Expected within one poll: the card shows the device name, `L`/`R` percentages, the case
+   level if the model reports one, and the active mode.
+3. Press **Noise cancelling**, then **Transparency**, then **Normal**.
+   Expected: the mode changes on the earbuds within a second, the pressed button goes bold
+   and full-opacity (never colour alone), and the detail line says `Adaptive`, `Manual 1-5`
+   or `Transport: ...` as appropriate.
+4. Put one earbud in the case: the card reports `One earbud connected` rather than a 0 %.
+5. Start LibertyDesk: within one poll the card reads **Controlled by LibertyDesk**, the mode
+   buttons disable, and nothing is sent to the earbuds. Settings > Integrations > **Open
+   LibertyDesk** brings its window forward.
+6. Close LibertyDesk again: the reading comes back without restarting the panel.
+7. Switch the widget off in Settings > Widgets: the card hides and `widget.log` shows no
+   further earbuds lines (no radio work at all).
+
+## 8. Form factors (the four layouts)
+
+Needs: the real monitors. Record which preset was active for each step.
+
+1. **Wallpaper** (the default): the panel fills the work area of the chosen monitor, sits
+   behind windows, has no taskbar entry, and never covers the DisplayFusion dock or the
+   taskbar. Drag a window across it - nothing moves.
+2. **Floating**: Settings > Layout > Form factor > Floating window. Drag it by the header
+   band (the top ~48 px, but not over a button); resize from any edge or corner. Move it to
+   the other monitor and back, then restart: it returns where you left it, per monitor.
+3. **Dock bar**: Form factor > Dock bar. Expected: a bar along the top edge showing the
+   phone card, clock, music and the six metric cards at their own proportions - not
+   squashed. Change **Edge** to Bottom and **Bar thickness** and the bar follows.
+4. **Island**: Form factor > Island. Expected: a pill at the top edge showing the status
+   dot, the time and the phone battery. Hover it for a quarter second: it opens to the
+   panel; move away: it closes after a moment; click it: it stays open; `Esc`: it closes.
+   Hovering must not steal focus from what you were typing in (that is what
+   `WS_EX_NOACTIVATE` is for) - type into another app first, then hover the pill.
+5. **Keep-clear**: in Settings > Layout, set `Keep-clear zones` to a strip along the bottom
+   (for example `0,700,1600,128`) with Wallpaper selected. Expected: the panel shrinks
+   from the nearest edge instead of covering that strip, and nothing jumps off-screen.
+6. **150 % monitor**: repeat 2 and 4 on the scaled monitor. Text stays crisp, the pill and
+   the floating window keep their pixel sizes in device pixels, and nothing is clipped.
+
+## 9. Settings (search, revert, export, import)
+
+1. Open Settings, type part of a setting's name in the search box: every page is searched
+   and each hit says which page it belongs to; clearing the box returns to the page you
+   were on.
+2. Change two settings: each changed row grows a `↺` glyph. Click one: only that row goes
+   back. Click **Revert**: both go back.
+3. **Export** to a file, change a setting, **Import** the file: the setting comes back and
+   applies without a restart. The exported file must not contain a token (open it and look).
+4. Keyboard only: `Tab` reaches the search box, the nav, every control and the footer;
+   `Space`/arrows operate toggles and segmented choices; `Esc` does not lose unsaved work
+   (changes save on a short debounce).
