@@ -31,6 +31,12 @@ foreach ($relative in $tracked) {
     $path = Join-Path $repo $relative
     if (-not (Test-Path $path)) { continue }
     if ((Resolve-Path $path).Path -eq (Resolve-Path $self).Path) { continue }
+
+    # CODEOWNERS exists to name the repository owner, and the handle is public by
+    # construction there - it is the account the repository lives under. Scanning it
+    # would make the file impossible to write without failing its own check.
+    $leaf = Split-Path $relative -Leaf
+    if ($leaf -eq 'CODEOWNERS' -or $leaf -eq 'OWNERS') { continue }
     foreach ($p in $patterns) {
         $matches = Select-String -Path $path -Pattern ([regex]::Escape($p)) -SimpleMatch -ErrorAction SilentlyContinue
         if ($matches) {

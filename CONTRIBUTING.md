@@ -5,11 +5,15 @@ with no warnings, the tests pass, and nothing the owner relies on regresses".
 
 ## Before you start
 
-1. Read `docs/ARCHITECTURE.md` and the hard rules below.
-2. For anything larger than a small fix, open an issue first so the approach can be agreed.
-3. Build: `dotnet build Amberpane.slnx -c Release`
-4. Test: `dotnet test Amberpane.slnx -c Release`
-5. Scrub: `powershell -File tools/scrub-check.ps1` (must print `clean`)
+1. By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).
+2. Read `docs/ARCHITECTURE.md` and the hard rules below. New to the project?
+   [Getting started](docs/GETTING-STARTED.md) shows what it is for.
+3. Adding a card? Follow [Adding a widget](docs/ADDING-A-WIDGET.md) - it is written so an
+   agent can walk it without asking anyone.
+4. For anything larger than a small fix, open an issue first so the approach can be agreed.
+5. Build: `dotnet build Amberpane.slnx -c Release`
+6. Test: `dotnet test Amberpane.slnx -c Release`
+7. Scrub: `powershell -File tools/scrub-check.ps1` (must print `clean`)
 
 ## Hard rules (a change that breaks one is rejected)
 
