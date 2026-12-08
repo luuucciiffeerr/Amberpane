@@ -82,6 +82,57 @@ internal static class Win32
 
     public static bool IsTopmost(IntPtr h) => (ExStyleOf(h) & 0x00000008L) != 0;
 
+    [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
+
+    [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
+    [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
+
+    /// <summary>The cursor in physical screen pixels, wherever it is right now.</summary>
+    public static (int x, int y) CursorPos()
+    {
+        try { return GetCursorPos(out var p) ? (p.X, p.Y) : (0, 0); }
+        catch { return (0, 0); }
+    }
+
+    // ---- window regions: a shaped window without WS_EX_LAYERED ----
+    // SetWindowRgn clips the window (and its hit testing) to the region, which is how the
+    // island becomes a pill. AllowsTransparency would need a layered window, and layering
+    // is what broke clicks before (decision D6), so the region is used instead.
+    [DllImport("user32.dll")] private static extern int SetWindowRgn(IntPtr hWnd, IntPtr hRgn, bool bRedraw);
+    [DllImport("gdi32.dll")] private static extern IntPtr CreateRoundRectRgn(int left, int top, int right, int bottom, int widthEllipse, int heightEllipse);
+
+    /// <summary>Clips the window to a pill: fully rounded ends, height across.</summary>
+    public static void SetPillRegion(IntPtr h, int w, int ht)
+    {
+        if (w <= 0 || ht <= 0) return;
+        try
+        {
+            // The region takes ownership of the handle on success.
+            SetWindowRgn(h, CreateRoundRectRgn(0, 0, w + 1, ht + 1, ht, ht), true);
+        }
+        catch { }
+    }
+
+    /// <summary>Clips the window to a rounded rectangle, for the island's open state.</summary>
+    public static void SetRoundRegion(IntPtr h, int w, int ht, int radius)
+    {
+        if (w <= 0 || ht <= 0) return;
+        try { SetWindowRgn(h, CreateRoundRectRgn(0, 0, w + 1, ht + 1, radius * 2, radius * 2), true); }
+        catch { }
+    }
+
+    /// <summary>Back to a plain rectangle: every mode except the island.</summary>
+    public static void ClearRegion(IntPtr h)
+    {
+        try { SetWindowRgn(h, IntPtr.Zero, true); } catch { }
+    }
+
+    /// <summary>True while the window is maximised: custom drag and resize must stand down.</summary>
+    public static bool IsMaximized(IntPtr h)
+    {
+        try { return IsZoomed(h); } catch { return false; }
+    }
+
     public static void PinToBottom(IntPtr h) => SetWindowPos(h, HWND_BOTTOM, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
 
     // ---- fullscreen detection (game / presentation) ----

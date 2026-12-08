@@ -109,7 +109,83 @@ public partial class MainWindow : Window
     {
         // WM_DISPLAYCHANGE, WM_SETTINGCHANGE, WM_DPICHANGED, WM_THEMECHANGED
         if (msg is 0x007E or 0x001A or 0x02E0 or 0x031A) QueueAreaCheck(hwnd);
+
+        // A borderless window has no built-in drag or resize, so floating mode answers
+        // the hit test itself: a thin band on each edge resizes, the header drags.
+        // Wallpaper and dock never do - they are placed by the settings, not by hand.
+        if (msg == 0x0084) return HitTest(hwnd, lParam, ref handled);          // WM_NCHITTEST
+        if (msg == 0x0232) RememberFloatingRect(hwnd);                          // WM_EXITSIZEMOVE
         return IntPtr.Zero;
+    }
+
+    private const int HTCAPTION = 2, HTLEFT = 10, HTRIGHT = 11, HTTOP = 12,
+                      HTTOPLEFT = 13, HTTOPRIGHT = 14, HTBOTTOM = 15,
+                      HTBOTTOMLEFT = 16, HTBOTTOMRIGHT = 17;
+
+    /// <summary>How much of the top of a floating window drags it, in DIPs.</summary>
+    private const double DragBand = 48;
+
+    private IntPtr HitTest(IntPtr hwnd, IntPtr lParam, ref bool handled)
+    {
+        string mode = Mode;
+        bool resizable = mode == WindowPlacement.Floating;
+        bool draggable = mode is WindowPlacement.Floating or WindowPlacement.Island;
+        if (!resizable && !draggable) return IntPtr.Zero;
+        if (Win32.IsMaximized(hwnd)) return IntPtr.Zero;
+
+        long packed = lParam.ToInt64();
+        int sx = (short)(packed & 0xFFFF);
+        int sy = (short)((packed >> 16) & 0xFFFF);
+        Point p;
+        try { p = PointFromScreen(new Point(sx, sy)); }
+        catch { return IntPtr.Zero; }
+
+        if (resizable)
+        {
+            const double b = 6;
+            bool left = p.X <= b, right = p.X >= ActualWidth - b;
+            bool top = p.Y <= b, bottom = p.Y >= ActualHeight - b;
+            int code = (top, left, right, bottom) switch
+            {
+                (true, true, _, _) => HTTOPLEFT,
+                (true, _, true, _) => HTTOPRIGHT,
+                (true, _, _, true) => HTTOP,
+                (_, true, _, true) => HTBOTTOMLEFT,
+                (_, _, true, true) => HTBOTTOMRIGHT,
+                (_, _, _, true) => HTBOTTOM,
+                (_, true, _, _) => HTLEFT,
+                (_, _, true, _) => HTRIGHT,
+                _ => 0,
+            };
+            if (code != 0) { handled = true; return new IntPtr(code); }
+        }
+
+        // Dragging only where there is nothing to click: a title bar made of buttons has
+        // to keep its buttons.
+        double band = mode == WindowPlacement.Island ? double.MaxValue : DragBand;
+        if (p.Y <= band && p.X >= 0 && p.Y >= 0 && p.X <= ActualWidth && !OverInteractiveControl(p))
+        {
+            handled = true;
+            return new IntPtr(HTCAPTION);
+        }
+        return IntPtr.Zero;
+    }
+
+    /// <summary>True when the pointer is over something that wants the click itself.</summary>
+    private bool OverInteractiveControl(Point p)
+    {
+        DependencyObject? v = VisualTreeHelper.HitTest(this, p)?.VisualHit;
+        while (v is not null)
+        {
+            if (v is System.Windows.Controls.Primitives.ButtonBase or
+                System.Windows.Controls.TextBox or System.Windows.Controls.PasswordBox or
+                System.Windows.Controls.ComboBox or System.Windows.Controls.ListBox or
+                System.Windows.Controls.ListView or System.Windows.Controls.Slider or
+                System.Windows.Controls.ScrollViewer or System.Windows.Controls.Primitives.ScrollBar)
+                return true;
+            v = VisualTreeHelper.GetParent(v);
+        }
+        return false;
     }
 
     /// <summary>Coalesces a burst of shell messages into a single deferred check.</summary>
@@ -240,6 +316,19 @@ public partial class MainWindow : Window
             : (screens.FirstOrDefault(s => !s.Primary) ?? screens[0]);
     }
 
+    /// <summary>The form factor in force, resolved once per placement.</summary>
+    private string Mode => WindowPlacement.ResolveMode(Config.Mode, Config.FillMonitor);
+
+    /// <summary>
+    /// Whether the window belongs above normal windows. Wallpaper and floating stay behind
+    /// them unless the user asks otherwise; the island has to be visible to be hoverable,
+    /// so it is topmost on its own.
+    /// </summary>
+    private bool WantTopmost => Config.Topmost || Mode == WindowPlacement.Island;
+
+    /// <summary>The island is a pill until the pointer opens it.</summary>
+    private bool _islandExpanded;
+
     private void PlaceOnMonitor(IntPtr h)
     {
         var screens = System.Windows.Forms.Screen.AllScreens;
@@ -247,6 +336,7 @@ public partial class MainWindow : Window
             ? screens[Config.MonitorIndex]
             : (screens.FirstOrDefault(s => !s.Primary) ?? screens[0]);
         var work = target.WorkingArea;
+        _lastWorkArea = work;
 
         // Park the window on the target monitor first so GetDpiForWindow reports
         // that monitor's scale (a 150% primary would otherwise oversize it).
@@ -254,43 +344,136 @@ public partial class MainWindow : Window
         double scale = Win32.ScaleForWindow(h);
         if (scale <= 0 || scale > 4) scale = 1.0;
 
-        int wPx, hPx, left, top;
-        _lastWorkArea = work;
+        string mode = Mode;
 
-        if (Config.FillMonitor)
+        // A floating window stays where the user left it on this monitor; every other mode
+        // is derived from the settings every time.
+        WindowPlacement.Box? remembered = null;
+        if (mode == WindowPlacement.Floating &&
+            !string.IsNullOrWhiteSpace(target.DeviceName) &&
+            Config.FloatingRects.TryGetValue(target.DeviceName, out var saved) && saved is not null)
         {
-            // Wallpaper mode: edge to edge inside the work area. Anything the
-            // shell or an appbar reserves (taskbar, dock) stays uncovered.
-            wPx = work.Width;
-            hPx = work.Height;
-            left = work.Left;
-            top = work.Top;
+            remembered = saved.ToBox();
+        }
+
+        var area = new WindowPlacement.Area(work.Left, work.Top, work.Width, work.Height);
+        var box = WindowPlacement.Compute(Config, area, scale, remembered, _islandExpanded);
+
+        ApplyContentShape(mode);
+        if (mode == WindowPlacement.Island) SetIslandBodyVisible(_islandExpanded);
+
+        Width = box.W / scale;
+        Height = box.H / scale;
+        UpdateLayout();
+        Win32.MoveWindow(h, box.X, box.Y, box.W, box.H);
+
+        // Edge to edge has no edge to round, and a 1 px frame would show; anything
+        // smaller than the area is a window and gets both.
+        bool edgeToEdge = box.W >= work.Width && box.H >= work.Height;
+        rootBorder.BorderThickness = edgeToEdge ? new Thickness(0) : new Thickness(1);
+        Win32.SetCorners(h, !edgeToEdge);
+
+        // Shape: only the island is clipped. A pill while it is parked, a rounded card
+        // while it is open, and no region at all anywhere else (the region also clips
+        // hit testing, so a collapsed pill has no invisible clickable area around it).
+        if (mode == WindowPlacement.Island)
+        {
+            if (_islandExpanded) Win32.SetRoundRegion(h, box.W, box.H, 14);
+            else Win32.SetPillRegion(h, box.W, box.H);
         }
         else
         {
-            double maxW = Math.Max(640, (work.Width - 2 * Config.Margin) / scale);
-            double maxH = Math.Max(400, (work.Height - 2 * Config.Margin) / scale);
-            Width = Math.Min(Config.Width, maxW);
-            Height = Math.Min(Config.Height, maxH);
-            UpdateLayout();
-            wPx = (int)Math.Round(Width * scale);
-            hPx = (int)Math.Round(Height * scale);
-            left = work.Left + (work.Width - wPx) / 2;
-            top = work.Top + (work.Height - hPx) / 2;
+            Win32.ClearRegion(h);
         }
 
-        Width = wPx / scale;
-        Height = hPx / scale;
-        UpdateLayout();
-        Win32.MoveWindow(h, left, top, wPx, hPx);
+        _deviceName = target.DeviceName ?? "";
 
-        // Edge-to-edge has no edge to round, and a 1 px frame would show.
-        rootBorder.BorderThickness = Config.FillMonitor ? new Thickness(0) : new Thickness(1);
-        Win32.SetCorners(h, !Config.FillMonitor);
-
-        Log.Write("placed: fill=" + Config.FillMonitor + " scale=" + scale +
+        Log.Write("placed: mode=" + mode + " scale=" + scale +
                   " work=" + work.Left + "," + work.Top + " " + work.Width + "x" + work.Height +
-                  " rect=" + left + "," + top + " " + wPx + "x" + hPx);
+                  " rect=" + box.X + "," + box.Y + " " + box.W + "x" + box.H +
+                  (remembered is null ? "" : " (remembered)"));
+    }
+
+    private string _deviceName = "";
+
+    /// <summary>
+    /// How much of the canvas is on screen. Normally the whole canvas; a dock bar shows
+    /// only the row the bar is for, so the row keeps its own height and the window's aspect
+    /// matches the canvas - which is what stops the viewbox from squashing every card into
+    /// a strip. In Classic the grid is the layout and the canvas is hidden, so this is a
+    /// no-op there.
+    /// </summary>
+    private void ApplyContentShape(string mode)
+    {
+        // A bar shows its row and nothing else: the header and the cards of the full panel
+        // would otherwise be squeezed into a 200 px strip behind it.
+        panelBody.Visibility = mode == WindowPlacement.Dock ? Visibility.Collapsed : Visibility.Visible;
+
+        if (layoutView.Visibility != Visibility.Visible) return;
+
+        if (mode != WindowPlacement.Dock)
+        {
+            layoutHost.Width = WindowPlacement.CanvasWidth;
+            layoutHost.Height = WindowPlacement.CanvasHeight;
+            layoutCanvas.Margin = new Thickness(0);
+            return;
+        }
+
+        double top = double.MaxValue, bottom = double.MinValue;
+        foreach (var (id, rect) in Prefs.Layout.ActivePreset.Rects)
+        {
+            if (!Prefs.Layout.ActivePreset.IsShownByDefault(id)) continue;
+            top = Math.Min(top, rect.Y);
+            bottom = Math.Max(bottom, rect.Y + rect.H);
+        }
+        if (top == double.MaxValue || bottom <= top) { top = 0; bottom = WindowPlacement.CanvasHeight; }
+
+        layoutHost.Width = WindowPlacement.CanvasWidth;
+        layoutHost.Height = Math.Max(40, Config.BarThickness);
+        layoutCanvas.Margin = new Thickness(0, -top, 0, 0);
+    }
+
+    /// <summary>
+    /// A bar or an island only works drawn on the canvas: the Classic grid is fixed at its
+    /// own size, so it cannot be a strip or a pill. Entering one of those modes therefore
+    /// moves off Classic - and only off Classic, never off a preset the user chose.
+    /// </summary>
+    private void EnsureCanvasForFormFactor()
+    {
+        string mode = Mode;
+        if (mode is not (WindowPlacement.Dock or WindowPlacement.Island)) return;
+        if (!string.Equals(Prefs.Layout.Preset, LayoutPresets.Classic, StringComparison.Ordinal)) return;
+
+        Prefs.Layout.Preset = mode == WindowPlacement.Dock ? LayoutPresets.Strip : LayoutPresets.Compact;
+        Log.Write("form factor " + mode + " needs the canvas: preset -> " + Prefs.Layout.Preset);
+        Prefs.Save();
+    }
+
+    /// <summary>
+    /// Saves where a floating window was left, on the monitor it was left on, so the next
+    /// start puts it back. Written once per drag, never per frame.
+    /// </summary>
+    private void RememberFloatingRect(IntPtr h)
+    {
+        if (Mode != WindowPlacement.Floating || !Win32.GetWindowRect(h, out var r)) return;
+        try
+        {
+            var center = new System.Drawing.Point((r.Left + r.Right) / 2, (r.Top + r.Bottom) / 2);
+            var screen = System.Windows.Forms.Screen.AllScreens
+                .FirstOrDefault(s => s.Bounds.Contains(center)) ?? TargetScreen();
+            if (screen is null || string.IsNullOrWhiteSpace(screen.DeviceName)) return;
+
+            Config.FloatingRects[screen.DeviceName] = new SavedRect
+            {
+                X = r.Left, Y = r.Top,
+                W = r.Right - r.Left, H = r.Bottom - r.Top,
+            };
+            var error = SaveConfig();
+            if (error is not null) Log.Write("remember rect failed: " + error);
+            else Log.Write("remembered rect on " + screen.DeviceName + ": " +
+                           r.Left + "," + r.Top + " " + (r.Right - r.Left) + "x" + (r.Bottom - r.Top));
+        }
+        catch (Exception ex) { Log.Write("remember rect failed: " + ex.Message); }
     }
 
     // ---------------- capture ----------------
@@ -301,6 +484,10 @@ public partial class MainWindow : Window
     /// </summary>
     public void CaptureTo(string path)
     {
+        // One line of evidence: what the capture is actually showing.
+        Log.Write("capture: " + ActualWidth + "x" + ActualHeight + " mode=" + Mode +
+                  " pill=" + (islandPill.IsVisible ? islandPill.ActualWidth + "x" + islandPill.ActualHeight : "hidden") +
+                  " body=" + panelBody.Visibility + " view=" + layoutView.Visibility);
         var width = Math.Max(1, (int)Math.Ceiling(ActualWidth));
         var height = Math.Max(1, (int)Math.Ceiling(ActualHeight));
         var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
@@ -318,21 +505,22 @@ public partial class MainWindow : Window
     {
         var hwnd = new WindowInteropHelper(this).Handle;
         PlaceOnMonitor(hwnd);
+        UpdateIslandMode();
         WatchWorkArea(hwnd);
         WatchShell();
-        ApplyTopmost(hwnd, Config.Topmost);
+        ApplyTopmost(hwnd, WantTopmost);
 
         // The window is created topmost because Windows refuses to add that band
         // later; if the user has not opted in, drop it to the bottom right away.
-        if (!Config.Topmost) Win32.PinToBottom(hwnd);
+        if (!WantTopmost) Win32.PinToBottom(hwnd);
 
         var reassert = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         int ticks = 0;
         reassert.Tick += (_, _) =>
         {
             if (++ticks > 5) { reassert.Stop(); return; }
-            ApplyTopmost(hwnd, Config.Topmost);
-            if (!Config.Topmost) Win32.PinToBottom(hwnd);
+            ApplyTopmost(hwnd, WantTopmost);
+            if (!WantTopmost) Win32.PinToBottom(hwnd);
         };
         reassert.Start();
 
@@ -342,7 +530,7 @@ public partial class MainWindow : Window
         var watchdog = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
         watchdog.Tick += (_, _) =>
         {
-            if (Config.Topmost)
+            if (WantTopmost)
             {
                 if (!Win32.IsTopmost(hwnd)) ApplyTopmost(hwnd, true);
             }
@@ -377,8 +565,11 @@ public partial class MainWindow : Window
         // when a notification arrives before the first phone poll.
         if (FindResource("AccentBrush") is SolidColorBrush accent) ApplyFlashBrush(accent.Color);
 
+        EnsureCanvasForFormFactor();
         Layout.Initialize(name => FindName(name) as FrameworkElement, layoutCanvas, layoutView);
         Layout.Apply(Prefs.Layout);
+        ApplyContentShape(Mode);
+        if (Mode == WindowPlacement.Island) SetIslandBodyVisible(_island.Expanded);
 
         StartEarbuds();
 
@@ -393,7 +584,7 @@ public partial class MainWindow : Window
 
     private void Window_Deactivated(object? sender, EventArgs e)
     {
-        if (Config.Topmost) return;
+        if (WantTopmost) return;
         var h = new WindowInteropHelper(this).Handle;
         if (h != IntPtr.Zero) Win32.PinToBottom(h);
     }

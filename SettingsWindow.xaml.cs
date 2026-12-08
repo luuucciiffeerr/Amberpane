@@ -156,15 +156,64 @@ public partial class SettingsWindow : Window
             {
                 Number("Monitor index", "-1 = first non-primary monitor, otherwise the screen index.",
                     () => _panel.Config.MonitorIndex, v => _panel.Config.MonitorIndex = (int)Math.Round(v)),
-                Toggle("Fill the monitor's work area", "Wallpaper mode: never covers the taskbar or a dock.",
-                    () => _panel.Config.FillMonitor, v => _panel.Config.FillMonitor = v),
-                Number("Width", "Only used when fill is off.",
+                Choice("Form factor",
+                    "Wallpaper fills the work area behind everything (the original behaviour). Floating is a normal window you move and resize. Island is a pill at a screen edge that opens on hover. Dock is a thin bar along an edge.",
+                    new[] { "Wallpaper", "Floating window", "Island", "Dock bar" },
+                    () => _panel.ModeTitle(),
+                    v => { _panel.SetMode(v); SetStatus("Form factor: " + v + "."); }),
+                Number("Width", "Fixed size, when size is not set to fill or a percentage.",
                     () => _panel.Config.Width, v => _panel.Config.Width = v),
-                Number("Height", "Only used when fill is off.",
+                Number("Height", "Fixed size, when size is not set to fill or a percentage.",
                     () => _panel.Config.Height, v => _panel.Config.Height = v),
-                Number("Margin", "Gap around a fixed-size window.",
+                Choice("Size",
+                    "Fill uses the whole work area. Fixed uses Width and Height. Percentage is a share of the work area.",
+                    new[] { "Fill the work area", "Fixed size", "Percentage" },
+                    () => _panel.Config.SizeType switch
+                    {
+                        "fixed" => "Fixed size",
+                        "percent" => "Percentage",
+                        _ => "Fill the work area",
+                    },
+                    v => _panel.Config.SizeType = v switch
+                    {
+                        "Fixed size" => "fixed",
+                        "Percentage" => "percent",
+                        _ => "fillworkarea",
+                    }),
+                Number("Percentage", "Used by the percentage size, and by how far the island opens (10 to 100).",
+                    () => _panel.Config.Percent, v => _panel.Config.Percent = Math.Clamp(v, 10, 100)),
+                Choice("Anchor",
+                    "Where a fixed or percentage window sits inside the work area. Wallpaper fills it, and dock and island use their edge instead.",
+                    new[] { "Top left", "Top", "Top right", "Left", "Centre", "Right", "Bottom left", "Bottom", "Bottom right" },
+                    () => _panel.Config.Anchor switch
+                    {
+                        "topleft" => "Top left", "top" => "Top", "topright" => "Top right",
+                        "left" => "Left", "right" => "Right", "bottomleft" => "Bottom left",
+                        "bottom" => "Bottom", "bottomright" => "Bottom right",
+                        _ => "Centre",
+                    },
+                    v => _panel.Config.Anchor = v == "Centre" ? "center" : v.Replace(" ", "").ToLowerInvariant()),
+                Number("Offset X", "Slides the window sideways from its anchor, in pixels.",
+                    () => _panel.Config.OffsetX, v => _panel.Config.OffsetX = v),
+                Number("Offset Y", "Slides the window up or down from its anchor, in pixels.",
+                    () => _panel.Config.OffsetY, v => _panel.Config.OffsetY = v),
+                Number("Margin", "Gap around a window that does not fill the work area.",
                     () => _panel.Config.Margin, v => _panel.Config.Margin = v),
-                Toggle("Always on top", "Off is the wallpaper behaviour; the tray menu toggles it live.",
+                Choice("Edge",
+                    "Which screen edge the dock bar sits on, and which edge the island parks against. Top and bottom only for now: a bar down the side needs a portrait layout, which is not shipped yet.",
+                    new[] { "Top", "Bottom" },
+                    () => char.ToUpperInvariant(_panel.Config.Edge[0]) + _panel.Config.Edge[1..],
+                    v => _panel.Config.Edge = v.ToLowerInvariant()),
+                Number("Bar thickness", "How deep the dock bar is, in pixels (24 to 400).",
+                    () => _panel.Config.BarThickness, v => _panel.Config.BarThickness = Math.Clamp(v, 24, 400)),
+                Number("Island opens to", "How much of the work area the island covers when it opens (10 to 100).",
+                    () => _panel.Config.IslandExpandPercent, v => _panel.Config.IslandExpandPercent = Math.Clamp(v, 10, 100)),
+                Text("Keep-clear zones",
+                    "Rectangles the panel shrinks away from instead of covering, written as x,y,w,h in work-area pixels separated by semicolons - for example 0,700,1600,128 for a strip along the bottom.",
+                    () => string.Join("; ", _panel.Config.KeepClear.Select(z =>
+                        FormattableString.Invariant($"{z.X},{z.Y},{z.W},{z.H}"))),
+                    v => _panel.Config.KeepClear = ParseKeepClear(v)),
+                Toggle("Always on top", "Off is the wallpaper behaviour; the tray menu toggles it live. The island is always on top so it can be hovered.",
                     () => _panel.Config.Topmost, v => _panel.Config.Topmost = v),
             },
         });
@@ -283,6 +332,28 @@ public partial class SettingsWindow : Window
         var copy = layout.PlacementFor(widget).Copy();
         edit(copy);
         layout.SetEdit(layout.Preset, widget.Descriptor.Id, copy);
+    }
+
+    /// <summary>
+    /// Reads the keep-clear field: zones of x,y,w,h separated by semicolons. Anything that
+    /// does not parse is dropped rather than thrown, and an empty field means "no zones",
+    /// so the field can never leave the panel in a state it cannot read back.
+    /// </summary>
+    internal static List<KeepClearZone> ParseKeepClear(string text)
+    {
+        var zones = new List<KeepClearZone>();
+        foreach (var chunk in text.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            var parts = chunk.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts.Length != 4) continue;
+            if (!double.TryParse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture, out var x)) continue;
+            if (!double.TryParse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture, out var y)) continue;
+            if (!double.TryParse(parts[2], NumberStyles.Float, CultureInfo.InvariantCulture, out var w)) continue;
+            if (!double.TryParse(parts[3], NumberStyles.Float, CultureInfo.InvariantCulture, out var h)) continue;
+            if (w <= 0 || h <= 0) continue;
+            zones.Add(new KeepClearZone { X = x, Y = y, W = w, H = h });
+        }
+        return zones;
     }
 
 #if LIBERTYDESK
@@ -505,6 +576,7 @@ public partial class SettingsWindow : Window
             var configError = _panel.SaveConfig();
             _panel.RefreshIntegrationState();
             _panel.ApplyLayout();
+            _panel.ApplyPlacement();
             SetStatus(configError == null
                 ? "Saved to " + AppData.Dir
                 : "Preferences saved; placement needs a writable folder: " + configError);
