@@ -26,6 +26,18 @@ public partial class App : System.Windows.Application
             try { System.IO.Directory.CreateDirectory(AppData.Dir); } catch { }
         }
 
+        // --nectar-dir <dir>: read the local-API token and port from somewhere other than
+        // the real NectarLink install, so a test can point at a stand-in without changing
+        // the owner's NectarLink files.
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--nectar-dir", StringComparison.OrdinalIgnoreCase))
+            {
+                NectarClient.OverrideDataDir = args[i + 1];
+                break;
+            }
+        }
+
         // First run only: adopt the data of the app this one replaced, by copying.
         // This runs before the first log line so the copied data folder already exists.
         if (AppData.MigrateLegacy())
