@@ -6,8 +6,17 @@
 # Produces, under dist\release:
 #   Amberpane-<version>-win-x64.zip   the app plus LICENSE, README, install notes
 #   SHA256SUMS.txt                    hashes for the zip
+#
+# The earbuds widget is built on LibertyDesk.Core, which has no licence file yet
+# (docs/DECISIONS.md D13). A package that contains it must not be distributed, so this
+# script refuses to make one unless you say so:
+#
+#   powershell -File tools/package-release.ps1 -AllowEarbuds    # private package only
+#   powershell -File tools/package-release.ps1                  # refuses while the
+#                                                                # dependency is present
 param(
-    [string]$Version = ''
+    [string]$Version = '',
+    [switch]$AllowEarbuds
 )
 
 $ErrorActionPreference = 'Stop'
@@ -22,6 +31,16 @@ if (-not $Version) {
 
 $dirty = git status --porcelain
 if ($dirty) { Write-Warning 'The working tree has uncommitted changes; the package is not reproducible from a commit.' }
+
+# The build includes LibertyDesk.Core whenever that sibling project exists, which it does
+# on the machine this runs on. Publishing it is a licence question, not a build question.
+$libertyDesk = Join-Path (Split-Path $repo -Parent) 'anker\LibertyDesk\src\LibertyDesk.Core\LibertyDesk.Core.csproj'
+if ((Test-Path $libertyDesk) -and -not $AllowEarbuds) {
+    throw ('This package would contain LibertyDesk.Core, whose licence is unknown ' +
+           '(docs/DECISIONS.md D13), so it must not be distributed. Build a private ' +
+           'package with -AllowEarbuds, or build without the dependency with ' +
+           'dotnet publish -p:AmberpaneNoEarbuds=true.')
+}
 
 $out = Join-Path $repo 'dist'
 $release = Join-Path $out 'release'
