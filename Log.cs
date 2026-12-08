@@ -17,8 +17,7 @@ public static class Log
     private static readonly object Gate = new();
     private const long EventMaxBytes = 512 * 1024;
 
-    private static string Dir => Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Amberpane");
+    private static string Dir => AppData.Dir;
 
     public static string LogPath => Path.Combine(Dir, "widget.log");
     public static string EventPath => Path.Combine(Dir, "events.log");

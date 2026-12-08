@@ -54,6 +54,9 @@ public partial class MainWindow
     private DateTime _calendarDay = DateTime.MinValue;
     private DateTime _lastWeather = DateTime.MinValue;
     private DateTime _lastRates = DateTime.MinValue;
+    private bool _weatherIdleShown;               // "not configured" is drawn once, not every poll
+    private bool _ratesIdleShown;
+    private bool _claudeIdleShown;
     private DateTime _lastClaude = DateTime.MinValue;
     private DateTime _lastProfiles = DateTime.MinValue;
     private DateTime _lastReceived = DateTime.MinValue;
@@ -181,27 +184,52 @@ public partial class MainWindow
                     Ui(() => _profiles = profs);
                 }
 
+                // Weather and rates are opt-in: an integration that was never
+                // configured makes no request at all, and says so once.
                 if ((DateTime.UtcNow - _lastWeather).TotalMinutes > 15)
                 {
                     _lastWeather = DateTime.UtcNow;
-                    var w = await WebInfo.WeatherAsync(ct).ConfigureAwait(false);
-                    Ui(() => ApplyWeather(w));
+                    var place = Prefs.Weather;
+                    if (place.IsConfigured)
+                    {
+                        var w = await WebInfo.WeatherAsync(place.Latitude, place.Longitude, place.TimeZone, ct).ConfigureAwait(false);
+                        Ui(() => ApplyWeather(w));
+                    }
+                    else if (!_weatherIdleShown)
+                    {
+                        _weatherIdleShown = true;
+                        Ui(ApplyWeatherNotConfigured);
+                    }
                 }
 
                 if ((DateTime.UtcNow - _lastRates).TotalMinutes > 10)
                 {
                     _lastRates = DateTime.UtcNow;
-                    var usd = await WebInfo.RateAsync("price_dollar_rl", ct).ConfigureAwait(false);
-                    var eur = await WebInfo.RateAsync("price_eur", ct).ConfigureAwait(false);
-                    Ui(() => ApplyRates(usd, eur));
+                    if (Prefs.Rates.Configured)
+                    {
+                        var rows = await WebInfo.RatesAsync(Prefs.Rates, ct).ConfigureAwait(false);
+                        Ui(() => ApplyRates(rows));
+                    }
+                    else if (!_ratesIdleShown)
+                    {
+                        _ratesIdleShown = true;
+                        Ui(ApplyRatesNotConfigured);
+                    }
                 }
 
-                if ((DateTime.UtcNow - _lastClaude).TotalSeconds > ClaudePollSeconds)
+                bool claudeConfigured = !string.IsNullOrWhiteSpace(Prefs.ClaudeMonitorUrl) ||
+                                        !string.IsNullOrWhiteSpace(Prefs.ClaudeStatusPath);
+                if (claudeConfigured && (DateTime.UtcNow - _lastClaude).TotalSeconds > ClaudePollSeconds)
                 {
                     _lastClaude = DateTime.UtcNow;
                     var snap = await ClaudeUsage.FetchAsync(Prefs.ClaudeMonitorUrl, Prefs.ClaudeMonitorToken, Prefs.ClaudeStatusPath, ct).ConfigureAwait(false);
                     if (!snap.Ok) Log.Write("claude: " + snap.Error);
                     Ui(() => ApplyClaude(snap));
+                }
+                else if (!claudeConfigured && !_claudeIdleShown)
+                {
+                    _claudeIdleShown = true;
+                    Ui(ApplyClaudeNotConfigured);
                 }
 
                 if ((DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
@@ -952,6 +980,9 @@ public partial class MainWindow
             TextWrapping = TextWrapping.Wrap,
         };
 
+    private string PlaceLabel =>
+        string.IsNullOrWhiteSpace(Prefs.Weather.Name) ? "Weather" : Prefs.Weather.Name.Trim();
+
     private void ApplyWeather(WeatherInfo w)
     {
         weatherHost.Children.Clear();
@@ -960,7 +991,7 @@ public partial class MainWindow
             weatherHost.Children.Add(Text2("Weather unavailable", 11, "DimBrush"));
             weatherHost.Children.Add(new TextBlock
             {
-                Text = "Mashhad  -  " + w.Updated.ToString("HH:mm", CultureInfo.InvariantCulture),
+                Text = PlaceLabel + "  -  " + w.Updated.ToString("HH:mm", CultureInfo.InvariantCulture),
                 FontSize = 8.5,
                 Foreground = (Brush)FindResource("DimBrush"),
                 Opacity = 0.7,
@@ -986,7 +1017,7 @@ public partial class MainWindow
         });
         text.Children.Add(new TextBlock
         {
-            Text = "Mashhad  " + (w.MinC.HasValue ? w.MinC.Value.ToString("0") : "--") + "° / " +
+            Text = PlaceLabel + "  " + (w.MinC.HasValue ? w.MinC.Value.ToString("0") : "--") + "° / " +
                    (w.MaxC.HasValue ? w.MaxC.Value.ToString("0") : "--") + "°",
             FontSize = 9.5,
             Foreground = (Brush)FindResource("DimBrush"),
@@ -1003,46 +1034,86 @@ public partial class MainWindow
         });
     }
 
-    private void ApplyRates(RateInfo usd, RateInfo eur)
+    private void ApplyWeatherNotConfigured()
     {
-        rateHost.Children.Clear();
-        rateHost.Children.Add(BuildRateRow("USD", usd));
-        rateHost.Children.Add(BuildRateRow("EUR", eur));
+        weatherHost.Children.Clear();
+        weatherHost.Children.Add(Text2("Weather is off", 11, "DimBrush"));
+        weatherHost.Children.Add(Text2("Set a location in settings.", 9, "DimBrush"));
     }
 
-    private UIElement BuildRateRow(string label, RateInfo r)
+    private void ApplyRatesNotConfigured()
+    {
+        rateHost.Children.Clear();
+        rateHost.Children.Add(Text2("Rates are off", 11, "DimBrush"));
+        rateHost.Children.Add(Text2("Pick a provider in settings.", 9, "DimBrush"));
+    }
+
+    private void ApplyClaudeNotConfigured()
+    {
+        claudeHost.Children.Clear();
+        claudeStatus.Text = "off";
+        claudeStatus.Foreground = (Brush)FindResource("DimBrush");
+        claudeHost.Children.Add(Text2("AI usage is off.", 10.5, "TextBrush"));
+        claudeHost.Children.Add(Text2(
+            "Point it at a claude-monitor compatible endpoint in settings to show 5h / 7d limits.",
+            9, "DimBrush"));
+        FitClaudeCard();
+    }
+
+    private void ApplyRates(List<RateInfo> rows)
+    {
+        rateHost.Children.Clear();
+        if (rows.Count == 0)
+        {
+            ApplyRatesNotConfigured();
+            return;
+        }
+        foreach (var r in rows) rateHost.Children.Add(BuildRateRow(r));
+    }
+
+    private UIElement BuildRateRow(RateInfo r)
     {
         var grid = new Grid { Margin = new Thickness(0, 1, 0, 1) };
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(38) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         grid.Children.Add(new TextBlock
         {
-            Text = label,
-            FontSize = 10,
+            Text = string.IsNullOrWhiteSpace(r.Label) ? "rate" : r.Label,
+            FontSize = 9.5,
             FontWeight = FontWeights.SemiBold,
             Foreground = (Brush)FindResource("DimBrush"),
             VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            ToolTip = string.IsNullOrWhiteSpace(r.Label) ? null : r.Label,
         });
 
-        string price = r.Ok && r.Toman.HasValue ? r.Toman.Value.ToString("N0", CultureInfo.InvariantCulture) : "n/a";
+        string price;
+        if (!r.Ok || !r.Value.HasValue) price = "n/a";
+        else if (r.IsMoney) price = r.Value.Value.ToString("N0", CultureInfo.InvariantCulture) + " toman";
+        else price = r.Value.Value.ToString(r.Value.Value >= 10 ? "N2" : "N3", CultureInfo.InvariantCulture) +
+                     (string.IsNullOrWhiteSpace(r.Unit) ? "" : " " + r.Unit);
+
         var p = new TextBlock
         {
-            Text = price + (r.Ok ? " toman" : ""),
-            FontSize = 13,
+            Text = price,
+            FontSize = r.IsMoney ? 13 : 12,
             FontWeight = FontWeights.Bold,
             Foreground = (Brush)FindResource("TextBrush"),
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(0, 0, 8, 0),
+            ToolTip = string.IsNullOrWhiteSpace(r.Error) ? null : r.Error,
         };
         Grid.SetColumn(p, 1);
         grid.Children.Add(p);
 
         var change = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        if (r.Ok && r.ChangeToman.HasValue && Math.Abs(r.ChangeToman.Value) >= 1)
+        bool moves = r.Ok && r.Change.HasValue &&
+                     Math.Abs(r.ChangePct ?? r.Change.Value) >= (r.IsMoney ? 1 : 0.0001);
+        if (moves)
         {
-            bool up = r.ChangeToman.Value > 0;
+            bool up = r.Change!.Value > 0;
             var color = up ? (Brush)FindResource("RedBrush") : (Brush)FindResource("GreenBrush");
             change.Children.Add(new TextBlock
             {
@@ -1053,7 +1124,9 @@ public partial class MainWindow
             });
             change.Children.Add(new TextBlock
             {
-                Text = (r.ChangePct.HasValue ? Math.Abs(r.ChangePct.Value).ToString("0.0") + "%" : ""),
+                Text = r.ChangePct.HasValue
+                    ? Math.Abs(r.ChangePct.Value).ToString("0.0", CultureInfo.InvariantCulture) + "%"
+                    : Math.Abs(r.Change!.Value).ToString(r.IsMoney ? "N0" : "N3", CultureInfo.InvariantCulture),
                 FontSize = 9.5,
                 Foreground = color,
                 Margin = new Thickness(3, 0, 0, 0),

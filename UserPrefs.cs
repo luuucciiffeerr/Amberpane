@@ -21,6 +21,56 @@ public class LauncherSite
 }
 
 /// <summary>
+/// Weather is off until a location is chosen. Nothing is assumed: no city, no
+/// coordinates, no time zone. The first run wizard (or Settings > Widgets) fills
+/// this in through Open-Meteo's geocoding search.
+/// </summary>
+public class WeatherPrefs
+{
+    public bool Enabled { get; set; }
+    public string Name { get; set; } = "";          // what the card shows, e.g. "Home" or a city
+    public double Latitude { get; set; }
+    public double Longitude { get; set; }
+    public string TimeZone { get; set; } = "";      // "" = let Open-Meteo resolve it
+
+    public bool IsConfigured =>
+        Enabled && !string.IsNullOrWhiteSpace(Name) &&
+        !(Math.Abs(Latitude) < 0.0001 && Math.Abs(Longitude) < 0.0001);
+}
+
+/// <summary>
+/// The rates card is a provider choice, off by default. "tgju" is an Iranian
+/// market feed quoting rial (shown in toman); "ecb" is the European Central Bank
+/// reference series through frankfurter.dev. Both are third-party and may break.
+/// </summary>
+public class RatePrefs
+{
+    public string Provider { get; set; } = "off";   // off | tgju | ecb
+
+    // tgju: https://call1.tgju.org/ajax.json - keys as published by the feed.
+    public string TgjuKey1 { get; set; } = "price_dollar_rl";
+    public string TgjuKey2 { get; set; } = "price_eur";
+
+    // ECB reference rates: base currency plus two quote currencies.
+    public string EcbBase { get; set; } = "EUR";
+    public string EcbTarget1 { get; set; } = "USD";
+    public string EcbTarget2 { get; set; } = "GBP";
+
+    public bool Configured =>
+        string.Equals(Provider, "tgju", StringComparison.OrdinalIgnoreCase) ||
+        string.Equals(Provider, "ecb", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>
+/// Gregorian plus ISO week are always shown. A secondary calendar is optional:
+/// none (default), persian, islamic or umalqura.
+/// </summary>
+public class CalendarPrefs
+{
+    public string Secondary { get; set; } = "none";
+}
+
+/// <summary>
 /// User-editable preferences that do not affect window placement. Kept in the
 /// user's profile (never next to the exe and never in source control) because
 /// account names and app paths are personal.
@@ -33,10 +83,16 @@ public class UserPrefs
     // Timeline ids the user removed from the "received from this phone" strip.
     public List<long> HiddenReceived { get; set; } = new();
 
-    // claude-monitor (vahidseyyedi/claude-monitor): server URL first, then a status.json fallback.
-    // The URL may be local (http://127.0.0.1:8765/export/all) or a hosted
-    // deployment; a hosted one needs its shared token (CM_TOKEN).
-    public string ClaudeMonitorUrl { get; set; } = "http://localhost:8765/export/all";
+    // Optional data sources. All off until configured (see WeatherPrefs/RatePrefs).
+    public WeatherPrefs Weather { get; set; } = new();
+    public RatePrefs Rates { get; set; } = new();
+    public CalendarPrefs Calendar { get; set; } = new();
+
+    // Optional AI-usage integration: any claude-monitor compatible endpoint, local or
+    // hosted. Off by default - an empty URL means the card stays idle. A hosted
+    // deployment needs its shared token; it is stored through the secret store, not
+    // in this file, when the settings UI writes it (plain text is migrated on load).
+    public string ClaudeMonitorUrl { get; set; } = "";
     public string ClaudeMonitorToken { get; set; } = "";
     public string ClaudeStatusPath { get; set; } = "";
 
@@ -47,9 +103,8 @@ public class UserPrefs
         new LauncherSite { Name = "Claude", Url = "https://claude.ai/", Glyph = "C", Ai = true },
     };
 
-    public static string Dir => System.IO.Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Amberpane");
-    public static string FilePath => System.IO.Path.Combine(Dir, "prefs.json");
+    public static string Dir => AppData.Dir;
+    public static string FilePath => AppData.PathOf("prefs.json");
 
     public static UserPrefs Load()
     {
