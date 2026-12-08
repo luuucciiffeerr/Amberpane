@@ -241,6 +241,30 @@ public sealed class NectarClient : IDisposable
     }
 
     /// <summary>
+    /// Sends a chat note through the local API's POST /v1/chat. That route is newer
+    /// than the first local API (its `api` level is 3): when a build answers 404 the
+    /// result carries <see cref="ApiResult.RouteMissing"/> so the caller can fall back
+    /// to the file route instead of failing.
+    /// </summary>
+    public async Task<ApiResult> LocalChatAsync(string device, string text, CancellationToken ct = default)
+    {
+        if (!LocalReady) return new ApiResult { Code = "NO_LOCAL", Message = "Local automation API is off in Settings." };
+        var args = new Dictionary<string, object?> { ["device"] = device, ["text"] = text };
+        var (status, body) = await SendAsync(LocalPort, LocalToken, "POST", "/v1/chat", args, ct).ConfigureAwait(false);
+        if (status == 404)
+            return new ApiResult
+            {
+                Ok = false,
+                RouteMissing = true,
+                Code = "NO_CHAT_ROUTE",
+                Message = "This NectarLink build has no /v1/chat route.",
+            };
+        var r = Parse(body);
+        if (status != 200 && r.Ok) { r.Ok = false; r.Code = "HTTP" + status; }
+        return r;
+    }
+
+    /// <summary>
     /// Sends text and/or file paths to the paired phone's device-to-device Chat
     /// through the local API's POST /v1/send. NectarLink triages the payload:
     /// paths become chat file bubbles, "url" becomes a link, and plain "text"

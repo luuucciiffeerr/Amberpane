@@ -2,7 +2,7 @@
 
 Regression yardsticks captured on 2026-12-08 from the build that was running before the
 productisation work, on the owner's machine (Ryzen 7 5800H, 31.4 GB, RTX 3070 Laptop,
-Windows 11 Pro; second monitor 1600x900, work area 1600x828).
+Windows 11 Pro; second monitor 1600x900, its work area smaller by the shell's dock).
 
 | Artefact | What it is |
 |---|---|

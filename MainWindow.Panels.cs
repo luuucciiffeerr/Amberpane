@@ -1803,20 +1803,44 @@ public partial class MainWindow
         if (fg == null || !fg.Online) { sendStatus.Text = "No online phone selected."; return; }
         if (text.Length == 0) return;
 
-        // NectarLink's local API has no "chat note" field: /v1/send puts raw
-        // text on the phone clipboard. Files, however, land in the device chat,
-        // so typed notes travel as a .txt through that same call.
+        sendStatus.Text = "Sending to " + fg.Name + "...";
+
+        // Preferred path: a real chat note (POST /v1/chat), which appears as a text
+        // bubble on the phone and comes back through the timeline as kind "message".
+        var chat = await Nectar.LocalChatAsync(fg.Id, text, Cts.Token);
+        if (chat.Ok)
+        {
+            Log.Event("chat", "note sent to " + fg.Name + " (" + text.Length + " chars)");
+            Ui(() =>
+            {
+                sendStatus.Text = "Sent to " + fg.Name + " as a chat note";
+                sendText.Text = "";
+                _lastReceived = DateTime.MinValue;
+            });
+            return;
+        }
+
+        if (!chat.RouteMissing)
+        {
+            Log.Event("chat", "note failed: " + chat.Explain);
+            Ui(() => sendStatus.Text = chat.Explain);
+            return;
+        }
+
+        // Older NectarLink: no chat route. Its /v1/send puts raw text on the phone
+        // clipboard, while files land in the device chat, so the note travels as a
+        // .txt file. Say so instead of pretending it is a chat bubble.
         string path;
         try { path = WriteNoteFile(text); }
         catch (Exception ex) { sendStatus.Text = "Cannot write note: " + ex.Message; return; }
 
-        sendStatus.Text = "Sending to " + fg.Name + "...";
         var r = await Nectar.LocalSendAsync(fg.Id, null, new[] { path }, Cts.Token);
+        if (r.Ok) Log.Event("chat", "note sent to " + fg.Name + " as a file (this NectarLink has no /v1/chat)");
         Ui(() =>
         {
             if (r.Ok)
             {
-                sendStatus.Text = "Sent to " + fg.Name + " as " + Path.GetFileName(path);
+                sendStatus.Text = "Sent as " + Path.GetFileName(path) + " - this NectarLink has no chat route";
                 sendText.Text = "";
                 _lastReceived = DateTime.MinValue;
             }

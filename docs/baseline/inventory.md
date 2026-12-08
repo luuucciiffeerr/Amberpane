@@ -65,5 +65,5 @@ anything at startup.
 
 - one top-level window, `WS_EX_TOOLWINDOW` (no taskbar button, no Alt+Tab entry)
 - pinned to the bottom of the z-order; never topmost unless asked
-- fills the target monitor's work area (`1600x828` on this machine)
+- fills the target monitor's work area (the tested machine's second monitor)
 - re-fits on appbar changes with deferred checks and growth hysteresis

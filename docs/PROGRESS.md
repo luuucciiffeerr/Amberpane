@@ -3,6 +3,22 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - M1: real chat text (send path)
+
+- The composer now sends through `POST /v1/chat` when the NectarLink build has it, so the
+  text arrives as a **message bubble** on the phone instead of a `.txt` file. When the
+  route answers 404 (`ApiResult.RouteMissing`), it falls back to the file route and the
+  status line says so honestly instead of pretending.
+- Receiving was already correct: `GET /v1/timeline` returns notes as kind `message` with
+  the text in `detail`, and the received strip renders them (verified in
+  `ReceivedKinds`/`ReceivedBody`).
+- Against the installed NectarLink the route answers **404**, which is exactly the case the
+  fallback and its log line cover (`[chat] note sent ... as a file (this NectarLink has no
+  /v1/chat)`).
+- Upstream: `POST /v1/chat` implemented in a NectarLink clone (route, handler, API level 3,
+  `docs/api.md` section, four tests). Branch and DCO-signed commit prepared; nothing is
+  pushed.
+
 ## 2026-12-08 - M1: .NET 10, settings window, baseline tooling
 
 - **Retargeted to `net10.0-windows`** (D4). SDK 10.0.404 installed; `global.json` pins it,
