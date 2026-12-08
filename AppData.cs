@@ -35,6 +35,20 @@ public static class AppData
     public static string PathOf(string fileName) => Path.Combine(Dir, fileName);
 
     /// <summary>
+    /// Writes a file so a crash mid-write cannot leave a half file: the content lands in a
+    /// temporary neighbour and is moved over the target in one step. Settings and
+    /// preferences are small, so the cost is irrelevant and the guarantee is not.
+    /// </summary>
+    public static void WriteAtomic(string path, string content)
+    {
+        var folder = Path.GetDirectoryName(path);
+        if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, content);
+        File.Move(temporary, path, overwrite: true);
+    }
+
+    /// <summary>
     /// First run only: if this app has no data folder yet but an older installation
     /// left one, copy its files across. The source is left untouched so the user can
     /// go back, and a marker file records where the data came from and when.
