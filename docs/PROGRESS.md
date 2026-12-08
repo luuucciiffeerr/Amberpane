@@ -53,6 +53,20 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - Full-history secret scan: clean, with one written-down false positive
+
+gitleaks 8.28.0 over every commit in the repository: **38 commits, no leaks, exit 0**.
+
+Before the allowlist there was exactly one finding, and it is worth recording because the
+reason is not obvious: the generic-api-key rule reads `var keys = new[] { prefs.TgjuKey1,
+prefs.TgjuKey2 };` as a credential assignment. Those are tgju feed *field names*
+(`price_dollar_rl`, `price_eur`) that `CONFIGURATION.md` publishes as defaults -
+configuration, not a secret. `.gitleaks.toml` allowlists that rule against that file and
+nothing else, with the reason written into the file, so the next person does not have to
+re-derive it and a real key written anywhere else still fails the scan.
+
+The scan runs against committed history, so it is re-run after each batch of work; this
+one covers everything through the widget-gating commit.
 ## 2026-12-09 - The guide works: a fresh agent added a widget, and told us where the guide lies
 
 **The acceptance run (plan 13.4).** A session with no prior context was given the
