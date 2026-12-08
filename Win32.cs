@@ -102,6 +102,32 @@ internal static class Win32
         try { UnregisterHotKey(h, id); } catch { /* already gone */ }
     }
 
+    // ---- session lock / unlock ----
+    // The panel must not sit on the lock screen showing the phone's messages. Windows
+    // only sends WM_WTSSESSION_CHANGE to a window that asked for it, so registration is
+    // per window and released on close - the same lifetime as the hotkey above.
+    public const int WM_WTSSESSION_CHANGE = 0x02B1;
+    public const int WTS_SESSION_LOCK = 0x7;
+    public const int WTS_SESSION_UNLOCK = 0x8;
+    private const uint NOTIFY_FOR_THIS_SESSION = 0;
+
+    [DllImport("wtsapi32.dll", SetLastError = true)]
+    private static extern bool WTSRegisterSessionNotification(IntPtr hWnd, uint dwFlags);
+    [DllImport("wtsapi32.dll", SetLastError = true)]
+    private static extern bool WTSUnRegisterSessionNotification(IntPtr hWnd);
+
+    /// <summary>False when the shell refused; the caller logs and carries on without it.</summary>
+    public static bool WatchSession(IntPtr h)
+    {
+        try { return WTSRegisterSessionNotification(h, NOTIFY_FOR_THIS_SESSION); }
+        catch { return false; }
+    }
+
+    public static void UnwatchSession(IntPtr h)
+    {
+        try { WTSUnRegisterSessionNotification(h); } catch { /* already gone */ }
+    }
+
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
 

@@ -89,7 +89,8 @@ public partial class MainWindow
                     : string.IsNullOrWhiteSpace(Nectar.Note)
                         ? "No token yet. Create one in NectarLink, then re-check."
                         : Nectar.Note,
-                null, null);
+                Nectar.AgentReady ? null : "Open it",
+                () => ConnectNectar_Click(this, new RoutedEventArgs()));
 
             ApiResult status;
             try { status = await Nectar.GetStatusAsync(CancellationToken.None).ConfigureAwait(true); }

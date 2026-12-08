@@ -92,6 +92,11 @@ public sealed class NectarClient : IDisposable
                     AgentToken = File.ReadAllText(chosen).Trim();
                 }
             }
+            // Two different absences, two different answers: no install at all, versus
+            // an install that has never had an agent added. Telling the second group to
+            // reinstall sends them in a circle.
+            else if (Directory.Exists(_dataDir))
+                Note = "No NectarLink agent yet: Settings > AI agents > add \"Desktop Widget\".";
             else Note = "NectarLink data folder missing. Is NectarLink installed?";
         }
         catch (Exception ex) { Note = "Agent discovery: " + ex.Message; }

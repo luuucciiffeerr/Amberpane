@@ -74,8 +74,14 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       wrong and re-runs from Settings -> Integrations. Captured in both states: with
       NectarLink 4/5 green with the phone honestly offline; with an empty data folder the
       token and API rows fail with "NectarLink data folder missing".
-- [ ] **Privacy mode and hide-on-lock** - demo mode, log redaction and the redacted
-      diagnostics bundle exist; the hide-bodies/blur modes and lock detection do not.
+- [x] **Privacy mode and hide-on-lock** - `Privacy.cs` decides how phone text is drawn
+      (`off` / `blur` / `mask`), applied at the one place notification bodies and chat
+      notes are built; `HideOnLock` (on by default) answers `WM_WTSSESSION_CHANGE` on the
+      existing window hook. `tools/e2e-privacy.ps1` proves all six cases against the fake
+      NectarLink: mask draws bullets and not the note, off draws the note, blur leaves the
+      string intact while its pixels lose 84% of their edge energy, lock hides and unlock
+      restores with both logged, `HideOnLock:false` ignores the lock, and a panel the user
+      had hidden stays hidden across a lock/unlock.
 - [ ] **Full-history secret scan** (gitleaks) before the first push.
 - [ ] **CI on a real remote** - the workflow is written and validated by running the same
       commands locally, but has never executed on GitHub because no remote exists yet.

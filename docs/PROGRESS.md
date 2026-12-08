@@ -3,6 +3,42 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - On-screen privacy and hide-on-lock (D16)
+
+Two gaps the checklist had named as the biggest user-visible ones left.
+
+**On-screen privacy (decision: `off` by default, the owner reads his own panel).**
+`Privacy.cs` is the whole rule: `mask` puts a bullet where every visible character was
+and keeps the whitespace, so a message and its mask occupy the same line and the strip
+does not jump when the setting changes; `blur` leaves the string alone and lets a
+`BlurEffect` do the work, which stops a glance but not a determined screenshot - and the
+docs say so rather than implying otherwise. It is applied at the single place
+notification bodies and chat notes are drawn, so no surface can be private while another
+is open by accident; the `CHAT` chip, the clock and the panel's own words never carried
+phone content and are drawn normally in every mode. The file tooltip, which repeats a
+path, is dropped under mask (opening the file still works - that is the owner acting on
+his own row). A settings change invalidates the received-row cache, so the new mode
+applies to rows already on screen.
+
+**Hide-on-lock (on by default).** The panel registers for `WM_WTSSESSION_CHANGE` and
+answers it on the hook that already answers the hotkey: on lock it hides and records
+only that the lock is what hid it, on unlock it shows and re-asserts the topmost band -
+nothing else. The rule that matters is the one the test pins down: a panel the user had
+already hidden with the hotkey stays hidden through a lock and is not resurrected by the
+unlock. Registration failure logs once and leaves the panel exactly as it was before.
+
+**A wording bug found on the way.** The connection checklist (and the offline card)
+said "NectarLink data folder missing" whenever the `agents` subfolder was absent - even
+with the folder present and an install that had simply never had an agent added. That
+sent people to reinstall. It now distinguishes no-install from no-agent, and the
+checklist's token row gained an "Open it" button, because opening NectarLink is the fix.
+
+**Verified:** 0 warnings; 121/121 tests (16 new for `Privacy`); scrub clean; docs updated
+(CONFIGURATION.md keys and a section, PRIVACY.md "On your screen"); `tools/e2e-privacy.ps1`
+runs six cases end to end against `tools/fake-nectarlink.ps1` - mask, off, blur, lock,
+lock-off, lock-hidden - every one PASS, with screenshots and pixel crops in the run
+folders. The blur claim is answered from the files: the same text element, cropped in
+both runs, drops from 52.6 to 8.2 mean edge energy.
 ## 2026-12-08 - First-run connection checklist, and four overlays that were in the wrong column
 
 **The checklist (plan 6.0).** An offline card with no explanation is the worst first-run

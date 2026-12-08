@@ -47,6 +47,9 @@ from. The old folder is left untouched.
 
   "Motion": { "Level": "followWindows", "Speed": 1.0 },
 
+  "PrivacyMode": "off",
+  "HideOnLock": true,
+
   "Earbuds": {
     "DeviceName": "",
     "PollSeconds": 30,
@@ -101,6 +104,20 @@ request. The gear button on the card edits URL and token in place.
 
 `ClaudeMonitorToken` is stored with DPAPI for your Windows user in `secrets.dat`, never in
 `prefs.json`; a plaintext token found in an older `prefs.json` is moved on load.
+
+### On-screen privacy (off by default)
+
+`PrivacyMode` is `"off"`, `"blur"` or `"mask"` and decides how text that came from the
+phone - notification bodies, chat notes, file names - is drawn. `mask` puts a bullet where
+every visible character was and keeps the whitespace, so the line keeps its shape and the
+list does not jump; `blur` leaves the string alone and lets the renderer blur it, which
+stops a glance but not a determined screenshot. The chip (`CHAT`), the clock and the
+panel's own words carry no phone content and are drawn the same in every mode. A value
+this file does not contain reads as `off`.
+
+`HideOnLock` (default `true`) hides the panel when Windows locks the session and brings
+it back exactly as it was on unlock. A panel you had already hidden with the show/hide
+hotkey stays hidden - unlock never resurrects it.
 
 ### Motion
 
