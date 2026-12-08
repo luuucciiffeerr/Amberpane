@@ -68,7 +68,12 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
 
 ## Open
 
-- [ ] **First-run connection checklist** (plan 6.0) - not built.
+- [x] **First-run connection checklist** (plan 6.0) - `MainWindow.Checklist.cs` checks five
+      things live (installed, running, token, local API, phone online), says plainly what is
+      missing and offers a fix button per row; opens once on a first run where something is
+      wrong and re-runs from Settings -> Integrations. Captured in both states: with
+      NectarLink 4/5 green with the phone honestly offline; with an empty data folder the
+      token and API rows fail with "NectarLink data folder missing".
 - [ ] **Privacy mode and hide-on-lock** - demo mode, log redaction and the redacted
       diagnostics bundle exist; the hide-bodies/blur modes and lock detection do not.
 - [ ] **Full-history secret scan** (gitleaks) before the first push.

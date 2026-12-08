@@ -152,6 +152,9 @@ public partial class SettingsWindow : Window
                     () => _panel.Prefs.ClaudeMonitorToken, v => _panel.Prefs.ClaudeMonitorToken = v),
                 Text("AI usage status file", "Optional fallback: a status.json on this PC.",
                     () => _panel.Prefs.ClaudeStatusPath, v => _panel.Prefs.ClaudeStatusPath = v),
+                Action("Connection checklist",
+                    "Shows, line by line, what is missing between this panel and the phone: installed, running, token, API, and whether the phone answers.",
+                    () => _panel.ShowConnectionChecklist("Connection checklist"), "Show"),
 
 #if SOUNDCOREDESK
                 Text("Earbuds device", "Leave empty to use whatever paired Soundcore device Windows reports.",

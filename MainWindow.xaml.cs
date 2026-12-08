@@ -618,6 +618,21 @@ public partial class MainWindow : Window
         // when a notification arrives before the first phone poll.
         if (FindResource("AccentBrush") is SolidColorBrush accent) ApplyFlashBrush(accent.Color);
 
+        // First run (or first run since the flag was added): if the phone half cannot
+        // work yet, say what is missing once instead of leaving an offline card with no
+        // explanation. It never reopens on its own after that.
+        if (!Prefs.ConnectionChecklistSeen)
+        {
+            var firstRun = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+            firstRun.Tick += async (_, _) =>
+            {
+                firstRun.Stop();
+                if (Nectar.AgentReady && ForegroundPhone?.Online == true) return;
+                ShowConnectionChecklist();
+            };
+            firstRun.Start();
+        }
+
         EnsureCanvasForFormFactor();
         Layout.Initialize(name => FindName(name) as FrameworkElement, layoutCanvas, layoutView);
         Layout.Apply(Prefs.Layout);

@@ -133,6 +133,9 @@ public class MotionPrefs
 public class UserPrefs
 {
     public MotionPrefs Motion { get; set; } = new();
+
+    /// <summary>The first-run checklist is shown once, and only when something is missing.</summary>
+    public bool ConnectionChecklistSeen { get; set; }
     public List<LauncherSite> Sites { get; set; } = DefaultSites();
     public List<PinnedApp> Pins { get; set; } = new();
 
