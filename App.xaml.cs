@@ -74,6 +74,12 @@ public partial class App : System.Windows.Application
                 Log.Write("Topmost = " + top.Checked);
             };
             menu.Items.Add(top);
+            menu.Items.Add("Open NectarLink", null, (_, _) =>
+            {
+                bool ok = NectarLocator.Open(out var message);
+                Log.Event("nectar", "tray: " + message);
+                if (!ok && _main != null) _main.Toast(message);
+            });
             menu.Items.Add("Settings...", null, (_, _) => OpenSettings());
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("Exit", null, (_, _) => ExitApp());

@@ -368,6 +368,18 @@ public partial class MainWindow
     private bool? _lastFgOnline;
     private bool? _lastBgOnline;
 
+    /// <summary>
+    /// Opens NectarLink, or brings its window forward when it is already running. The
+    /// status line and the log say what happened, so "nothing happened" is impossible.
+    /// </summary>
+    private void NectarOpen_Click(object sender, System.Windows.RoutedEventArgs e)
+    {
+        bool ok = NectarLocator.Open(out var message);
+        Log.Event("nectar", message);
+        Toast(message);
+        if (!ok) Log.Write("open nectarlink: " + message);
+    }
+
     private static string Trim(string s, int max) =>
         string.IsNullOrEmpty(s) ? "" : (s.Length <= max ? s : s[..max] + "...");
 
