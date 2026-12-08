@@ -44,7 +44,13 @@ public static class Motion
     private static MotionGate.Decision Decision =>
         MotionGate.Resolve(Prefs.Level, SystemParameters.ClientAreaAnimation);
 
-    public static bool Enabled => Decision.Animate;
+    /// <summary>
+    /// A pause from the tray: it overrides everything without touching the level the user
+    /// saved, so pausing for a moment cannot silently become the new setting.
+    /// </summary>
+    public static bool Paused { get; set; }
+
+    public static bool Enabled => !Paused && Decision.Animate;
 
     /// <summary>True when movement is allowed but translation and scale are not.</summary>
     public static bool Reduced => Decision.Reduced;

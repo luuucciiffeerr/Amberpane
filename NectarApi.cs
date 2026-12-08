@@ -190,6 +190,11 @@ public class WidgetConfig
     // Ctrl+Alt+Space is deliberately not offered: that is NectarLink's own palette.
     public string ShowHotkey { get; set; } = "";
 
+    // Global hotkey that opens NectarLink (or focuses it when it is already running).
+    // Empty = none, which is the default: two global combinations is two chances to
+    // collide with something else, so the second one has to be asked for.
+    public string OpenNectarHotkey { get; set; } = "";
+
     // Zones the panel shrinks away from instead of covering (drag-free for now: written
     // in settings.json, listed in Settings > Layout).
     public List<KeepClearZone> KeepClear { get; set; } = new();

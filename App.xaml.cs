@@ -24,6 +24,12 @@ public partial class App : System.Windows.Application
     /// <summary>True when nothing may be fetched: safe mode and demo mode both isolate.</summary>
     public static bool NetworkOff => SafeMode || DemoMode;
 
+    /// <summary>
+    /// Demo mode has one owner: the flag is set at startup from --demo and from the tray,
+    /// and every stage reads it through <see cref="NetworkOff"/> on each pass.
+    /// </summary>
+    internal static void SetDemoMode(bool on) => DemoMode = on;
+
     /// <summary>When set, capture the window to this path once it has painted, then exit.</summary>
     public static string? ScreenshotPath { get; private set; }
 
@@ -155,6 +161,34 @@ public partial class App : System.Windows.Application
                 if (!ok && _main != null) _main.Toast(message);
             });
             menu.Items.Add("Settings...", null, (_, _) => OpenSettings());
+            menu.Items.Add("Edit layout...", null, (_, _) =>
+            {
+                OpenSettings();
+                _settings?.OpenPage("Widgets");
+            });
+
+            // Pause is a runtime override, not a saved setting: pausing for a moment must
+            // not become the level the panel comes back to.
+            var pause = new WinForms.ToolStripMenuItem("Pause animations")
+            {
+                Checked = Motion.Paused,
+                CheckOnClick = true,
+            };
+            pause.CheckedChanged += (_, _) =>
+            {
+                Motion.Paused = pause.Checked;
+                Log.Event("app", "animations " + (pause.Checked ? "paused" : "resumed"));
+            };
+            menu.Items.Add(pause);
+
+            var demo = new WinForms.ToolStripMenuItem("Demo mode")
+            {
+                Checked = App.DemoMode,
+                CheckOnClick = true,
+            };
+            demo.CheckedChanged += (_, _) => _main?.SetDemo(demo.Checked);
+            menu.Items.Add(demo);
+
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("Exit", null, (_, _) => ExitApp());
             _tray.ContextMenuStrip = menu;

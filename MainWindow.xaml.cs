@@ -112,42 +112,53 @@ public partial class MainWindow : Window
     }
 
     private const int ShowHotkeyId = 0x4111;
+    private const int OpenNectarHotkeyId = 0x4112;
     private bool _showHotkeyRegistered;
+    private bool _openNectarHotkeyRegistered;
 
     /// <summary>
-    /// Registers the show/hide hotkey the settings chose. A combination some other program
-    /// already owns simply fails to register and says so - never a crash, never a steal.
+    /// Registers the global combinations the settings chose. A combination some other
+    /// program already owns simply fails to register and says so - never a crash, never a
+    /// steal. Both are re-read in one pass so the two can never disagree about what is
+    /// currently held.
     /// </summary>
-    internal void ApplyShowHotkey()
+    internal void ApplyHotkeys()
+    {
+        ApplyOneHotkey(ref _showHotkeyRegistered, ShowHotkeyId, Config.ShowHotkey, "show/hide");
+        ApplyOneHotkey(ref _openNectarHotkeyRegistered, OpenNectarHotkeyId,
+            Config.OpenNectarHotkey, "open NectarLink");
+    }
+
+    private void ApplyOneHotkey(ref bool registered, int id, string combination, string what)
     {
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero) return;
 
-        if (_showHotkeyRegistered)
+        if (registered)
         {
-            Win32.UnregisterHotkey(hwnd, ShowHotkeyId);
-            _showHotkeyRegistered = false;
+            Win32.UnregisterHotkey(hwnd, id);
+            registered = false;
         }
 
-        if (!Hotkey.TryParse(Config.ShowHotkey, out uint modifiers, out uint key))
+        if (!Hotkey.TryParse(combination, out uint modifiers, out uint key))
         {
-            if (!string.IsNullOrWhiteSpace(Config.ShowHotkey))
+            if (!string.IsNullOrWhiteSpace(combination))
             {
-                Log.Event("settings", "hotkey not understood: " + Config.ShowHotkey);
+                Log.Event("settings", what + " hotkey not understood: " + combination);
                 SetStatusFromPanel("That hotkey could not be read; pick another.");
             }
             return;
         }
 
-        if (!Win32.RegisterHotkey(hwnd, ShowHotkeyId, modifiers, key))
+        if (!Win32.RegisterHotkey(hwnd, id, modifiers, key))
         {
-            Log.Event("settings", "hotkey in use elsewhere: " + Config.ShowHotkey);
-            SetStatusFromPanel(Config.ShowHotkey + " is already used by another program.");
+            Log.Event("settings", what + " hotkey in use elsewhere: " + combination);
+            SetStatusFromPanel(combination + " is already used by another program.");
             return;
         }
 
-        _showHotkeyRegistered = true;
-        Log.Event("settings", "hotkey registered: " + Hotkey.Describe(modifiers, key));
+        registered = true;
+        Log.Event("settings", what + " hotkey registered: " + Hotkey.Describe(modifiers, key));
     }
 
     /// <summary>A status line from code that lives outside the settings window.</summary>
@@ -184,13 +195,22 @@ public partial class MainWindow : Window
 
     private IntPtr WorkAreaHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        // WM_HOTKEY: the global show/hide combination.
-        if (msg == 0x0312 && wParam.ToInt32() == ShowHotkeyId)
+        // WM_HOTKEY: the global combinations - show/hide, and open NectarLink.
+        if (msg == 0x0312)
         {
-            handled = true;
-            Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
-                (System.Windows.Application.Current as App)?.ToggleFromHotkey()));
-            return IntPtr.Zero;
+            int id = wParam.ToInt32();
+            if (id == ShowHotkeyId || id == OpenNectarHotkeyId)
+            {
+                handled = true;
+                Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
+                {
+                    if (id == ShowHotkeyId)
+                        (System.Windows.Application.Current as App)?.ToggleFromHotkey();
+                    else
+                        OpenNectar();
+                }));
+                return IntPtr.Zero;
+            }
         }
 
         // WM_WTSSESSION_CHANGE: the session locked or unlocked. Nothing here decides
@@ -607,7 +627,7 @@ public partial class MainWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         PlaceOnMonitor(hwnd);
         UpdateIslandMode();
-        ApplyShowHotkey();
+        ApplyHotkeys();
         WatchWorkArea(hwnd);
         WatchShell();
         ApplyTopmost(hwnd, WantTopmost);
@@ -723,6 +743,8 @@ public partial class MainWindow : Window
             {
                 var h = new WindowInteropHelper(this).Handle;
                 if (h != IntPtr.Zero && _showHotkeyRegistered) Win32.UnregisterHotkey(h, ShowHotkeyId);
+                if (h != IntPtr.Zero && _openNectarHotkeyRegistered)
+                    Win32.UnregisterHotkey(h, OpenNectarHotkeyId);
                 if (h != IntPtr.Zero) Win32.UnwatchSession(h);
             }
             catch { /* the handle may already be gone */ }

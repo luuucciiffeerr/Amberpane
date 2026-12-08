@@ -53,6 +53,32 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The tray does what the plan's quality-of-life list asked for
+
+Plan 6.4 lists the tray menu as: Show/Hide, Settings, Edit layout, Open NectarLink, Pause
+animations, Demo mode, Exit. It had Show/hide, Always on top, Open NectarLink, Settings
+and Exit - three items were missing, and "Open NectarLink" had no hotkey.
+
+- **Edit layout** opens Settings straight on the Widgets page (a new `OpenPage` on the
+  settings window; the tray says where it is going instead of dumping the user on page one).
+- **Pause animations** sets `Motion.Paused`, a runtime override that deliberately does
+  *not* touch the level the user saved - pausing for a moment must not become the setting
+  the panel comes back to.
+- **Demo mode** toggles live through one owner (`App.SetDemoMode`): on re-seeds the
+  synthetic data at once, off lets the loops repaint with real values on their next pass.
+- **Open NectarLink hotkey** is a second global combination (`openNectarHotkey`, empty by
+  default - two global combinations are two chances to collide, so the second one has to be
+  asked for). Registration went through the same path as show/hide rather than a second
+  copy of it, so both are read and re-registered in one pass and can never disagree.
+
+All three ways of opening NectarLink - panel button, tray, hotkey - now end at one method,
+`OpenNectar()`, which always logs and always toasts, so "nothing happened" is impossible.
+
+**Proven:** started with `showHotkey` and `openNectarHotkey` both set in a fresh profile;
+the log records `show/hide hotkey registered: Ctrl+Alt+A` and `open NectarLink hotkey
+registered: Ctrl+Alt+K`, and the app exits cleanly with the tray menu built. The hotkey was
+not *fired* - firing it would launch NectarLink on the owner's machine, and the dispatch is
+the same three lines the already-proven show/hide path uses.
 ## 2026-12-09 - The settings window cannot drift from the settings model
 
 Plan 9.4 wants a test that enumerates both sides and fails on a mismatch. The model side

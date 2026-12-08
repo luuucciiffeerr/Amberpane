@@ -383,7 +383,16 @@ public partial class SettingsWindow : Window
                     v =>
                     {
                         _panel.Config.ShowHotkey = v == "None" ? "" : v;
-                        _panel.ApplyShowHotkey();
+                        _panel.ApplyHotkeys();
+                    }),
+                Choice("Open NectarLink",
+                    "A global combination that opens NectarLink, or focuses it when it is already running. None by default: two global combinations are two chances to collide, so this one has to be asked for.",
+                    new[] { "None", "Ctrl+Alt+N", "Ctrl+Alt+L", "Ctrl+Alt+O", "Ctrl+Alt+K" },
+                    () => string.IsNullOrWhiteSpace(_panel.Config.OpenNectarHotkey) ? "None" : _panel.Config.OpenNectarHotkey,
+                    v =>
+                    {
+                        _panel.Config.OpenNectarHotkey = v == "None" ? "" : v;
+                        _panel.ApplyHotkeys();
                     }),
                 Action("What is already taken",
                     "Windows and other programs keep their own combinations; if the one you pick is taken, the status line says so and the panel keeps working without it.",
@@ -454,6 +463,18 @@ public partial class SettingsWindow : Window
                     () => { }),
             },
         });
+    }
+
+    /// <summary>Opens on a named page; the tray's "Edit layout" lands on Widgets.</summary>
+    internal void OpenPage(string title)
+    {
+        for (int i = 0; i < _pages.Count; i++)
+        {
+            if (!string.Equals(_pages[i].Title, title, StringComparison.OrdinalIgnoreCase)) continue;
+            nav.SelectedIndex = i;
+            return;
+        }
+        Log.Event("settings", "no page called " + title);
     }
 
     /// <summary>The effective placement for a widget in the active preset.</summary>

@@ -216,6 +216,7 @@ Optional, read once at startup from the data folder (then from next to the exe):
   "keepClear": [ { "x": 0, "y": 700, "w": 1600, "h": 128 } ],
   "floatingRects": { "\\.\\DISPLAY2": { "x": -1350, "y": 64, "w": 1100, "h": 700 } },
   "showHotkey": "",
+  "openNectarHotkey": "",
   "topmost": false
 }
 ```
@@ -236,6 +237,11 @@ Optional, read once at startup from the data folder (then from next to the exe):
 - `pillWidth`, `pillHeight`: how big the island is *before* it opens, in pixels. Settings
   clamps them to 120-800 and 28-200; the placement code clamps again to the screen it lands
   on, so a hand-edited value that is too large for a monitor cannot push the pill off it.
+- `showHotkey`, `openNectarHotkey`: global combinations for show/hide and for opening
+  NectarLink (or focusing it when it is already running). Both are empty by default - a
+  combination another program already owns is refused with a message rather than stolen,
+  and the panel keeps working without it. `Ctrl+Alt+Space` is never offered: that belongs
+  to NectarLink's own command palette.
 - `keepClear`: rectangles the panel shrinks away from instead of covering, in work-area
   pixels. Edited from Settings > Layout as `x,y,w,h` zones separated by semicolons.
 - `floatingRects`: where the user left a floating window, per monitor device name; written
