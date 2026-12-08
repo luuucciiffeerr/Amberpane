@@ -1,0 +1,115 @@
+# Configuration
+
+There is no Settings window yet (it lands in the productisation plan, phase 5). Until
+then everything is a JSON file, and every value has a safe default: **nothing personal is
+assumed and every integration that needs a location or a provider is off until you turn it
+on.**
+
+## Where the files live
+
+| File | Location | Purpose |
+|---|---|---|
+| `prefs.json` | `%LOCALAPPDATA%\Amberpane\` | your preferences: launcher sites, pins, hidden items, and the opt-in integrations below |
+| `settings.json` | next to `Amberpane.exe` (optional) | window placement only; absent = defaults |
+| `widget.log` | `%LOCALAPPDATA%\Amberpane\` | trace: startup, placement, perf buckets, loop errors |
+| `events.log` | `%LOCALAPPDATA%\Amberpane\` | one line per meaningful event, rotates at 512 KB |
+
+On first run, if `%LOCALAPPDATA%\NectarWidget\` exists (the app this one grew out of), its
+files are **copied** into the new folder and `migrated-from.txt` records where they came
+from. The old folder is left untouched.
+
+## prefs.json
+
+```json
+{
+  "Sites": [ { "Name": "Gmail", "Url": "https://mail.google.com/", "Glyph": "G", "Ai": false } ],
+  "Pins":  [ { "Name": "Notepad", "Path": "C:\\Windows\\notepad.exe", "Args": "" } ],
+  "HiddenReceived": [ 186 ],
+
+  "Weather": {
+    "Enabled": false,
+    "Name": "",
+    "Latitude": 0.0,
+    "Longitude": 0.0,
+    "TimeZone": ""
+  },
+
+  "Rates": {
+    "Provider": "off",
+    "TgjuKey1": "price_dollar_rl",
+    "TgjuKey2": "price_eur",
+    "EcbBase": "EUR",
+    "EcbTarget1": "USD",
+    "EcbTarget2": "GBP"
+  },
+
+  "Calendar": { "Secondary": "none" },
+
+  "ClaudeMonitorUrl": "",
+  "ClaudeMonitorToken": "",
+  "ClaudeStatusPath": ""
+}
+```
+
+### Weather (off by default)
+
+`Enabled` plus `Name`, `Latitude` and `Longitude`. `TimeZone` may stay empty; Open-Meteo then
+resolves it from the coordinates. The card shows `Weather is off` until this is filled in.
+Coordinates can be found with Open-Meteo's geocoding API, which the Settings window will
+call directly (`WebInfo.SearchPlacesAsync` already implements it).
+
+### Rates (off by default)
+
+`Provider` is one of:
+
+- `"off"` - no network call at all.
+- `"tgju"` - an Iranian market feed (`call1.tgju.org`). It quotes **rial**; the card divides
+  by ten and shows **toman**, with the day change when the feed provides it. Unofficial and
+  may break.
+- `"ecb"` - European Central Bank reference rates through `frankfurter.dev`: 1 `EcbBase`
+  equals n `EcbTarget1` / `EcbTarget2`, and the change is against the previous published
+  day. Daily, not intraday.
+
+The card renders whatever the provider returns, so a third provider only needs a parser in
+`WebInfo.RatesAsync`.
+
+### Calendar
+
+`"none"` (Gregorian strip) or `"persian"` (Solar Hijri date line and strip). ISO week and the
+Gregorian date are always shown. An unknown value falls back to Gregorian rather than
+guessing.
+
+### AI usage (off by default)
+
+Point `ClaudeMonitorUrl` at any claude-monitor compatible endpoint
+(`/export/all`), or set `ClaudeStatusPath` to a `status.json`. `ClaudeMonitorToken` is sent
+as both `X-Monitor-Token` and `Authorization: Bearer` when set, which a hosted deployment
+needs. With neither URL nor path configured the card says `AI usage is off` and makes no
+request. The gear button on the card edits URL and token in place.
+
+**Tokens are plain text in `prefs.json` today.** DPAPI protection is planned (decision D8);
+the file never leaves your machine either way.
+
+## settings.json (placement)
+
+Optional, read once at startup from the folder that contains the exe:
+
+```json
+{
+  "monitorIndex": -1,
+  "width": 1520,
+  "height": 900,
+  "margin": 12,
+  "fillMonitor": true,
+  "topmost": false
+}
+```
+
+- `monitorIndex`: `-1` = first non-primary monitor, otherwise `Screen.AllScreens` index.
+- `fillMonitor: true` = fill that monitor's **work area** (wallpaper mode). `false` = a
+  centred window of `width` x `height` with `margin`.
+- `topmost`: `false` by default; the tray menu toggles it live.
+
+The panel re-fits itself when appbars (taskbar, docks) appear or disappear, with hysteresis:
+it shrinks immediately and only grows once the work area has been stable, so an auto-hiding
+taskbar can always come back.

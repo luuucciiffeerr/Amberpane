@@ -913,18 +913,35 @@ public partial class MainWindow
 
     // ---------------- info cards ----------------
 
+    /// <summary>
+    /// Gregorian is always the base. A secondary calendar (currently Persian) can be
+    /// turned on; with it off the strip simply counts Gregorian days, so the card is
+    /// never half-empty and never lies about which calendar it is showing.
+    /// </summary>
+    private bool UsesPersianCalendar =>
+        string.Equals(Prefs.Calendar.Secondary, "persian", StringComparison.OrdinalIgnoreCase);
+
     private void BuildCalendar()
     {
         var today = DateTime.Today;
         _calendarDay = today;
-        var (jy, jm, _) = ToJalali(today);
-        calMonth.Text = JalaliMonths[jm - 1] + " " + jy;
+        bool persian = UsesPersianCalendar;
+
+        if (persian)
+        {
+            var (jy, jm, _) = ToJalali(today);
+            calMonth.Text = JalaliMonths[jm - 1] + " " + jy;
+        }
+        else
+        {
+            calMonth.Text = today.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+        }
         calStrip.Children.Clear();
 
         for (int off = -2; off <= 2; off++)
         {
             var d = today.AddDays(off);
-            var (_, _, jd) = ToJalali(d);
+            int jd = persian ? ToJalali(d).day : d.Day;
             var cell = new StackPanel { Width = 60, Margin = new Thickness(0, 0, 4, 0) };
             cell.Children.Add(new TextBlock
             {

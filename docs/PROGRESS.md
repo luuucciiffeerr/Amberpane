@@ -3,6 +3,20 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - M1: secondary calendar is a setting
+
+- `CalendarPrefs.Secondary` (`none` | `persian`) now drives both the Jalali line under the
+  clock and the five-day strip; `none` shows Gregorian days and a Gregorian month title
+  instead of leaving the card half-empty. Unknown values fall back to Gregorian.
+- `docs/CONFIGURATION.md` documents every key, the off-by-default rule and the data that
+  leaves the PC per provider.
+- Verified on this machine with the personal overlay set in
+  `%LOCALAPPDATA%\Amberpane\prefs.json` (weather, tgju rates, persian calendar): the panel
+  renders exactly like the private build - same slot on the second monitor, the weather
+  card, USD/EUR in toman, the Azar 1405 strip - while the repository itself contains none
+  of those values.
+- Next: baseline capture (layout rects, idle CPU, screenshots), then the settings window.
+
 ## 2026-12-08 - M1: opt-in integrations instead of hard-coded regional values
 
 - Weather, exchange rates, the AI-usage endpoint and the secondary calendar are now
