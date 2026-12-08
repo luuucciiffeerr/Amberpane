@@ -62,6 +62,19 @@ public class RatePrefs
 }
 
 /// <summary>
+/// The gentle pulse when a notification arrives. One pulse per event, never a strobe,
+/// and it stays quiet when the moment is wrong (fullscreen app, Do Not Disturb, Windows
+/// animations switched off).
+/// </summary>
+public class FlashPrefs
+{
+    public bool Enabled { get; set; } = true;
+    public double Peak { get; set; } = 0.28;      // opacity at the top of the pulse
+    public int DurationMs { get; set; } = 900;    // start to fully faded
+    public int CooldownMs { get; set; } = 1500;   // a burst of arrivals becomes one pulse
+}
+
+/// <summary>
 /// Gregorian plus ISO week are always shown. A secondary calendar is optional:
 /// "none" (default) or "persian". Other calendars (Hijri, Um al-Qura, ...) need
 /// month names per locale and land with the Settings window; an unknown value
@@ -89,6 +102,7 @@ public class UserPrefs
     public WeatherPrefs Weather { get; set; } = new();
     public RatePrefs Rates { get; set; } = new();
     public CalendarPrefs Calendar { get; set; } = new();
+    public FlashPrefs Flash { get; set; } = new();
 
     // Optional AI-usage integration: any claude-monitor compatible endpoint, local or
     // hosted. Off by default - an empty URL means the card stays idle. A hosted

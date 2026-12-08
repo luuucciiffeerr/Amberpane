@@ -10,6 +10,20 @@ param(
 )
 
 Add-Type -AssemblyName System.Drawing
+
+# The capturing process must be per-monitor DPI aware, or GetWindowRect speaks DIP and
+# PrintWindow clips the window when the display is scaled above 100%.
+try {
+    Add-Type @"
+using System;
+using System.Runtime.InteropServices;
+public class DpiGuard {
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr value);
+}
+"@
+    [void][DpiGuard]::SetProcessDpiAwarenessContext([IntPtr](-4))
+} catch { }
+
 Add-Type @"
 using System;
 using System.Runtime.InteropServices;
