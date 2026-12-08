@@ -302,7 +302,7 @@
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="Auto"/>
                       </Grid.ColumnDefinitions>
-                      <TextBlock Text="RECEIVED FROM THIS PHONE" FontSize="8.5" FontWeight="SemiBold"
+                      <TextBlock Text="FROM THIS PHONE" FontSize="8.5" FontWeight="SemiBold"
                                  Foreground="{DynamicResource DimBrush}"/>
                       <TextBlock x:Name="recvNote" Grid.Column="1" Text="" FontSize="8.5"
                                  Foreground="{DynamicResource DimBrush}" Opacity="0.7"/>

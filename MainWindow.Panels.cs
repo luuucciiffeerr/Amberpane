@@ -1934,13 +1934,17 @@ public partial class MainWindow
         }
 
         var hidden = Prefs.HiddenReceived;
-        var show = _received
+        var matching = _received
             .Where(i => i.Direction == "incoming")
             .Where(i => string.Equals(i.DeviceId, fg.Id, StringComparison.OrdinalIgnoreCase))
             .Where(i => ReceivedKinds.Contains(i.Kind))
             .Where(i => !hidden.Contains(i.Id))
-            .Take(2)
             .ToList();
+
+        // A conversation needs more than two lines: when the newest items are chat
+        // notes, show a short thread (4); otherwise the strip stays a compact pair.
+        bool chatting = matching.Take(2).Any(i => i.Kind == "message");
+        var show = matching.Take(chatting ? 4 : 2).ToList();
 
         var sig = fg.Id + "|" + string.Join(",", show.Select(i => i.Id));
         if (sig == _recvSignature) return;
@@ -1954,7 +1958,7 @@ public partial class MainWindow
         }
 
         recvPanel.Visibility = Visibility.Visible;
-        recvNote.Text = show.Count == 1 ? "last item" : "last 2";
+        recvNote.Text = show.Count == 1 ? "last item" : "last " + show.Count;
         foreach (var item in show) recvHost.Children.Add(ReceivedRow(item));
     }
 
@@ -2044,7 +2048,7 @@ public partial class MainWindow
 
     private static string ReceivedKindLabel(string kind) => kind switch
     {
-        "message" => "NOTE",
+        "message" => "CHAT",
         "clip" => "CLIP",
         "file" => "FILE",
         "photo" => "PHOTO",
