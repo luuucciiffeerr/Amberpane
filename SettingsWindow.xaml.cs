@@ -153,7 +153,7 @@ public partial class SettingsWindow : Window
                 Text("AI usage status file", "Optional fallback: a status.json on this PC.",
                     () => _panel.Prefs.ClaudeStatusPath, v => _panel.Prefs.ClaudeStatusPath = v),
 
-#if LIBERTYDESK
+#if SOUNDCOREDESK
                 Text("Earbuds device", "Leave empty to use whatever paired Soundcore device Windows reports.",
                     () => _panel.Prefs.Earbuds.DeviceName, v => _panel.Prefs.Earbuds.DeviceName = v),
                 Number("Earbuds poll seconds", "How often to ask the earbuds for a reading (10 to 600).",
@@ -163,9 +163,9 @@ public partial class SettingsWindow : Window
                     () => _panel.Prefs.Earbuds.ShowCase, v => _panel.Prefs.Earbuds.ShowCase = v),
                 Toggle("Show the noise detail", "The line under the mode: Adaptive, Manual 1-5 or Transport.",
                     () => _panel.Prefs.Earbuds.ShowDetail, v => _panel.Prefs.Earbuds.ShowDetail = v),
-                Action("Open LibertyDesk",
-                    "The earbuds allow one control client. Close LibertyDesk to let this panel read them, or open it to take full control.",
-                    OpenLibertyDesk, "Open"),
+                Action("Open SoundcoreDesk",
+                    "The earbuds allow one control client. Close SoundcoreDesk to let this panel read them, or open it to take full control.",
+                    OpenSoundcoreDesk, "Open"),
 #endif
             },
         });
@@ -451,10 +451,10 @@ public partial class SettingsWindow : Window
         return zones;
     }
 
-#if LIBERTYDESK
-    private void OpenLibertyDesk()
+#if SOUNDCOREDESK
+    private void OpenSoundcoreDesk()
     {
-        bool ok = LibertyDeskLocator.Open(out var message);
+        bool ok = SoundcoreDeskLocator.Open(out var message);
         Log.Event("earbuds", "settings: " + message);
         SetStatus(message);
     }

@@ -1,0 +1,6 @@
+# Strings that may appear even on a line that matches a pattern.
+#
+# Only deliberate, public references belong here: the owner's own published repositories,
+# whose URLs are public by construction and are needed for licence attribution. Anything
+# else that matches a pattern is a leak and must be removed, not allowed.
+github.com/luuucciiffeerr/

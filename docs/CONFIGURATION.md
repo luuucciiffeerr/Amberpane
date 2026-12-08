@@ -116,7 +116,7 @@ translates or scales in that level.
 ### Earbuds (off until you turn the widget on)
 
 The Soundcore card reads the pair over Bluetooth using the same protocol library as
-LibertyDesk (`LibertyDesk.Core`, referenced as a project, not a package).
+SoundcoreDesk (`SoundcoreDesk.Core`, referenced as a project, not a package).
 
 | Key | Default | Meaning |
 | --- | --- | --- |
@@ -125,16 +125,16 @@ LibertyDesk (`LibertyDesk.Core`, referenced as a project, not a package).
 | `Earbuds.ShowCase` | `true` | Show the charging case level on models that report it. |
 | `Earbuds.ShowDetail` | `true` | The second line: `Adaptive`, `Manual 1-5` or `Transport: Plane`. |
 
-**One control client.** The earbuds accept a single controller, so while `LibertyDesk.exe`
-is running this panel stands down and the card reads **Controlled by LibertyDesk** with the
-mode buttons disabled; the Settings page has an action to open LibertyDesk when you want
+**One control client.** The earbuds accept a single controller, so while `SoundcoreDesk.exe`
+is running this panel stands down and the card reads **Controlled by SoundcoreDesk** with the
+mode buttons disabled; the Settings page has an action to open SoundcoreDesk when you want
 full control there instead. Nothing is sent to the earbuds in that state - not a poll, not a
 mode change.
 
 If the widget is switched off in the active layout preset, the card does no Bluetooth work
 at all: no discovery, no connection, no radio.
 
-**Builds without the library.** `LibertyDesk.Core` is detected at build time
+**Builds without the library.** `SoundcoreDesk.Core` is detected at build time
 (`Directory.Build.props); a clone that does not have it compiles without the earbuds radio
 code and the card reads **"Not built into this copy."** Everything else in Amberpane, in
 every preset, works the same.

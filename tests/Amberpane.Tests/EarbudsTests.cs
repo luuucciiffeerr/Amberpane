@@ -1,7 +1,7 @@
-#if LIBERTYDESK
+#if SOUNDCOREDESK
 using System.Collections.Generic;
-using LibertyDesk.Core.Bluetooth;
-using LibertyDesk.Core.Protocol;
+using SoundcoreDesk.Core.Bluetooth;
+using SoundcoreDesk.Core.Protocol;
 using Xunit;
 
 namespace Amberpane.Tests;
