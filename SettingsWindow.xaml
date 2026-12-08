@@ -2,7 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Amberpane settings"
-        Width="940" Height="660" MinWidth="780" MinHeight="520"
+        Width="940" Height="660" MinWidth="900" MinHeight="520"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource BgBrush}"
         Foreground="{DynamicResource TextBrush}"
@@ -101,10 +101,21 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
-        <StackPanel Orientation="Horizontal" Margin="24,18,24,14">
-            <TextBlock Text="Amberpane" FontSize="18" FontWeight="SemiBold"/>
-            <TextBlock Text="settings" FontSize="18" Foreground="{DynamicResource DimBrush}" Margin="8,0,0,0"/>
-        </StackPanel>
+        <Grid Margin="24,18,24,14">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Amberpane" FontSize="18" FontWeight="SemiBold"/>
+                <TextBlock Text="settings" FontSize="18" Foreground="{DynamicResource DimBrush}" Margin="8,0,0,0"/>
+            </StackPanel>
+            <Grid Width="260" HorizontalAlignment="Right" VerticalAlignment="Center">
+                <TextBox x:Name="searchBox" Style="{StaticResource InputBox}"
+                         Padding="26,5,8,5" FontSize="12"
+                         TextChanged="Search_TextChanged"
+                         ToolTip="Find a setting by what it is called or what it does"/>
+                <TextBlock Text="&#xE721;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                           Foreground="{DynamicResource DimBrush}" HorizontalAlignment="Left"
+                           VerticalAlignment="Center" Margin="8,0,0,0" IsHitTestVisible="False"/>
+            </Grid>
+        </Grid>
 
         <Grid Grid.Row="1" Margin="24,0,24,0">
             <Grid.ColumnDefinitions>
@@ -129,12 +140,24 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="statusText" VerticalAlignment="Center" FontSize="11.5"
                            Foreground="{DynamicResource DimBrush}" TextTrimming="CharacterEllipsis"/>
-                <Button Grid.Column="1" x:Name="btnDataFolder" Style="{StaticResource PillButton}"
+                <Button Grid.Column="1" x:Name="btnRevert" Style="{StaticResource PillButton}"
+                        Content="Revert" Margin="0,0,8,0" Click="Revert_Click"
+                        ToolTip="Put every setting back to what it was when this window opened"/>
+                <Button Grid.Column="2" x:Name="btnExport" Style="{StaticResource PillButton}"
+                        Content="Export" Margin="0,0,8,0" Click="Export_Click"
+                        ToolTip="Write your settings to a file you can keep or move to another PC"/>
+                <Button Grid.Column="3" x:Name="btnImport" Style="{StaticResource PillButton}"
+                        Content="Import" Margin="0,0,8,0" Click="Import_Click"
+                        ToolTip="Read settings back from an exported file"/>
+                <Button Grid.Column="4" x:Name="btnDataFolder" Style="{StaticResource PillButton}"
                         Content="Open data folder" Margin="0,0,8,0" Click="DataFolder_Click"/>
-                <Button Grid.Column="2" x:Name="btnDone" Style="{StaticResource PillButton}"
+                <Button Grid.Column="5" x:Name="btnDone" Style="{StaticResource PillButton}"
                         Content="Done" Click="Done_Click"/>
             </Grid>
         </Border>

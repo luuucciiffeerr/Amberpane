@@ -44,4 +44,11 @@
   <ItemGroup Condition="'$(HasLibertyDesk)' == 'true'">
     <ProjectReference Include="$(LibertyDeskProject)" />
   </ItemGroup>
+  <!-- The tests exercise internals (the import copier, the layout dump) the same way the
+       window does; without this they would only ever see the public surface. -->
+  <ItemGroup>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo">
+      <_Parameter1>Amberpane.Tests</_Parameter1>
+    </AssemblyAttribute>
+  </ItemGroup>
 </Project>

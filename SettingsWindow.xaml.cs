@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -61,10 +62,31 @@ public partial class SettingsWindow : Window
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Save(); };
 
         BuildPages();
+        foreach (var page in _pages)
+            foreach (var field in page.Fields)
+                _openValues[field] = SafeGet(field);
+
         nav.ItemsSource = _pages.Select(p => p.Title).ToList();
         nav.SelectionChanged += (_, _) => { if (nav.SelectedIndex >= 0) Render(_pages[nav.SelectedIndex]); };
         nav.SelectedIndex = 0;
-        SetStatus("Changes apply immediately.");
+        SetStatus("Changes apply immediately. Revert puts them back.");
+    }
+
+    /// <summary>What each row said when the window opened; Revert and the row glyph use it.</summary>
+    private readonly Dictionary<Field, object?> _openValues = new();
+
+    private static object? SafeGet(Field field)
+    {
+        try { return field.Get(); }
+        catch { return null; }
+    }
+
+    /// <summary>True when a row has been changed since the window opened.</summary>
+    private bool IsChanged(Field field)
+    {
+        if (!_openValues.TryGetValue(field, out var open)) return false;
+        try { return !Equals(open, field.Get()); }
+        catch { return false; }
     }
 
     // ---------------- pages ----------------
@@ -408,8 +430,52 @@ public partial class SettingsWindow : Window
 
     // ---------------- rendering ----------------
 
+    /// <summary>
+    /// Filters every page at once by label or help text. The result is a real page, so a
+    /// hit is edited exactly as it would be on its own page - the same getter and setter,
+    /// not a copy of the value.
+    /// </summary>
+    private void Search_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        var query = searchBox.Text.Trim();
+        if (query.Length == 0)
+        {
+            if (nav.SelectedIndex >= 0) Render(_pages[nav.SelectedIndex]);
+            return;
+        }
+
+        var results = new Page { Title = "Search: " + query };
+        foreach (var page in _pages)
+        {
+            foreach (var field in page.Fields)
+            {
+                bool hit = field.Label.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                           field.Help.Contains(query, StringComparison.OrdinalIgnoreCase);
+                if (!hit) continue;
+                results.Fields.Add(new Field
+                {
+                    Label = field.Label,
+                    Help = "[" + page.Title + "] " + field.Help,
+                    Kind = field.Kind,
+                    Get = field.Get,
+                    Set = field.Set,
+                    Choices = field.Choices,
+                    Act = field.Act,
+                    ActionLabel = field.ActionLabel,
+                });
+            }
+        }
+        Render(results);
+        SetStatus(results.Fields.Count == 0
+            ? "Nothing matches " + query + "."
+            : results.Fields.Count + " setting" + (results.Fields.Count == 1 ? "" : "s") + " match " + query + ".");
+    }
+
+    private Page? _shown;
+
     private void Render(Page page)
     {
+        _shown = page;
         pageHost.Children.Clear();
 
         pageHost.Children.Add(new TextBlock
@@ -428,13 +494,36 @@ public partial class SettingsWindow : Window
         Motion.FadeSlideIn(pageHost, Motion.Durations.Fast, 10);
     }
 
+    /// <summary>Redraws the page after the values changed underneath it (revert, import).</summary>
+    private void Rerender()
+    {
+        if (_shown is not null) Render(_shown);
+    }
+
+    /// <summary>Puts one row back. Shown only while the row differs from how it opened.</summary>
+    private void RevertRow_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: Field field }) return;
+        try { field.Set(_openValues[field]); }
+        catch (Exception ex) { SetStatus(field.Label + " could not be reverted: " + ex.Message); return; }
+        Save();
+        Rerender();
+        SetStatus(field.Label + " is back to how it was.");
+    }
+
     private FrameworkElement BuildRow(Field field)
     {
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
-        var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 16, 0) };
+        var labels = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 16, 0),
+            MinWidth = 180,
+        };
         labels.Children.Add(new TextBlock { Text = field.Label, FontSize = 13, FontWeight = FontWeights.SemiBold });
         if (!string.IsNullOrWhiteSpace(field.Help))
             labels.Children.Add(new TextBlock
@@ -448,8 +537,29 @@ public partial class SettingsWindow : Window
             });
         grid.Children.Add(labels);
 
+        if (IsChanged(field))
+        {
+            var revert = new Button
+            {
+                Content = "\u21BA",
+                Tag = field,
+                FontSize = 13,
+                Padding = new Thickness(7, 1, 7, 1),
+                Margin = new Thickness(0, 0, 9, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Style = (Style)FindResource("PillButton"),
+                ToolTip = "Put this setting back to how it was when the window opened",
+            };
+            revert.Click += RevertRow_Click;
+            Grid.SetColumn(revert, 1);
+            grid.Children.Add(revert);
+        }
+
         var control = BuildControl(field);
-        Grid.SetColumn(control, 1);
+        // Never wider than its column can afford: a control that takes everything leaves
+        // the label nothing, and the help text then wraps into a thousands-of-pixels column.
+        control.MaxWidth = 420;
+        Grid.SetColumn(control, 2);
         control.VerticalAlignment = VerticalAlignment.Center;
         grid.Children.Add(control);
 
@@ -484,8 +594,10 @@ public partial class SettingsWindow : Window
             case FieldKind.Choice:
             {
                 // A segmented control instead of a ComboBox: the stock WPF combo is light
-                // and cannot be made to fit with a few setters.
-                var segments = new StackPanel { Orientation = Orientation.Horizontal };
+                // and cannot be made to fit with a few setters. It wraps, because a row of
+                // nine anchors must come back inside the column rather than squeeze the
+                // label next to it down to nothing.
+                var segments = new WrapPanel { Orientation = Orientation.Horizontal, MaxWidth = 420 };
                 var current = field.Get() as string ?? field.Choices.FirstOrDefault();
                 string group = "seg-" + field.Label;
                 foreach (var choice in field.Choices)
@@ -693,6 +805,99 @@ public partial class SettingsWindow : Window
         catch (Exception ex)
         {
             SetStatus("Could not copy diagnostics: " + ex.Message);
+        }
+    }
+
+    /// <summary>Puts every row back to what it said when the window opened.</summary>
+    private void Revert_Click(object sender, RoutedEventArgs e)
+    {
+        int restored = 0;
+        foreach (var page in _pages)
+            foreach (var field in page.Fields)
+            {
+                if (!IsChanged(field)) continue;
+                try { field.Set(_openValues[field]); restored++; }
+                catch { /* one row that refuses must not stop the rest */ }
+            }
+        Save();
+        Rerender();
+        SetStatus(restored == 0
+            ? "Nothing to revert."
+            : "Reverted " + restored + " change" + (restored == 1 ? "" : "s") + ".");
+    }
+
+    /// <summary>Writes both settings documents to one file the user chooses.</summary>
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dlg = new Microsoft.Win32.SaveFileDialog
+            {
+                FileName = "amberpane-settings.json",
+                Filter = "Amberpane settings (*.json)|*.json|All files (*.*)|*.*",
+                DefaultExt = ".json",
+            };
+            if (dlg.ShowDialog(this) != true) return;
+
+            var payload = new Dictionary<string, object> { ["prefs"] = _panel.Prefs, ["settings"] = _panel.Config };
+            File.WriteAllText(dlg.FileName,
+                JsonSerializer.Serialize(payload, new JsonSerializerOptions { WriteIndented = true }));
+            SetStatus("Exported to " + dlg.FileName + " (tokens stay out of the file).");
+        }
+        catch (Exception ex) { SetStatus("Export failed: " + ex.Message); }
+    }
+
+    /// <summary>Reads an exported file back and applies it to the running panel.</summary>
+    private void Import_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var dlg = new Microsoft.Win32.OpenFileDialog
+            { Filter = "Amberpane settings (*.json)|*.json|All files (*.*)|*.*" };
+            if (dlg.ShowDialog(this) != true) return;
+
+            var opts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
+            using var doc = JsonDocument.Parse(File.ReadAllText(dlg.FileName));
+            int applied = 0;
+
+            if (doc.RootElement.TryGetProperty("prefs", out var prefsElement))
+            {
+                var prefs = JsonSerializer.Deserialize<UserPrefs>(prefsElement.GetRawText(), opts);
+                if (prefs is not null) { CopyInto(_panel.Prefs, prefs); applied++; }
+            }
+            if (doc.RootElement.TryGetProperty("settings", out var settingsElement))
+            {
+                var config = JsonSerializer.Deserialize<WidgetConfig>(settingsElement.GetRawText(), opts);
+                if (config is not null) { CopyInto(_panel.Config, config); applied++; }
+            }
+            if (applied == 0) { SetStatus("That file holds no Amberpane settings."); return; }
+
+            _panel.Prefs.Save();
+            var error = _panel.SaveConfig();
+            _panel.RefreshIntegrationState();
+            _panel.ApplyLayout();
+            _panel.ApplyPlacement();
+            Rerender();
+            SetStatus(error is null
+                ? "Imported and applied."
+                : "Imported; the placement could not be saved: " + error);
+        }
+        catch (Exception ex) { SetStatus("Import failed: " + ex.Message); }
+    }
+
+    /// <summary>
+    /// Copies an imported document onto the objects the panel is already holding, so the
+    /// change is live rather than waiting for a restart. Properties only - the panel's
+    /// own bookkeeping is never touched.
+    /// </summary>
+    internal static void CopyInto(object target, object source)
+    {
+        foreach (var property in source.GetType().GetProperties())
+        {
+            if (!property.CanRead || !property.CanWrite) continue;
+            if (property.GetIndexParameters().Length > 0) continue;
+            try { property.SetValue(target, property.GetValue(source)); }
+            catch { /* a property that will not take the value must not fail the import */ }
         }
     }
 
