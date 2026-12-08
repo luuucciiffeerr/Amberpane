@@ -56,7 +56,8 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       tray, and a global hotkey of its own (empty by default, refused with a message rather
       than stolen when another program has it - registration proven in the log for both
       combinations). One method, `OpenNectar()`, is what the button, the tray and the hotkey
-      all end at. *Gap: the not-installed tooltip wording.*
+      all end at. On a machine without NectarLink the tooltip says so before the click and
+      the click opens the download page instead of failing.
 - [x] **Notification flash** - one soft pulse, burst coalescing, DND and fullscreen
       suppression, reduced-motion path and a Preview button, with the trigger rules extracted
       into `FlashTrigger` and tested: first-poll seed, nothing arrived, the switch, DND,
@@ -80,10 +81,13 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       vibes). *Gap: the owner's review of the contact sheet.*
 - [~] **Docs** - getting started, configuration, layout, motion, privacy, troubleshooting,
       compatibility, architecture, adding a widget, contributing, security, decisions,
-      progress, manual QA, changelog, code of conduct. *Gap: generated-from-schema settings
-      docs (the parity test covers drift instead).*
-- [~] **Deliverables** - this checklist and the manual QA list exist. *Gap: the drafts for
-      a NectarLink Discussion/issue (`private/DRAFTS.md`).*
+      progress, manual QA, changelog, code of conduct. The settings tables in
+      `CONFIGURATION.md` are now **generated from the schema** (40 keys in prefs.json, 22 in
+      settings.json) and a test fails when they are stale; `AMBERPANE_WRITE_DOCS=1 dotnet
+      test` rewrites them.
+- [x] **Deliverables** - this checklist, the manual QA list, and both drafts for the
+      NectarLink project (a Discussion post and an issue, with the DCO note) exist in
+      `private/DRAFTS.md`. Nothing has been posted: posting is the owner's call.
 
 ## Open
 

@@ -197,6 +197,59 @@ never from this file.
 If the widget is switched off in the active layout preset, the card does no work at all:
 no reading and no line in `widget.log`.
 
+### Every key in `prefs.json`
+
+Generated from the schema by `SettingsDocs` - the test that keeps this table true fails
+when a key is added, renamed or given a new default, and `AMBERPANE_WRITE_DOCS=1 dotnet
+test` rewrites it.
+
+<!-- BEGIN GENERATED:prefs -->
+
+| Key | Type | Default |
+| --- | --- | --- |
+| `Battery.PollSeconds` | int | 30 |
+| `Battery.WarnBelow` | int | 20 |
+| `Calendar.Secondary` | string | "none" |
+| `Cat.Behaviour` | string | "full" |
+| `Cat.Enabled` | bool | true |
+| `Cat.Size` | int | 1 |
+| `Cat.Speed` | double | 1.0 |
+| `ClaudeMonitorUrl` | string | "" |
+| `ClaudeStatusPath` | string | "" |
+| `ConnectionChecklistSeen` | bool | false |
+| `Earbuds.DeviceName` | string | "" |
+| `Earbuds.PollSeconds` | int | 30 |
+| `Earbuds.ShowCase` | bool | true |
+| `Earbuds.ShowDetail` | bool | true |
+| `Extra` | Dictionary | (empty) |
+| `Flash.CooldownMs` | int | 1500 |
+| `Flash.DurationMs` | int | 900 |
+| `Flash.Enabled` | bool | true |
+| `Flash.Peak` | double | 0.28 |
+| `HiddenReceived` | List | (empty) |
+| `HideOnLock` | bool | true |
+| `Layout.Edits` | Dictionary | (empty) |
+| `Layout.Preset` | string | "classic" |
+| `LogNotificationTitles` | bool | false |
+| `Motion.Level` | string | "followWindows" |
+| `Motion.Speed` | double | 1.0 |
+| `Pins` | List | (empty) |
+| `PrivacyMode` | string | "off" |
+| `Rates.EcbBase` | string | "EUR" |
+| `Rates.EcbTarget1` | string | "USD" |
+| `Rates.EcbTarget2` | string | "GBP" |
+| `Rates.Provider` | string | "off" |
+| `Rates.TgjuKey1` | string | "price_dollar_rl" |
+| `Rates.TgjuKey2` | string | "price_eur" |
+| `Sites` | List | (empty) |
+| `Weather.Enabled` | bool | false |
+| `Weather.Latitude` | double | 0.0 |
+| `Weather.Longitude` | double | 0.0 |
+| `Weather.Name` | string | "" |
+| `Weather.TimeZone` | string | "" |
+
+<!-- END GENERATED:prefs -->
+
 ## settings.json (placement)
 
 Optional, read once at startup from the data folder (then from next to the exe):
@@ -258,6 +311,39 @@ Optional, read once at startup from the data folder (then from next to the exe):
   `F1`-`F24` with `Ctrl`/`Alt`/`Shift`/`Win`; if another program already owns it, the
   registration fails and the status line says so. `Ctrl+Alt+Space` is deliberately not
   offered - that is NectarLink's command palette.
+
+### Every key in `settings.json`
+
+Generated from the schema by `SettingsDocs`, the same way as the table above.
+
+<!-- BEGIN GENERATED:config -->
+
+| Key | Type | Default |
+| --- | --- | --- |
+| `Anchor` | string | "center" |
+| `BarThickness` | double | 209.0 |
+| `Edge` | string | "top" |
+| `Extra` | Dictionary | (empty) |
+| `FillMonitor` | bool | true |
+| `FloatingRects` | Dictionary | (empty) |
+| `Height` | double | 900.0 |
+| `IslandExpandPercent` | double | 70.0 |
+| `KeepClear` | List | (empty) |
+| `Margin` | double | 12.0 |
+| `Mode` | string | "" |
+| `MonitorIndex` | int | -1 |
+| `OffsetX` | double | 0.0 |
+| `OffsetY` | double | 0.0 |
+| `OpenNectarHotkey` | string | "" |
+| `Percent` | double | 100.0 |
+| `PillHeight` | double | 44.0 |
+| `PillWidth` | double | 260.0 |
+| `ShowHotkey` | string | "" |
+| `SizeType` | string | "" |
+| `Topmost` | bool | false |
+| `Width` | double | 1520.0 |
+
+<!-- END GENERATED:config -->
 
 ## Command line
 

@@ -66,7 +66,8 @@
           <Ellipse x:Name="dotNectar" Width="7" Height="7" Fill="{DynamicResource RedBrush}" Margin="0,0,7,0"/>
           <TextBlock x:Name="nectarStatus" Text="NectarLink: searching..." Foreground="{DynamicResource DimBrush}" FontSize="11" VerticalAlignment="Center"/>
           <Button x:Name="btnOpenNectar" Style="{StaticResource MiniButton}" Padding="6,2" Margin="8,0,0,0"
-                  Click="NectarOpen_Click" ToolTip="Open NectarLink"
+                  Click="NectarOpen_Click" MouseEnter="BtnOpenNectar_MouseEnter"
+                  ToolTip="Open NectarLink"
                   AutomationProperties.Name="Open NectarLink">
             <TextBlock Text="&#xE8A7;" FontFamily="{StaticResource IconFont}" FontSize="11"/>
           </Button>
