@@ -145,9 +145,8 @@ public class UserPrefs
     {
         try
         {
-            Directory.CreateDirectory(Dir);
             var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(FilePath, json);
+            AppData.WriteAtomic(FilePath, json);
         }
         catch (Exception ex) { Log.Write("prefs save failed: " + ex.Message); }
     }

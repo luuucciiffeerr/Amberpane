@@ -16,8 +16,7 @@ public partial class MainWindow
     {
         try
         {
-            Directory.CreateDirectory(AppData.Dir);
-            File.WriteAllText(AppData.PathOf("settings.json"),
+            AppData.WriteAtomic(AppData.PathOf("settings.json"),
                 JsonSerializer.Serialize(Config, new JsonSerializerOptions { WriteIndented = true }));
             return null;
         }
