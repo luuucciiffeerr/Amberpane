@@ -49,7 +49,13 @@ public partial class MainWindow
         public double HueOffset;
     }
 
-    private Canvas? _catBody;
+    private Image? _catBody;
+    private CatState _catState = CatState.Walk;
+    private int _catTick;
+    private int _catSleep;
+    private int _catProbe;
+    private bool _catFullscreen;
+    private int _catScale = 1;
 
     private DateTime _calendarDay = DateTime.MinValue;
     private DateTime _lastWeather = DateTime.MinValue;
@@ -1573,42 +1579,77 @@ public partial class MainWindow
 
     private void InitCat()
     {
-        _catBody = new Canvas
+        if (!Prefs.Cat.Enabled)
         {
-            Width = 9,
-            Height = 7,
-            Opacity = 0.86,
+            catCanvas.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        // Integer pixels only: the sheet is 24x24 art, and a fractional scale would blur
+        // every edge. The DPI decides how many real pixels one art pixel gets; the size
+        // setting multiplies on top of that.
+        double dpi = 1.0;
+        try { dpi = VisualTreeHelper.GetDpi(this).DpiScaleX; } catch { /* no source yet */ }
+        _catScale = CatSprites.ScaleFor(dpi, Prefs.Cat.Size);
+
+        var px = CatSprites.FrameSize * _catScale;
+        var image = new Image
+        {
+            Width = px,
+            Height = px,
+            Opacity = 0.97,
+            Stretch = Stretch.Fill,
             RenderTransformOrigin = new Point(0.5, 0.5),
             RenderTransform = new ScaleTransform(1, 1),
         };
-        var white = new SolidColorBrush(Color.FromRgb(0xF2, 0xF5, 0xF0));
-        var dark = new SolidColorBrush(Color.FromRgb(0x0B, 0x12, 0x0A));
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.NearestNeighbor);
+        image.SnapsToDevicePixels = true;
+        _catBody = image;
 
-        void Block(double x, double y, double w, double h, Brush b)
-        {
-            var r = new Rectangle { Width = w, Height = h, Fill = b };
-            Canvas.SetLeft(r, x);
-            Canvas.SetTop(r, y);
-            _catBody.Children.Add(r);
-        }
-
-        Block(1, 2, 5, 4, white);   // body
-        Block(5, 0, 4, 4, white);   // head
-        Block(5, 0, 1, 1, white);   // ear
-        Block(8, 0, 1, 1, white);   // ear
-        Block(7, 2, 1, 1, dark);    // eye
-        Block(0, 1, 1, 3, white);   // tail
-        Block(1, 6, 1, 1, white);   // leg
-        Block(4, 6, 1, 1, white);   // leg
-
-        catCanvas.Children.Add(_catBody);
-        Canvas.SetLeft(_catBody, 30);
-        Canvas.SetTop(_catBody, 6);
+        catCanvas.Children.Add(image);
+        Canvas.SetLeft(image, 30);
+        Canvas.SetTop(image, 6);
+        ShowCatFrame();
 
         if (App.SafeMode) return;   // no motion at all in safe mode
-        _catTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        _catTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(CatAnimation.TickMs),
+        };
         _catTimer.Tick += (_, _) => StepCat();
         _catTimer.Start();
+    }
+
+    /// <summary>
+    /// Applies the cat's settings live: the size changes how many real pixels one art pixel
+    /// gets, so the sprite is rebuilt rather than scaled, and turning it off stops the
+    /// stepper as well as the drawing.
+    /// </summary>
+    internal void ApplyCatSettings()
+    {
+        _catTimer?.Stop();
+        _catTimer = null;
+        if (_catBody is not null)
+        {
+            catCanvas.Children.Remove(_catBody);
+            _catBody = null;
+        }
+        if (!Prefs.Cat.Enabled)
+        {
+            catCanvas.Visibility = Visibility.Collapsed;
+            return;
+        }
+        catCanvas.Visibility = Visibility.Visible;
+        InitCat();
+    }
+
+    /// <summary>Swaps in the frame for the cat's current state, if it actually changed.</summary>
+    private void ShowCatFrame()
+    {
+        if (_catBody is null) return;
+        var frames = CatSprites.Frames(_catState);
+        var frame = frames[CatAnimation.FrameFor(_catState, _catTick)];
+        if (!ReferenceEquals(_catBody.Source, frame)) _catBody.Source = frame;
     }
 
     private void EnsureCatTracks()
@@ -1708,6 +1749,22 @@ public partial class MainWindow
     private void StepCat()
     {
         if (_catBody == null) return;
+
+        // A desktop pet, not an overlay: it stands down when a game or a presentation owns
+        // the screen (checked every tenth tick - the shell call is not free) and in the
+        // island and dock form factors, where there is no card border to patrol.
+        if (++_catProbe % 10 == 0) _catFullscreen = Win32.IsFullscreenAppActive();
+        bool standDown = _catFullscreen ||
+                         Config.Mode is WindowPlacement.Island or WindowPlacement.Dock;
+        if (standDown)
+        {
+            if (catCanvas.Visibility != Visibility.Collapsed)
+                catCanvas.Visibility = Visibility.Collapsed;
+            return;
+        }
+        if (catCanvas.Visibility != Visibility.Visible) catCanvas.Visibility = Visibility.Visible;
+
+        _catTick++;
         EnsureCatTracks();
         if (_catTracks.Count == 0) return;
 
@@ -1720,10 +1777,31 @@ public partial class MainWindow
                         - Math.Sin(e * Math.PI) * 4;                       // little hop
             Place(lx, ly, _catLeapToX >= _catLeapFromX);
             if (_catLeap >= 1) { _catTrack = _catLeapTarget; _catT = _catLeapTargetT; _catLeap = -1; }
+            _catState = CatState.Walk;
+            ShowCatFrame();
             return;
         }
 
-        if (_catPause > 0) { _catPause--; return; }
+        // A nap runs its course, then the cat gets up; an idle sit ends either back on the
+        // patrol or in a nap - decided once, by CatAnimation, so it can be tested.
+        if (_catSleep > 0)
+        {
+            _catSleep--;
+            if (_catSleep == 0) _catState = CatAnimation.AfterSleep();
+            ShowCatFrame();
+            return;
+        }
+
+        if (_catPause > 0)
+        {
+            _catPause--;
+            _catState = CatState.Sit;
+            if (_catPause == 0) _catState = CatAnimation.AfterPause(Random.Shared);
+            ShowCatFrame();
+            return;
+        }
+
+        _catState = CatState.Walk;
 
         var rect = _catTracks[Math.Min(_catTrack, _catTracks.Count - 1)];
         _catT += 5.0;
@@ -1739,8 +1817,19 @@ public partial class MainWindow
         var back = PointAt(rect, _catT - 4);
         Place(pt.X, pt.Y, pt.X >= back.X);
 
+        ShowCatFrame();
+
         if (Random.Shared.NextDouble() < 0.03) JumpToNeighbour(pt, 44);
-        if (Random.Shared.NextDouble() < 0.012) _catPause = Random.Shared.Next(2, 6);
+        if (Random.Shared.NextDouble() < 0.012)
+        {
+            _catPause = CatAnimation.SitTicks(Random.Shared);
+            _catState = CatState.Sit;
+        }
+        else if (_catPause == 0 && Random.Shared.NextDouble() < 0.004)
+        {
+            _catSleep = CatAnimation.SleepTicks(Random.Shared);
+            _catState = CatState.Sleep;
+        }
     }
 
     /// <summary>Hop to the nearest other card border, as long as it is close.</summary>
@@ -1763,8 +1852,12 @@ public partial class MainWindow
     private void Place(double x, double y, bool facingRight)
     {
         if (_catBody == null) return;
-        Canvas.SetLeft(_catBody, x - 4.5);
-        Canvas.SetTop(_catBody, y - 3.5);
+        // The art's ground line is row 20 of 24 and the body is centred on column 11, so
+        // the cat walks *on* the card border instead of floating across it, and the frame
+        // grows with the size setting without changing where the feet land.
+        double px = CatSprites.FrameSize * _catScale;
+        Canvas.SetLeft(_catBody, x - px * (11.0 / CatSprites.FrameSize));
+        Canvas.SetTop(_catBody, y - px * (20.0 / CatSprites.FrameSize));
         if (_catBody.RenderTransform is ScaleTransform sc) sc.ScaleX = facingRight ? 1 : -1;
     }
 

@@ -54,6 +54,15 @@ SOFTWARE.
 > and the card reads "Not built into this copy." MIT is satisfied either way: with the
 > dependency, this file carries the permission notice above; without it, no copy is made.
 
+## Original artwork: the pixel cat
+
+The pixel cat in `assets/cat/` is original work made for this project and is covered by
+this repository's MIT licence, like the code. It is authored as text grids
+(`assets/cat/*.txt`, one character per pixel) beside a palette file, and `cat.png` is
+generated from them by `tools/sprites/build-sprites.ps1` - so the art is diffable,
+recolourable and reproducible from committed source instead of being an opaque binary.
+Nothing in it is derived from another sprite set, a game, or an icon font.
+
 The test project uses:
 
 | Component | License | Use |

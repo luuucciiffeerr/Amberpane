@@ -51,6 +51,8 @@ from. The old folder is left untouched.
   "PrivacyMode": "off",
   "HideOnLock": true,
 
+  "Cat": { "Enabled": true, "Size": 1 },
+
   "Earbuds": {
     "DeviceName": "",
     "PollSeconds": 30,
@@ -124,6 +126,15 @@ this file does not contain reads as `off`.
 `HideOnLock` (default `true`) hides the panel when Windows locks the session and brings
 it back exactly as it was on unlock. A panel you had already hidden with the show/hide
 hotkey stays hidden - unlock never resurrects it.
+
+### The pixel cat
+
+`Cat.Enabled` (default `true`) shows or hides the cat that patrols the card borders;
+turning it off stops the stepper as well as the drawing. `Cat.Size` is `1` to `4` and is
+a multiplier on top of what the monitor scale asks for: the art is 24x24 and is always
+drawn as whole pixels, so a percentage would blur the edges where a multiplier cannot. The
+cat also stands down on its own in full-screen apps and in the island and dock form
+factors, where there is no card border to walk on.
 
 ### Motion
 
