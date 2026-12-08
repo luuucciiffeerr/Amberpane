@@ -318,6 +318,20 @@ public partial class SettingsWindow : Window
                     new[] { "none", "persian" },
                     () => _panel.Prefs.Calendar.Secondary,
                     v => { _panel.Prefs.Calendar.Secondary = v; _panel.RefreshCalendar(); }),
+                Toggle("Pixel cat", "A small cat patrols the card borders, sits for a while and naps. It stands down in full-screen apps and in the island and dock form factors.",
+                    () => _panel.Prefs.Cat.Enabled,
+                    v => { _panel.Prefs.Cat.Enabled = v; _panel.ApplyCatSettings(); }),
+                Choice("Cat size", "How large it is drawn. The art is 24x24 pixels and is always scaled by whole pixels, so the edges stay crisp at any monitor scale.",
+                    new[] { "1x", "2x", "3x", "4x" },
+                    () => _panel.Prefs.Cat.Size + "x",
+                    v =>
+                    {
+                        if (int.TryParse(v.TrimEnd('x'), out var n))
+                        {
+                            _panel.Prefs.Cat.Size = Math.Clamp(n, 1, 4);
+                            _panel.ApplyCatSettings();
+                        }
+                    }),
             },
         });
 

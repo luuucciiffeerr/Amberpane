@@ -53,6 +53,33 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The pixel cat is a sprite now, not eight rectangles
+
+Plan 6.3 asked for original art that is reviewable in git, integer-scaled, and no more
+than eight frames per state. All of that is in place:
+
+- **Art as text.** `assets/cat/*.txt` holds one character per pixel beside a palette
+  file, and `tools/sprites/build-sprites.ps1` turns them into `cat.png` (states in rows,
+  frames in columns) plus an 8x contact sheet for review. Running the script from the
+  repository reproduced both files exactly - the property that matters, because it means
+  a frame can be edited as a diff instead of redrawn in an editor.
+- **Eight frames at 24x24:** two sit (a blink), four walk (four leg layouts), two sleep
+  (one pixel flatter, so it breathes). Direction is the existing `ScaleTransform(-1,1)`;
+  no frame is duplicated for the mirror.
+- **Whole pixels only.** `CatSprites.ScaleFor` picks the multiplier from the monitor
+  scale (1 at 100 %, 2 at 125 % and 150 %) and the size setting multiplies on top, with
+  `BitmapScalingMode.NearestNeighbor` - a percentage would blur every edge the art has.
+- **The schedule is pure.** `CatAnimation` decides how long a sit lasts (4-12 s), when a
+  nap happens (18-60 s, rarely) and which frame shows; blinking and breathing advance
+  every other tick, because a blink at walk speed is a strobe. Ten tests cover it,
+  including the rule that the frame index never leaves the sheet.
+- **It stands down** in full-screen apps (checked every tenth tick - the shell call is
+  not free) and in the island and dock form factors, where there is no border to patrol.
+
+Verified: 0 warnings, 160/160 tests (10 new). Two captures: with the cat on, its eye is
+found at the expected 2x2 pixel in the running panel with its feet on a card border;
+with `Cat.Enabled=false`, **0** cat pixels anywhere in the frame. Settings: on/off and
+size, live. `THIRD-PARTY-NOTICES.md` records the art as original MIT work.
 ## 2026-12-09 - The motion catalogue exists, and the numbers a caller can read are tested
 
 Plan 11.3 asked for the catalogue to be implemented through helpers rather than ad-hoc

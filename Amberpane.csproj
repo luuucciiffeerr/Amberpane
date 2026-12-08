@@ -26,6 +26,11 @@
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />
   </ItemGroup>
+  <!-- The pixel cat's sheet ships inside the assembly: a file next to the exe would not
+       survive PublishSingleFile. Built from assets/cat/*.txt by tools/sprites/build-sprites.ps1. -->
+  <ItemGroup>
+    <Resource Include="assets\cat\cat.png" />
+  </ItemGroup>
   <!-- The test project lives under tests/ and is its own assembly; keep its files out
        of the app's default glob so xunit types never leak into the shipped exe. -->
   <ItemGroup>

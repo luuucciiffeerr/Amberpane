@@ -68,6 +68,17 @@ public class RatePrefs
 /// and it stays quiet when the moment is wrong (fullscreen app, Do Not Disturb, Windows
 /// animations switched off).
 /// </summary>
+/// <summary>
+/// The pixel cat. Size is a multiplier on top of whatever the DPI asks for: the art is
+/// 24x24 and always drawn as whole pixels, so the choices are 1x to 4x rather than a
+/// percentage that would blur the edges.
+/// </summary>
+public class CatPrefs
+{
+    public bool Enabled { get; set; } = true;
+    public int Size { get; set; } = 1;
+}
+
 public class FlashPrefs
 {
     public bool Enabled { get; set; } = true;
@@ -166,6 +177,9 @@ public class UserPrefs
     /// as it was. On by default: nothing of the phone's should sit on a lock screen.
     /// </summary>
     public bool HideOnLock { get; set; } = true;
+
+    /// <summary>The pixel cat that patrols the card borders.</summary>
+    public CatPrefs Cat { get; set; } = new();
 
     /// <summary>The first-run checklist is shown once, and only when something is missing.</summary>
     public bool ConnectionChecklistSeen { get; set; }
