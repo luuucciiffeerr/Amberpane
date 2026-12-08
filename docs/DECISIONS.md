@@ -55,6 +55,29 @@ The event log records that a notification arrived, from which app and when, but 
 title or body. `logNotificationTitles` opts in for debugging. A log shared for support must
 not leak message text without the user choosing to.
 
+## D13 - Earbuds control stands down for LibertyDesk (2026-12-08)
+
+The Soundcore packet protocol lives in the owner's own `LibertyDesk.Core` library, so the
+earbuds widget references it as a **project reference** rather than re-implementing a
+proprietary protocol. The earbuds accept one control client at a time, so while
+`LibertyDesk.exe` is running the panel does not open a socket at all: the card reads
+"Controlled by LibertyDesk" with the mode buttons disabled, and Settings offers to open
+LibertyDesk for full control. Fighting the companion app for the radio would produce
+dropped connections on both sides for no benefit. Cost: reading the earbuds requires closing
+LibertyDesk; the panel never claims a reading it did not get.
+
+**Outstanding:** `LibertyDesk` has no LICENSE file, so its terms are unknown. This blocks
+publishing anything that includes it (a binary, or the source) until the owner states the
+terms; local builds and tests are unaffected. Recorded in `THIRD-PARTY-NOTICES.md`.
+
+**How the code carries it:** `Directory.Build.props` detects the sibling project and defines
+`LIBERTYDESK` when it exists. With it, the build is byte-for-byte the same feature set as
+before; without it (a stranger's clone, CI) the radio code is not compiled and the card says
+"Not built into this copy." So the license question gates **the earbuds widget**, not the
+whole application - the public project stays buildable and honest either way. Verified both
+ways: `-p:AmberpaneNoEarbuds=true` builds with 0 warnings and 19/19 tests; the normal build
+gives 37/37.
+
 ## D2 - Delivery: standalone repository, optional addon (2026-12-08)
 
 No PR into `thtbee/nectarlink`. The widget is C#/WPF, their app is Rust/Qt; a foreign-stack

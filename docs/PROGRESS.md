@@ -3,6 +3,53 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - Phase 3: widget framework, layout presets, earbuds widget
+
+- **Widget framework.** `Widgets.cs` defines a catalog entry (id, title, glyph, category,
+  default/min size, element name) and `WidgetCatalog` holds the 17 cards the panel already
+  draws, including `earbuds`. A widget off in the active preset does no work at all - no
+  poll, no radio, no timer - which is what "disable" has to mean.
+- **Layout engine and presets.** `LayoutPresets.cs` ships four layouts as explicit,
+  reviewable tables: **Classic** (the original fixed grid, never moved), **Compact**
+  (tighter margins, wider main column), **Strip** (one row for an edge bar; everything
+  outside the row off by default) and **Custom** (starts as a copy of Classic).
+  `LayoutEngine.cs` enters/leaves the canvas, restores origin and margin, and keeps the
+  preset's visibility authority. User edits are stored **per preset**, so switching layouts
+  cannot throw away work done in another one.
+- **Settings > Widgets.** Preset picker, a per-widget enable toggle for the active preset,
+  and "Reset this preset" (clears only that preset's edits).
+- **Earbuds widget (Soundcore, via the owner's `LibertyDesk` library).** `Earbuds.cs`
+  owns the RFCOMM connection and publishes an `EarbudsSnapshot`; `MainWindow.Earbuds.cs`
+  draws the card (device, state, left/right/case battery, ANC mode buttons, mode detail).
+  The card honours the owner's rule that the earbuds take one control client: while
+  `LibertyDesk` is running the service stands down and the card says
+  **"Controlled by LibertyDesk"** with the mode buttons disabled, rather than fighting it
+  for the radio. Settings has a device-name field, poll interval, case/detail toggles and
+  an "Open LibertyDesk" action (`LibertyDeskLocator` finds it by process, shortcut or
+  install folder - never a guessed path).
+- **Diagnosis over guesswork.** `EarbudsService` now logs one line **per state change**
+  (not per poll), so "why does the card say that" is answered by the log instead of a
+  re-run. This is how the earlier "No paired Soundcore earbuds" reading during a
+  LibertyDesk conflict was settled: re-running showed `LibertyDeskBusy` as expected.
+- **Verification.** Release build 0 warnings; **37/37 tests** (the new `EarbudsTests`
+  cover mode wording, clamping, honest battery text, device choice and the non-Soundcore
+  refusal); `e2e-chat.ps1` **chat and fallback both PASS**; `scrub-check.ps1` clean;
+  **dump-vs-table 17/17 for all three presets** (`--dump-layout` against the tables in
+  `LayoutPresets.cs` - Strip's nine default-hidden widgets were verified by enabling them
+  the way Settings does, then re-dumping: all match).
+- **Screenshots.** Demo capture shows the card with synthetic data; a real-mode capture
+  with `LibertyDesk` running shows the honest stand-down state.
+- **The dependency does not break anyone else's build.** `Directory.Build.props` looks for
+  the sibling `LibertyDesk.Core` project and defines `LIBERTYDESK` only when it is there.
+  Without it (a stranger's clone, CI) the earbuds radio code is not compiled at all, the
+  card reads "Not built into this copy." and nothing else changes - no hole in the rail, no
+  control that silently does nothing. Verified both ways: `-p:AmberpaneNoEarbuds=true`
+  builds with **0 warnings / 19 tests**, the normal build with **0 warnings / 37 tests**.
+  This also narrows decision D13: the missing LibertyDesk license gates the earbuds widget,
+  not the application.
+- **Next:** Phase 4 (form factors), Phase 5 (full settings matrix), motion catalogue, QA,
+  release package.
+
 ## 2026-12-08 - Phase 2: safe mode, demo mode, screenshot, idle re-check
 
 - `--safe-mode` starts with no integrations and no motion; `--demo` fills the panel with
