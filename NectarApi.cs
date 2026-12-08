@@ -98,6 +98,13 @@ public class ApiResult
     public string? Message;
     public bool Retryable;
     public string? UserAction;
+
+    /// <summary>
+    /// True when the endpoint answered 404: this NectarLink build does not have the
+    /// route yet. Callers use it to fall back to an older path instead of reporting
+    /// a failure the user cannot fix.
+    /// </summary>
+    public bool RouteMissing;
     public JsonElement? Result;
     public string? ConfirmationId;
 
