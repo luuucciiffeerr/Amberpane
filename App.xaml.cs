@@ -16,6 +16,16 @@ public partial class App : System.Windows.Application
     {
         base.OnStartup(e);
 
+        // --fresh-profile <dir>: keep a test run away from the real preferences.
+        var args = e.Args;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (!string.Equals(args[i], "--fresh-profile", StringComparison.OrdinalIgnoreCase) || i + 1 >= args.Length)
+                continue;
+            AppData.OverrideDir = args[i + 1];
+            try { System.IO.Directory.CreateDirectory(AppData.Dir); } catch { }
+        }
+
         // First run only: adopt the data of the app this one replaced, by copying.
         // This runs before the first log line so the copied data folder already exists.
         if (AppData.MigrateLegacy())
@@ -70,7 +80,7 @@ public partial class App : System.Windows.Application
             _tray.ContextMenuStrip = menu;
             _tray.DoubleClick += (_, _) => ToggleMain();
 
-            if (Array.Exists(e.Args, a => string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase)))
+            if (Array.Exists(args, a => string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase)))
                 OpenSettings();
         }
         catch (Exception ex)

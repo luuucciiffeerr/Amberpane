@@ -142,18 +142,24 @@ public class WidgetConfig
     // The tray menu can still turn "Always on top" on.
     public bool Topmost { get; set; } = false;
 
+    /// <summary>
+    /// Placement overrides. Read from the data folder first (the install folder may be
+    /// read-only, as it is under Program Files), then from next to the exe so an older
+    /// portable layout keeps working.
+    /// </summary>
     public static WidgetConfig Load()
     {
-        try
+        foreach (var path in new[] { AppData.PathOf("settings.json"), Path.Combine(AppContext.BaseDirectory, "settings.json") })
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "settings.json");
-            if (File.Exists(path))
+            try
             {
+                if (!File.Exists(path)) continue;
                 var opts = new JsonSerializerOptions { PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
-                return JsonSerializer.Deserialize<WidgetConfig>(File.ReadAllText(path), opts) ?? new WidgetConfig();
+                var config = JsonSerializer.Deserialize<WidgetConfig>(File.ReadAllText(path), opts);
+                if (config != null) return config;
             }
+            catch (Exception ex) { Log.Write("settings load failed (" + path + "): " + ex.Message); }
         }
-        catch { }
         return new WidgetConfig();
     }
 }
