@@ -166,6 +166,22 @@ public partial class SettingsWindow : Window
 
         _pages.Add(new Page
         {
+            Title = "Privacy",
+            Glyph = "\uE72E",
+            Fields =
+            {
+                Toggle("Include notification titles in the event log",
+                    "Off by default. The log records which app posted and when, not the message text.",
+                    () => _panel.Prefs.LogNotificationTitles, v => _panel.Prefs.LogNotificationTitles = v),
+                Action("Open the data folder", "Preferences, the encrypted secret store and the logs live here. Nothing is written elsewhere.",
+                    () => OpenFolder(AppData.Dir), "Open folder"),
+                Action("Open the event log", "What the app recorded. Message text appears only if the switch above is on.",
+                    () => OpenFolder(Log.EventPath), "Open log"),
+            },
+        });
+
+        _pages.Add(new Page
+        {
             Title = "About",
             Glyph = "\uE946",
             Fields =

@@ -128,3 +128,13 @@ taskbar can always come back.
 | `--safe-mode` | No integrations, no motion, factory defaults. For diagnosing a crash or a bad interaction. |
 | `--demo` | Sample data with a `DEMO` badge and synthetic process names; nothing is fetched or sent. Used for screenshots and docs. |
 | `--screenshot <png>` | Render the window once to a PNG and exit. Combine with `--demo` (or `--fresh-profile`) for a capture without personal data. |
+## Privacy
+
+- `logNotificationTitles` (default `false`): when off, the event log records that a
+  notification arrived and from which app, but not its title or body. Turn it on only while
+  diagnosing something, then turn it back off.
+- The AI-usage token lives in `secrets.dat`, encrypted with DPAPI for the current Windows
+  user. It is never written to `prefs.json` or the log.
+- No telemetry. The app talks to NectarLink on this PC and to integrations you explicitly
+  enable.
+

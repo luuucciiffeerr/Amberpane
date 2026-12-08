@@ -19,3 +19,5 @@ uses Semantic Versioning once it ships.
 - DPAPI secret storage; unknown settings keys preserved across saves.
 - Automated composer test (`tools/e2e-chat.ps1`) and an xunit test project.
 - CI workflow: build, tests, scrub check, demo screenshot artifact.
+- Privacy page; notification titles are redacted from the log by default.
+- One motion system (`Motion.cs`) with reduced-motion support.

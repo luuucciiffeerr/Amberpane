@@ -106,6 +106,10 @@ public class UserPrefs
     public CalendarPrefs Calendar { get; set; } = new();
     public FlashPrefs Flash { get; set; } = new();
 
+    // Off by default: the event log records that a notification arrived and from which
+    // app, but not its title, so a log shared for support does not leak message text.
+    public bool LogNotificationTitles { get; set; }
+
     // Optional AI-usage integration: any claude-monitor compatible endpoint, local or
     // hosted. Off by default - an empty URL means the card stays idle. A hosted
     // deployment needs its shared token; it lives in the secret store (DPAPI), never
