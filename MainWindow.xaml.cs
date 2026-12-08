@@ -367,11 +367,7 @@ public partial class MainWindow : Window
         perfTimer.Tick += (_, _) => Perf.FlushIfDue();
         perfTimer.Start();
 
-        rootBorder.Opacity = 0;
-        rootBorder.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))
-        {
-            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-        });
+        Motion.FadeSlideIn(rootBorder, Motion.Durations.Slow, 0);
 
         Log.Write("Loaded: size=" + Width + "x" + Height + " topmost=" + Topmost + " monitor=" + Config.MonitorIndex);
 
