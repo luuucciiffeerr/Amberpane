@@ -125,3 +125,6 @@ taskbar can always come back.
 | `--dump-layout [file]` | Write every card rectangle (device-independent pixels) and the window/DE gap to a file (default `layout-dump.json`) and exit. |
 | `--version` | Print the version and exit. A GUI-subsystem exe has no console of its own, so redirect stdout to capture it: `Amberpane.exe --version > version.txt`. |
 | `--reset-settings` | Move `prefs.json`, `settings.json` and `secrets.dat` to timestamped `.bak` files and start from defaults. Nothing is deleted. |
+| `--safe-mode` | No integrations, no motion, factory defaults. For diagnosing a crash or a bad interaction. |
+| `--demo` | Sample data with a `DEMO` badge and synthetic process names; nothing is fetched or sent. Used for screenshots and docs. |
+| `--screenshot <png>` | Render the window once to a PNG and exit. Combine with `--demo` (or `--fresh-profile`) for a capture without personal data. |

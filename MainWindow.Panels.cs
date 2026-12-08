@@ -190,7 +190,7 @@ public partial class MainWindow
                 {
                     _lastWeather = DateTime.UtcNow;
                     var place = Prefs.Weather;
-                    if (place.IsConfigured)
+                    if (!App.NetworkOff && place.IsConfigured)
                     {
                         var w = await WebInfo.WeatherAsync(place.Latitude, place.Longitude, place.TimeZone, ct).ConfigureAwait(false);
                         Ui(() => ApplyWeather(w));
@@ -205,7 +205,7 @@ public partial class MainWindow
                 if ((DateTime.UtcNow - _lastRates).TotalMinutes > 10)
                 {
                     _lastRates = DateTime.UtcNow;
-                    if (Prefs.Rates.Configured)
+                    if (!App.NetworkOff && Prefs.Rates.Configured)
                     {
                         var rows = await WebInfo.RatesAsync(Prefs.Rates, ct).ConfigureAwait(false);
                         Ui(() => ApplyRates(rows));
@@ -217,8 +217,8 @@ public partial class MainWindow
                     }
                 }
 
-                bool claudeConfigured = !string.IsNullOrWhiteSpace(Prefs.ClaudeMonitorUrl) ||
-                                        !string.IsNullOrWhiteSpace(Prefs.ClaudeStatusPath);
+                bool claudeConfigured = !App.NetworkOff && (!string.IsNullOrWhiteSpace(Prefs.ClaudeMonitorUrl) ||
+                                        !string.IsNullOrWhiteSpace(Prefs.ClaudeStatusPath));
                 if (claudeConfigured && (DateTime.UtcNow - _lastClaude).TotalSeconds > ClaudePollSeconds)
                 {
                     _lastClaude = DateTime.UtcNow;
@@ -232,7 +232,7 @@ public partial class MainWindow
                     Ui(ApplyClaudeNotConfigured);
                 }
 
-                if ((DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
+                if (!App.NetworkOff && (DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
                 {
                     _lastReceived = DateTime.UtcNow;
                     // NectarClient has no timeout of its own (approval flows can be
@@ -1591,6 +1591,7 @@ public partial class MainWindow
         Canvas.SetLeft(_catBody, 30);
         Canvas.SetTop(_catBody, 6);
 
+        if (App.SafeMode) return;   // no motion at all in safe mode
         _catTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
         _catTimer.Tick += (_, _) => StepCat();
         _catTimer.Start();
@@ -2086,5 +2087,86 @@ public partial class MainWindow
         }
         _recvSignature = "";
         RenderReceived();
+    }
+
+    // ---------------- demo mode ----------------
+
+    /// <summary>
+    /// Sample data for screenshots and docs. It is unmistakably fake: a DEMO badge in the
+    /// header, a phone called "Demo Phone", notifications that say they are samples, and
+    /// process names that no real program uses. Nothing is fetched and nothing is sent.
+    /// </summary>
+    private void ApplyDemo()
+    {
+        demoBadge.Visibility = Visibility.Visible;
+
+        var phone = new PhoneState
+        {
+            Id = "demo-phone", Name = "Demo Phone", Os = "android", Online = true,
+            Link = "usb", Battery = 76, Charging = false,
+            HasToggles = true, Wifi = true, Bluetooth = false, Dnd = false, Flashlight = false,
+            Ringer = "vibrate", Volume = 60, Brightness = 70, NotificationCount = 2,
+        };
+        lock (PhoneLock)
+        {
+            Phones.Clear();
+            Phones.Add(phone);
+            ForegroundPhone = phone;
+        }
+        ApplyPhoneAccent(phone);
+        ApplyPhoneCards(phone, null, true);
+        dotNectar.Fill = (Brush)FindResource("AccentBrush");
+        nectarStatus.Text = "Demo mode - sample data";
+
+        var now = DateTimeOffset.Now;
+        ApplyNotifications(new List<NotificationItem>
+        {
+            new()
+            {
+                DeviceId = "demo-phone", Key = "demo-1", App = "demo.messages", AppName = "Messages",
+                Title = "Sample notification", Body = "Demo mode: this is not real data.",
+                Posted = now.AddMinutes(-3).ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
+            },
+            new()
+            {
+                DeviceId = "demo-phone", Key = "demo-2", App = "demo.music", AppName = "Music",
+                Title = "Now playing", Body = "A sample track for the screenshot",
+                Posted = now.AddMinutes(-9).ToUnixTimeMilliseconds().ToString(CultureInfo.InvariantCulture),
+            },
+        });
+
+        lvRam.ItemsSource = DemoProcesses(byRam: true);
+        lvCpu.ItemsSource = DemoProcesses(byRam: false);
+
+        sendTarget.Text = "Demo mode";
+        sendText.IsEnabled = false;
+        sendStatus.Text = "Demo mode: sending is off.";
+
+        Log.Event("app", "demo mode on: sample data, no network");
+    }
+
+    private static List<TopProcesses.Proc> DemoProcesses(bool byRam)
+    {
+        var rows = byRam
+            ? new (string Name, long Ram, double Cpu)[]
+              {
+                  ("demo-editor", 820, 0.4), ("demo-browser", 610, 1.2), ("demo-chat", 480, 0.3),
+                  ("demo-music", 410, 0.1), ("demo-shell", 350, 0.2), ("demo-notes", 290, 0.0),
+                  ("demo-photos", 240, 0.1), ("demo-terminal", 180, 0.0), ("demo-updater", 120, 0.0),
+                  ("demo-sync", 96, 0.0),
+              }
+            : new (string Name, long Ram, double Cpu)[]
+              {
+                  ("demo-indexer", 210, 2.4), ("demo-browser", 610, 1.2), ("demo-compiler", 160, 1.1),
+                  ("demo-editor", 820, 0.4), ("demo-chat", 480, 0.3), ("demo-shell", 350, 0.2),
+                  ("demo-music", 410, 0.1), ("demo-photos", 240, 0.1), ("demo-notes", 290, 0.0),
+                  ("demo-sync", 96, 0.0),
+              };
+
+        var list = new List<TopProcesses.Proc>();
+        var pid = 4000;
+        foreach (var (name, ram, cpu) in rows)
+            list.Add(new TopProcesses.Proc { Name = name, Pid = pid++, RamMB = ram, Cpu = cpu });
+        return list;
     }
 }

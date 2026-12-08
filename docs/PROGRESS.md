@@ -3,6 +3,21 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - Phase 2: safe mode, demo mode, screenshot, idle re-check
+
+- `--safe-mode` starts with no integrations and no motion; `--demo` fills the panel with
+  visibly synthetic data (DEMO badge, "Demo Phone", sample notifications, demo process
+  names) and fetches nothing; `--screenshot <png>` renders the window once and exits.
+  Together they produce documentation and CI captures without a phone or personal data.
+- Animation and network gates share one `App.NetworkOff`, so a demo or diagnostic start
+  cannot silently reach a phone or a web endpoint.
+- Fixed a real UI bug found by the demo capture: a notification arriving between phone
+  polls was drawn on top of the stale "no notifications" line. `ApplyNotifications` now
+  settles the empty-state text itself instead of waiting for the next poll.
+- Idle re-measured with the documented method (30 s warmup, 60 s window, same session,
+  fresh profile): **0.94 %** for this build vs **0.96 %** for the baseline build; 425 MB vs
+  418 MB. The earlier 1.5 % sample used an 8 s warmup and is not comparable.
+
 ## 2026-12-08 - Phase 2: test project, secret store, safer prefs
 
 - **Tests.** `tests/Amberpane.Tests` (xunit, 10 tests) and `Amberpane.slnx`; `dotnet build`
