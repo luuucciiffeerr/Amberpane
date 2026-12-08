@@ -162,8 +162,11 @@ public partial class MainWindow
         // "a notification arrived", so the events log needs to show them.
         var arrivals = incoming.Where(i => previous.All(p => p.Key != i.Key)).ToList();
         foreach (var item in arrivals)
-            Log.Event("notif", "new from " + (string.IsNullOrWhiteSpace(item.AppName) ? "?" : item.AppName) +
-                                ": " + Trim(item.Title, 48));
+        {
+            var app = string.IsNullOrWhiteSpace(item.AppName) ? "?" : item.AppName;
+            var detail = Prefs.LogNotificationTitles ? ": " + Trim(item.Title, 48) : " (title hidden)";
+            Log.Event("notif", "new from " + app + detail);
+        }
         OnNotificationArrivals(arrivals.Count, ForegroundPhone);
         var keep = new List<NotificationItem>();
         foreach (var item in incoming)
