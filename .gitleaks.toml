@@ -1,0 +1,17 @@
+# Full-history secret scan (gitleaks) - required before the first push.
+#
+# One finding across all 34 commits, and it is a false positive worth writing down:
+# the generic-api-key rule reads
+#
+#     var keys = new[] { prefs.TgjuKey1, prefs.TgjuKey2 };
+#
+# in WebInfo.cs as a credential assignment. Those are tgju feed *field names*
+# (price_dollar_rl, price_eur), published as defaults in docs/CONFIGURATION.md -
+# configuration, not a secret. The allowlist is deliberately narrow: this rule, this
+# file, nothing else. A real key written anywhere else still fails the scan.
+title = "Amberpane"
+
+[[allowlists]]
+description = "tgju rate-feed field names read from prefs, not credentials"
+ruleID = "generic-api-key"
+paths = ['WebInfo\.cs']

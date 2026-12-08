@@ -86,7 +86,11 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       string intact while its pixels lose 84% of their edge energy, lock hides and unlock
       restores with both logged, `HideOnLock:false` ignores the lock, and a panel the user
       had hidden stays hidden across a lock/unlock.
-- [ ] **Full-history secret scan** (gitleaks) before the first push.
+- [x] **Full-history secret scan** (gitleaks) - 38 commits, **no leaks**, exit 0, with a
+      narrow `.gitleaks.toml` allowlist for the one rule that fires on `WebInfo.cs`
+      (`var keys = new[] { prefs.TgjuKey1 ... }` read as a credential; those are tgju feed
+      field names published as defaults in CONFIGURATION.md). The allowlist names the rule
+      and the file, so a real key anywhere else still fails the scan.
 - [ ] **CI on a real remote** - the workflow is written and validated by running the same
       commands locally, but has never executed on GitHub because no remote exists yet.
 - [x] **The "add a widget" acceptance run** - a fresh agent session given only
