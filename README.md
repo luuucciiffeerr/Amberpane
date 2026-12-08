@@ -1,0 +1,39 @@
+# Amberpane
+
+A second-screen dashboard companion for [NectarLink](https://github.com/thtbee/nectarlink).
+
+Amberpane turns a spare monitor into a calm, always-there panel: your phone's battery and
+notifications, the PC's CPU/RAM/GPU/disk/network and top processes, the clock and calendar,
+weather, exchange rates, now-playing media and (optionally) Claude usage. It fills the
+monitor's work area, sits **behind** normal windows, never takes focus, and never covers the
+taskbar or a dock.
+
+> **Status: pre-1.0, not yet released.** The source in this repository is being prepared for
+> a first public build. There are no release binaries yet.
+
+## Requirements
+
+- Windows 10 1809+ or Windows 11, x64
+- [NectarLink](https://github.com/thtbee/nectarlink) installed and running, with its **local
+  automation API** enabled and an agent token for this app (some panels need it; everything
+  else degrades honestly when it is missing)
+- .NET SDK only if you build from source (the released build is self-contained)
+
+## Build
+
+```powershell
+dotnet build -c Release
+dotnet publish Amberpane.csproj -c Release -r win-x64 --self-contained true `
+  -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+  -p:EnableCompressionInSingleFile=true -o dist
+```
+
+## Independence
+
+Amberpane is an independent project. It is **not affiliated with or endorsed by** the
+NectarLink project. "NectarLink" is the property of its authors; see their trademark policy.
+Amberpane talks to NectarLink only over its loopback HTTP APIs and ships none of its assets.
+
+## License
+
+MIT - see [LICENSE](./LICENSE).

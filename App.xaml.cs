@@ -1,0 +1,93 @@
+using System;
+using System.Threading;
+using System.Windows;
+using WinForms = System.Windows.Forms;
+
+namespace Amberpane;
+
+public partial class App : System.Windows.Application
+{
+    private WinForms.NotifyIcon? _tray;
+    private MainWindow? _main;
+    private Mutex? _single;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+        Log.Write("=== Amberpane starting ===");
+        Log.Event("app", "start pid=" + Environment.ProcessId + "  " +
+                          (Environment.OSVersion.VersionString ?? "") + "  monitors=" +
+                          System.Windows.Forms.Screen.AllScreens.Length);
+
+        _single = new Mutex(true, @"Local\Amberpane.Singleton", out bool firstInstance);
+        if (!firstInstance)
+        {
+            Log.Write("another instance is already running; exiting");
+            Shutdown();
+            return;
+        }
+
+        DispatcherUnhandledException += (_, args) =>
+        {
+            Log.Write("Dispatcher exception: " + args.Exception);
+            MessageBox.Show(args.Exception.Message, "Amberpane error", MessageBoxButton.OK, MessageBoxImage.Error);
+        };
+        AppDomain.CurrentDomain.UnhandledException += (_, args) => Log.Write("Fatal: " + args.ExceptionObject);
+
+        try
+        {
+            Win32.SetPerMonitorV2();
+            _main = new MainWindow();
+            _main.Show();
+
+            _tray = new WinForms.NotifyIcon
+            {
+                Icon = System.Drawing.SystemIcons.Application,
+                Visible = true,
+                Text = "Amberpane - phone + PC desktop monitor",
+            };
+            var menu = new WinForms.ContextMenuStrip();
+            menu.Items.Add("Show / hide", null, (_, _) => ToggleMain());
+            var top = new WinForms.ToolStripMenuItem("Always on top") { Checked = _main.Topmost, CheckOnClick = true };
+            top.CheckedChanged += (_, _) =>
+            {
+                if (_main == null) return;
+                _main.Topmost = top.Checked;
+                _main.SetTopmost(top.Checked);
+                Log.Write("Topmost = " + top.Checked);
+            };
+            menu.Items.Add(top);
+            menu.Items.Add(new WinForms.ToolStripSeparator());
+            menu.Items.Add("Exit", null, (_, _) => ExitApp());
+            _tray.ContextMenuStrip = menu;
+            _tray.DoubleClick += (_, _) => ToggleMain();
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Startup failed: " + ex);
+            Log.Event("app", "startup failed: " + ex.GetType().Name + ": " + ex.Message);
+            MessageBox.Show(ex.ToString(), "Amberpane failed to start", MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+        }
+    }
+
+    private void ToggleMain()
+    {
+        if (_main is null) return;
+        if (_main.IsVisible) _main.Hide(); else { _main.Show(); _main.SetTopmost(_main.Topmost); }
+    }
+
+    public void ExitApp()
+    {
+        Log.Event("app", "exit requested from the tray");
+        global::Amberpane.MainWindow.AllowClose = true;
+        try { _tray?.Dispose(); } catch { }
+        Shutdown();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        Log.Event("app", "exit code=" + e.ApplicationExitCode);
+        base.OnExit(e);
+    }
+}

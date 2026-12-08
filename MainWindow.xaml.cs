@@ -1,0 +1,925 @@
+using Button = System.Windows.Controls.Button;
+using System;
+using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+
+namespace Amberpane;
+
+public partial class MainWindow : Window
+{
+    public static bool AllowClose;
+
+    internal readonly WidgetConfig Config = WidgetConfig.Load();
+    internal readonly UserPrefs Prefs = UserPrefs.Load();
+    internal readonly NectarClient Nectar = new();
+    internal readonly SystemMetrics MetricsSys = new();
+    internal readonly TopProcesses Processes = new();
+    internal readonly CancellationTokenSource Cts = new();
+    internal readonly ObservableCollection<NotificationItem> Notifications = new();
+    internal readonly List<PhoneState> Phones = new();
+    internal readonly object PhoneLock = new();
+    internal PhoneState? ForegroundPhone;
+
+    internal readonly Dictionary<string, RingBuffer> Series = new()
+    {
+        ["cpu"] = new RingBuffer(90),
+        ["ram"] = new RingBuffer(90),
+        ["gpu"] = new RingBuffer(90),
+        ["disk"] = new RingBuffer(90),
+        ["net"] = new RingBuffer(90),
+        ["cputemp"] = new RingBuffer(90),
+        ["gputemp"] = new RingBuffer(90),
+    };
+
+    private TaskCompletionSource<bool>? _wakeTcs;
+    private DispatcherTimer? _clockTimer, _metricTimer, _procTimer;
+    private bool _topmostLogged;
+    internal readonly SolidColorBrush AccentLive = new(Color.FromRgb(0x83, 0xDB, 0x72));
+    private string _accentPhoneId = "";
+
+    private Line _hourHand = new(), _minHand = new(), _secHand = new();
+    private readonly RotateTransform _hourRot = new(0, Cx, Cy);
+    private readonly RotateTransform _minRot = new(0, Cx, Cy);
+    private readonly RotateTransform _secRot = new(0, Cx, Cy);
+    private double _secAngle, _minAngle, _hourAngle;
+    private const double Cx = 82, Cy = 82;
+    private const double RingCx = 42, RingCy = 42, RingR = 38;
+
+    public MainWindow()
+    {
+        InitializeComponent();
+        notifList.ItemsSource = Notifications;
+        BuildClock();
+        _ = Task.Run(NectarLoopAsync);
+    }
+
+    // ---------------- desktop pinning ----------------
+
+    private void Window_SourceInitialized(object? sender, EventArgs e)
+    {
+        var h = new WindowInteropHelper(this).Handle;
+        long ex = Win32.GetExStyle(h);
+        ex |= Win32.WS_EX_TOOLWINDOW;
+        ex &= ~(Win32.WS_EX_APPWINDOW | Win32.WS_EX_NOACTIVATE);
+        Win32.SetExStyle(h, ex);
+        Win32.RoundCorners(h);
+
+    }
+
+    private System.Drawing.Rectangle _lastWorkArea;
+    private System.Drawing.Rectangle _pendingWorkArea;
+    private int _pendingAreaTicks;
+    private bool _placing;
+    private bool _areaCheckQueued;
+    private int _areaChanges;
+    private readonly Queue<DateTime> _areaChangeTimes = new();
+
+    /// <summary>
+    /// The taskbar (or any other appbar, e.g. a dock) reserves part of the monitor
+    /// and changes the work area. Re-fit whenever that happens, but never from inside
+    /// the shell's own message: WM_SETTINGCHANGE is broadcast to every top-level window
+    /// whenever an appbar is added or removed, and blocking that broadcast for a whole
+    /// WPF layout + MoveWindow is what makes explorer and the taskbars hang. So the
+    /// hook only marks the area dirty and the real work happens on the dispatcher,
+    /// after the shell has finished its round of messages.
+    /// </summary>
+    private void WatchWorkArea(IntPtr hwnd)
+    {
+        HwndSource.FromHwnd(hwnd)?.AddHook(WorkAreaHook);
+
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
+        t.Tick += (_, _) => QueueAreaCheck(hwnd);
+        t.Start();
+    }
+
+    private IntPtr WorkAreaHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        // WM_DISPLAYCHANGE, WM_SETTINGCHANGE, WM_DPICHANGED, WM_THEMECHANGED
+        if (msg is 0x007E or 0x001A or 0x02E0 or 0x031A) QueueAreaCheck(hwnd);
+        return IntPtr.Zero;
+    }
+
+    /// <summary>Coalesces a burst of shell messages into a single deferred check.</summary>
+    private void QueueAreaCheck(IntPtr hwnd)
+    {
+        if (_areaCheckQueued || hwnd == IntPtr.Zero) return;
+        _areaCheckQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+        {
+            _areaCheckQueued = false;
+            EnsureWorkArea(hwnd);
+        }));
+    }
+
+    /// <summary>
+    /// Applies a work-area change with hysteresis. Shrinking (an appbar appeared) is
+    /// applied at once, so the panel can never sit on a taskbar that just came back.
+    /// Growing (an appbar hid) has to be stable for a few checks first, and much longer
+    /// when nothing is reserved at all. This is the fix for the frozen explorer/taskbar
+    /// report: a full-work-area window makes an auto-hiding taskbar disappear, and
+    /// growing into that strip instantly keeps it away, so the shell keeps re-applying
+    /// appbars - with a burst of WM_SETTINGCHANGE broadcasts - and the loop never ends.
+    /// </summary>
+    private void EnsureWorkArea(IntPtr hwnd)
+    {
+        if (_placing || hwnd == IntPtr.Zero) return;
+        var screen = TargetScreen();
+        if (screen == null) return;
+
+        var work = screen.WorkingArea;
+        if (work == _lastWorkArea) { _pendingAreaTicks = 0; return; }
+
+        bool shrinking = work.Width < _lastWorkArea.Width || work.Height < _lastWorkArea.Height;
+        if (!shrinking)
+        {
+            if (work != _pendingWorkArea) { _pendingWorkArea = work; _pendingAreaTicks = 1; return; }
+            _pendingAreaTicks++;
+            int needed = work.Height >= screen.Bounds.Height ? 6 : 3;   // nothing reserved: be extra careful
+            if (_pendingAreaTicks < needed) return;
+        }
+        _pendingAreaTicks = 0;
+
+        var before = _lastWorkArea;
+        _placing = true;
+        try { PlaceOnMonitor(hwnd); }
+        finally { _placing = false; }
+
+        _areaChanges++;
+        _areaChangeTimes.Enqueue(DateTime.UtcNow);
+        while (_areaChangeTimes.Count > 0 && (DateTime.UtcNow - _areaChangeTimes.Peek()).TotalSeconds > 60)
+            _areaChangeTimes.Dequeue();
+        Log.Event("layout", "work area " + before.Width + "x" + before.Height + " -> " +
+                            work.Width + "x" + work.Height + (shrinking ? " (shrink, immediate)" : " (grow, confirmed)"));
+        if (_areaChangeTimes.Count == 5)
+            Log.Event("layout", "flapping: 5+ work-area changes in the last 60s - a taskbar or dock is fighting the panel");
+    }
+
+    private string WorkAreaLabel() =>
+        _lastWorkArea.Width > 0 ? _lastWorkArea.Width + "x" + _lastWorkArea.Height : "unknown";
+
+    private int _lastExplorerPid;
+    private DateTime _lastHeartbeat = DateTime.MinValue;
+
+    /// <summary>
+    /// Watches the shell and writes a heartbeat. An explorer restart is the signature
+    /// of the freezes the user reported, and the pulse gives a future report real
+    /// numbers (handles, threads, memory, work area, appbar churn) to check against.
+    /// </summary>
+    private void WatchShell()
+    {
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+        t.Tick += (_, _) => ShellPulse();
+        t.Start();
+        ShellPulse();
+    }
+
+    private void ShellPulse()
+    {
+        int pid = 0;
+        try
+        {
+            var ex = System.Diagnostics.Process.GetProcessesByName("explorer");
+            if (ex.Length > 0) pid = ex[0].Id;
+            foreach (var p in ex) p.Dispose();
+        }
+        catch { }
+
+        if (pid != 0 && _lastExplorerPid != 0 && pid != _lastExplorerPid)
+            Log.Event("shell", "explorer restarted: pid " + _lastExplorerPid + " -> " + pid +
+                                "  work=" + WorkAreaLabel());
+        if (pid != 0) _lastExplorerPid = pid;
+        if (pid == 0) return;
+
+        if ((DateTime.UtcNow - _lastHeartbeat).TotalMinutes < 5) return;
+        _lastHeartbeat = DateTime.UtcNow;
+
+        bool displayFusion = false;
+        try
+        {
+            var df = System.Diagnostics.Process.GetProcessesByName("DisplayFusion");
+            displayFusion = df.Length > 0;
+            foreach (var p in df) p.Dispose();
+        }
+        catch { }
+
+        long mb = 0;
+        int handles = 0, threads = 0;
+        try
+        {
+            using var me = System.Diagnostics.Process.GetCurrentProcess();
+            mb = me.WorkingSet64 / (1024 * 1024);
+            handles = me.HandleCount;
+            threads = me.Threads.Count;
+        }
+        catch { }
+
+        Log.Event("pulse", "explorer=" + pid + " displayfusion=" + (displayFusion ? "up" : "down") +
+                            " work=" + WorkAreaLabel() + " areaChanges=" + _areaChanges +
+                            " handles=" + handles + " threads=" + threads + " mb=" + mb);
+        _areaChanges = 0;
+    }
+
+    private System.Windows.Forms.Screen? TargetScreen()
+    {
+        var screens = System.Windows.Forms.Screen.AllScreens;
+        return (Config.MonitorIndex >= 0 && Config.MonitorIndex < screens.Length)
+            ? screens[Config.MonitorIndex]
+            : (screens.FirstOrDefault(s => !s.Primary) ?? screens[0]);
+    }
+
+    private void PlaceOnMonitor(IntPtr h)
+    {
+        var screens = System.Windows.Forms.Screen.AllScreens;
+        var target = (Config.MonitorIndex >= 0 && Config.MonitorIndex < screens.Length)
+            ? screens[Config.MonitorIndex]
+            : (screens.FirstOrDefault(s => !s.Primary) ?? screens[0]);
+        var work = target.WorkingArea;
+
+        // Park the window on the target monitor first so GetDpiForWindow reports
+        // that monitor's scale (a 150% primary would otherwise oversize it).
+        Win32.MoveWindow(h, work.Left + 40, work.Top + 40);
+        double scale = Win32.ScaleForWindow(h);
+        if (scale <= 0 || scale > 4) scale = 1.0;
+
+        int wPx, hPx, left, top;
+        _lastWorkArea = work;
+
+        if (Config.FillMonitor)
+        {
+            // Wallpaper mode: edge to edge inside the work area. Anything the
+            // shell or an appbar reserves (taskbar, dock) stays uncovered.
+            wPx = work.Width;
+            hPx = work.Height;
+            left = work.Left;
+            top = work.Top;
+        }
+        else
+        {
+            double maxW = Math.Max(640, (work.Width - 2 * Config.Margin) / scale);
+            double maxH = Math.Max(400, (work.Height - 2 * Config.Margin) / scale);
+            Width = Math.Min(Config.Width, maxW);
+            Height = Math.Min(Config.Height, maxH);
+            UpdateLayout();
+            wPx = (int)Math.Round(Width * scale);
+            hPx = (int)Math.Round(Height * scale);
+            left = work.Left + (work.Width - wPx) / 2;
+            top = work.Top + (work.Height - hPx) / 2;
+        }
+
+        Width = wPx / scale;
+        Height = hPx / scale;
+        UpdateLayout();
+        Win32.MoveWindow(h, left, top, wPx, hPx);
+
+        // Edge-to-edge has no edge to round, and a 1 px frame would show.
+        rootBorder.BorderThickness = Config.FillMonitor ? new Thickness(0) : new Thickness(1);
+        Win32.SetCorners(h, !Config.FillMonitor);
+
+        Log.Write("placed: fill=" + Config.FillMonitor + " scale=" + scale +
+                  " work=" + work.Left + "," + work.Top + " " + work.Width + "x" + work.Height +
+                  " rect=" + left + "," + top + " " + wPx + "x" + hPx);
+    }
+
+    // ---------------- lifecycle ----------------
+
+    private void Window_Loaded(object sender, RoutedEventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        PlaceOnMonitor(hwnd);
+        WatchWorkArea(hwnd);
+        WatchShell();
+        ApplyTopmost(hwnd, Config.Topmost);
+
+        // The window is created topmost because Windows refuses to add that band
+        // later; if the user has not opted in, drop it to the bottom right away.
+        if (!Config.Topmost) Win32.PinToBottom(hwnd);
+
+        var reassert = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        int ticks = 0;
+        reassert.Tick += (_, _) =>
+        {
+            if (++ticks > 5) { reassert.Stop(); return; }
+            ApplyTopmost(hwnd, Config.Topmost);
+            if (!Config.Topmost) Win32.PinToBottom(hwnd);
+        };
+        reassert.Start();
+
+        // Desktop-widget behaviour: stay underneath normal windows, but never
+        // shuffle the z-order while the widget itself is being used (that would
+        // pull focus away from a reply box mid-typing).
+        var watchdog = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        watchdog.Tick += (_, _) =>
+        {
+            if (Config.Topmost)
+            {
+                if (!Win32.IsTopmost(hwnd)) ApplyTopmost(hwnd, true);
+            }
+            else if (!IsActive)
+            {
+                Win32.PinToBottom(hwnd);
+            }
+        };
+        watchdog.Start();
+        _clockTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _clockTimer.Tick += (_, _) => UpdateClock();
+        _clockTimer.Start();
+
+        _metricTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        _metricTimer.Tick += (_, _) => UpdateMetrics();
+        _metricTimer.Start();
+
+        _procTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _procTimer.Tick += (_, _) => UpdateTables();
+        _procTimer.Start();
+
+        var perfTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(5) };
+        perfTimer.Tick += (_, _) => Perf.FlushIfDue();
+        perfTimer.Start();
+
+        rootBorder.Opacity = 0;
+        rootBorder.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260))
+        {
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+        });
+
+        Log.Write("Loaded: size=" + Width + "x" + Height + " topmost=" + Topmost + " monitor=" + Config.MonitorIndex);
+        UpdateClock();
+        UpdateMetrics();
+        UpdateTables();
+        InitPanels();
+    }
+
+    private void Window_Deactivated(object? sender, EventArgs e)
+    {
+        if (Config.Topmost) return;
+        var h = new WindowInteropHelper(this).Handle;
+        if (h != IntPtr.Zero) Win32.PinToBottom(h);
+    }
+
+    private void Window_Closing(object? sender, CancelEventArgs e)
+    {
+        if (!AllowClose) { e.Cancel = true; return; }
+        try
+        {
+            Cts.Cancel();
+            Wake();
+            ShutdownPanels();
+            _clockTimer?.Stop(); _metricTimer?.Stop(); _procTimer?.Stop();
+            MetricsSys.Dispose();
+            Nectar.Dispose();
+        }
+        catch { }
+    }
+
+    // ---------------- jalali calendar ----------------
+
+    private static readonly string[] JalaliMonths =
+    {
+        "Farvardin", "Ordibehesht", "Khordad", "Tir", "Mordad", "Shahrivar",
+        "Mehr", "Aban", "Azar", "Dey", "Bahman", "Esfand",
+    };
+
+    /// <summary>Gregorian to Solar Hijri (Jalali), the standard 33-year cycle arithmetic.</summary>
+    internal static (int year, int month, int day) ToJalali(DateTime g)
+    {
+        int[] monthDays = { 0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334 };
+        int gy = g.Year, gm = g.Month, gd = g.Day;
+        int gy2 = gm > 2 ? gy + 1 : gy;
+
+        int days = 355666 + 365 * gy + (gy2 + 3) / 4 - (gy2 + 99) / 100 + (gy2 + 399) / 400
+                   + gd + monthDays[gm - 1];
+
+        int jy = -1595 + 33 * (days / 12053);
+        days %= 12053;
+        jy += 4 * (days / 1461);
+        days %= 1461;
+        if (days > 365)
+        {
+            jy += (days - 1) / 365;
+            days = (days - 1) % 365;
+        }
+
+        int jm, jd;
+        if (days < 186) { jm = 1 + days / 31; jd = 1 + days % 31; }
+        else { jm = 7 + (days - 186) / 30; jd = 1 + (days - 186) % 30; }
+        return (jy, jm, jd);
+    }
+
+    // ---------------- toast ----------------
+
+    private DispatcherTimer? _toastTimer;
+
+    internal void Toast(string message)
+    {
+        txtToast.Text = message;
+        txtToast.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(160)));
+
+        _toastTimer?.Stop();
+        _toastTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.5) };
+        _toastTimer.Tick += (_, _) =>
+        {
+            _toastTimer?.Stop();
+            txtToast.BeginAnimation(OpacityProperty,
+                new DoubleAnimation(1, 0, TimeSpan.FromMilliseconds(450)) { BeginTime = TimeSpan.FromSeconds(0.4) });
+        };
+        _toastTimer.Start();
+    }
+
+    // ---------------- clock ----------------
+
+    private void BuildClock()
+    {
+        clockCanvas.Children.Clear();
+        var lineBrush = (Brush)FindResource("LineBrush");
+        var dimBrush = (Brush)FindResource("DimBrush");
+        for (int i = 0; i < 60; i++)
+        {
+            bool major = i % 5 == 0;
+            double ang = i * 6 * Math.PI / 180.0;
+            double r1 = major ? 68 : 73;
+            const double r2 = 78;
+            clockCanvas.Children.Add(new Line
+            {
+                X1 = Cx + Math.Sin(ang) * r1,
+                Y1 = Cy - Math.Cos(ang) * r1,
+                X2 = Cx + Math.Sin(ang) * r2,
+                Y2 = Cy - Math.Cos(ang) * r2,
+                Stroke = major ? dimBrush : lineBrush,
+                StrokeThickness = major ? 2 : 1,
+            });
+        }
+        _hourHand = new Line { X1 = Cx, Y1 = Cy, X2 = Cx, Y2 = Cy - 38, Stroke = (Brush)FindResource("TextBrush"), StrokeThickness = 5, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+        _minHand = new Line { X1 = Cx, Y1 = Cy, X2 = Cx, Y2 = Cy - 55, Stroke = (Brush)FindResource("TextBrush"), StrokeThickness = 3.4, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+        _secHand = new Line { X1 = Cx, Y1 = Cy, X2 = Cx, Y2 = Cy - 64, Stroke = (Brush)FindResource("YellowBrush"), StrokeThickness = 1.4, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round };
+        _hourHand.RenderTransform = _hourRot;
+        _minHand.RenderTransform = _minRot;
+        _secHand.RenderTransform = _secRot;
+        clockCanvas.Children.Add(_hourHand);
+        clockCanvas.Children.Add(_minHand);
+        clockCanvas.Children.Add(_secHand);
+        var dot = new Ellipse { Width = 7, Height = 7, Fill = (Brush)FindResource("AccentBrush") };
+        clockCanvas.Children.Add(dot);
+        Canvas.SetLeft(dot, Cx - 3.5);
+        Canvas.SetTop(dot, Cy - 3.5);
+    }
+
+    private void UpdateClock()
+    {
+        var now = DateTime.Now;
+        timeText.Text = now.ToString("HH:mm:ss");
+        dateText.Text = now.ToString("dddd, d MMMM yyyy");
+        var (jy, jm, jd) = ToJalali(now);
+        jalaliText.Text = jd + " " + JalaliMonths[jm - 1] + " " + jy;
+        if (_calendarDay != now.Date) { _calendarDay = now.Date; BuildCalendar(); }
+        UpdateHost(now);
+        dayText.Text = now.ToString("yyyy") + "  -  week " + System.Globalization.ISOWeek.GetWeekOfYear(now);
+        double secDeg = now.Second * 6 + now.Millisecond * 0.006;
+        double minDeg = now.Minute * 6 + now.Second * 0.1;
+        double hourDeg = (now.Hour % 12) * 30 + now.Minute * 0.5;
+
+        // keep the angle monotonic so a wrap at 360 sweeps forward, not backward
+        if (secDeg < _secAngle - 180) secDeg += 360;
+        if (minDeg < _minAngle - 180) minDeg += 360;
+        if (hourDeg < _hourAngle - 180) hourDeg += 360;
+
+        AnimateAngle(_secRot, secDeg, 220);
+        AnimateAngle(_minRot, minDeg, 220);
+        AnimateAngle(_hourRot, hourDeg, 220);
+        _secAngle = secDeg; _minAngle = minDeg; _hourAngle = hourDeg;
+    }
+
+    private void UpdateHost(DateTime now)
+    {
+        // The PC-name/uptime block was replaced by the music panel (GOAL 6).
+    }
+
+    private static string LocalIPv4()
+    {
+        try
+        {
+            var candidates = System.Net.NetworkInformation.NetworkInterface.GetAllNetworkInterfaces()
+                .Where(n => n.OperationalStatus == System.Net.NetworkInformation.OperationalStatus.Up)
+                .Where(n => n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Loopback)
+                .Where(n => n.NetworkInterfaceType != System.Net.NetworkInformation.NetworkInterfaceType.Tunnel)
+                .SelectMany(n => n.GetIPProperties().UnicastAddresses)
+                .Where(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork)
+                .Select(a => a.Address.ToString())
+                .Where(a => !a.StartsWith("169.254."))
+                .ToList();
+            return candidates.FirstOrDefault() ?? "";
+        }
+        catch { return ""; }
+    }
+
+    private static void AnimateAngle(RotateTransform rot, double to, int ms)
+    {
+        rot.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(to, TimeSpan.FromMilliseconds(ms))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            });
+    }
+
+    /// <summary>Battery arc for the ring: starts at 12 o'clock and sweeps clockwise.</summary>
+    internal void SetBatteryRing(int? level)
+    {
+        if (level is not int v || v < 0)
+        {
+            batteryArc.Data = null;
+            txtBattery.Text = "--%";
+            return;
+        }
+        v = Math.Clamp(v, 0, 100);
+        txtBattery.Text = v + "%";
+        batteryArc.Stroke = v <= 15 ? (Brush)FindResource("RedBrush")
+                          : v <= 35 ? (Brush)FindResource("YellowBrush")
+                          : AccentLive;
+
+        double pct = Math.Min(v / 100.0, 0.9999);
+        double angle = pct * 360.0;
+        double rad = (angle - 90) * Math.PI / 180.0;
+        var fig = new PathFigure
+        {
+            StartPoint = new Point(RingCx, RingCy - RingR),
+            IsClosed = false,
+            IsFilled = false,
+        };
+        fig.Segments.Add(new ArcSegment(
+            new Point(RingCx + RingR * Math.Cos(rad), RingCy + RingR * Math.Sin(rad)),
+            new Size(RingR, RingR), 0, angle > 180, SweepDirection.Clockwise, true));
+        var geo = new PathGeometry();
+        geo.Figures.Add(fig);
+        batteryArc.Data = geo;
+    }
+
+    // ---------------- metrics ----------------
+
+    private double _netScale = 1;
+
+    private void UpdateMetrics()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        try
+        {
+            MetricsSys.Sample();
+            MetricsSys.SampleIo();
+
+            double cpu = MetricsSys.Cpu, ram = MetricsSys.Ram, gpu = MetricsSys.Gpu, disk = MetricsSys.Disk, net = MetricsSys.NetMBps;
+            Series["cpu"].Push(cpu); Series["ram"].Push(ram); Series["gpu"].Push(gpu); Series["disk"].Push(disk); Series["net"].Push(net);
+            Series["cputemp"].Push(MetricsSys.CpuTempC ?? 0);
+            Series["gputemp"].Push(MetricsSys.GpuTempC ?? 0);
+
+            vCpu.Text = cpu.ToString("0") + "%";
+            vRam.Text = ram.ToString("0") + "%";
+            vRamAmt.Text = Gb(MetricsSys.RamUsedBytes) + " / " + Gb(MetricsSys.TotalRamBytes) + " GB";
+
+            vGpu.Text = MetricsSys.GpuAvailable ? gpu.ToString("0") + "%" : "n/a";
+            if (MetricsSys.VramAvailable)
+            {
+                vGpuAmt.Text = (MetricsSys.GpuVramUsedMB!.Value / 1024.0).ToString("0.0") + " / " +
+                               (MetricsSys.GpuVramTotalMB!.Value / 1024.0).ToString("0.0") + " GB";
+            }
+            else if (!string.IsNullOrWhiteSpace(MetricsSys.GpuName)) vGpuAmt.Text = MetricsSys.GpuName;
+            else vGpuAmt.Text = "VRAM n/a";
+
+            vDisk.Text = MetricsSys.DiskAvailable ? disk.ToString("0") + "%" : "n/a";
+            vNet.Text = MetricsSys.NetAvailable ? net.ToString("0.0") : "n/a";
+            netIface.Text = MetricsSys.NetAvailable ? (MetricsSys.NetInterfaceWired ? "ETH" : "WiFi") : "";
+
+            tempCpuText.Text = MetricsSys.CpuTempAvailable ? "CPU " + MetricsSys.CpuTempC!.Value.ToString("0") + "°" : "CPU --";
+            tempGpuText.Text = MetricsSys.GpuTempAvailable ? "GPU " + MetricsSys.GpuTempC!.Value.ToString("0") + "°" : "GPU --";
+
+            RenderSpark(spCpu, hostCpu, Series["cpu"], 100, 170);
+            RenderSpark(spRam, hostRam, Series["ram"], 100, 170);
+            RenderSpark(spGpu, hostGpu, Series["gpu"], 100, 170);
+            RenderSpark(spDisk, hostDisk, Series["disk"], 100, 170);
+            RenderSpark(spCpuTemp, hostTemp, Series["cputemp"], 100, 170);
+            RenderSpark(spGpuTemp, hostTemp, Series["gputemp"], 100, 170);
+
+            double peak = Math.Max(1.0, Series["net"].Snapshot().Max());
+            // hold the scale with a slow decay so the network line does not jump
+            _netScale = Math.Max(peak, _netScale * 0.97);
+            RenderSpark(spNet, hostNet, Series["net"], _netScale, 170);
+        }
+        catch { }
+        Perf.Add("metrics", sw.Elapsed.TotalMilliseconds);
+    }
+
+    private static string Gb(ulong bytes) => (bytes / 1073741824.0).ToString("0.0");
+
+    private static void RenderSpark(Polyline pl, Canvas host, RingBuffer buf, double max, int slideMs)
+    {
+        double w = Math.Max(10, host.ActualWidth);
+        double h = Math.Max(10, host.ActualHeight);
+        var data = buf.Snapshot();
+        int n = Math.Clamp(buf.Count, 1, data.Length);
+        int start = data.Length - n;
+        var pts = new PointCollection();
+        if (n == 1)
+        {
+            double y0 = h - 2 - (h - 4) * Math.Clamp(data[start] / max, 0, 1);
+            pts.Add(new Point(0, y0));
+            pts.Add(new Point(w, y0));
+        }
+        else
+        {
+            for (int i = 0; i < n; i++)
+            {
+                double x = (double)i / (n - 1) * w;
+                double y = h - 2 - (h - 4) * Math.Clamp(data[start + i] / max, 0, 1);
+                pts.Add(new Point(x, y));
+            }
+        }
+        pl.Points = pts;
+        if (pl.RenderTransform is not TranslateTransform shift)
+        {
+            shift = new TranslateTransform();
+            pl.RenderTransform = shift;
+        }
+        // Slide the freshly drawn line in from one step so it scrolls smoothly
+        // instead of snapping a pixel row each tick.
+        double step = n > 1 ? w / (n - 1) : 0;
+        shift.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(step, 0, TimeSpan.FromMilliseconds(slideMs))
+            {
+                EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut },
+            });
+    }
+
+    private bool _tableThrottled;
+
+    private void UpdateTables()
+    {
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        // A fullscreen game or presentation hides the panel anyway; enumerating every
+        // process (and pulling icons off disk) while it runs is pure interference.
+        bool fullscreen = Win32.IsFullscreenAppActive();
+        if (fullscreen != _tableThrottled)
+        {
+            _tableThrottled = fullscreen;
+            Log.Event("perf", fullscreen ? "fullscreen app detected: process tables paused"
+                                          : "fullscreen app gone: process tables resumed");
+        }
+        if (fullscreen) { Perf.Add("tables", 0); return; }
+
+        try
+        {
+            FitTableRows();
+            Processes.SampleOnce();
+            lvRam.ItemsSource = Processes.ByRam;
+            lvCpu.ItemsSource = Processes.ByCpu;
+        }
+        catch { }
+        Perf.Add("tables", sw.Elapsed.TotalMilliseconds);
+    }
+
+    // ---------------- shared helpers ----------------
+
+    internal void Ui(Action a) => Dispatcher.BeginInvoke(new Action(() => { try { a(); } catch { } }));
+
+    private void ApplyTopmost(IntPtr h, bool on)
+    {
+        Topmost = on;
+        if (h == IntPtr.Zero) return;
+        Win32.SetTopmost(h, on);
+        bool actual = Win32.IsTopmost(h);
+        if (actual != _topmostLogged)
+        {
+            _topmostLogged = actual;
+            Log.Write("topmost requested=" + on + " actual=" + actual);
+        }
+    }
+
+    internal void SetTopmost(bool on)
+    {
+        Config.Topmost = on;
+        ApplyTopmost(new WindowInteropHelper(this).Handle, on);
+    }
+
+    internal void SetActStatus(string? s) => txtActStatus.Text = s ?? "";
+
+    internal void SetNectarStatus(bool ok, string msg)
+    {
+        dotNectar.Fill = (Brush)FindResource(ok ? "GreenBrush" : "RedBrush");
+        nectarStatus.Text = "NectarLink: " + msg;
+    }
+
+    private Color FindColor(string key) => ((SolidColorBrush)FindResource(key)).Color;
+
+    private void SetPill(Button b, bool on, string label)
+    {
+        b.Content = label;
+        TintPill(b, FindColor(on ? "AccentBrush" : "CardAltBrush"),
+                    on ? Color.FromRgb(0x0B, 0x12, 0x0A) : FindColor("TextBrush"));
+        b.ToolTip = null;
+    }
+
+    /// <summary>Cross-fades a pill between its off and on colours.</summary>
+    private static void TintPill(Button b, Color bg, Color fg)
+    {
+        if (b.Background is not SolidColorBrush bgBrush || bgBrush.IsFrozen)
+        {
+            bgBrush = new SolidColorBrush(bg);
+            b.Background = bgBrush;
+        }
+        if (b.Foreground is not SolidColorBrush fgBrush || fgBrush.IsFrozen)
+        {
+            fgBrush = new SolidColorBrush(fg);
+            b.Foreground = fgBrush;
+        }
+        Fade(bgBrush, bg, 240);
+        Fade(fgBrush, fg, 240);
+    }
+
+    private static void Fade(SolidColorBrush brush, Color to, int ms)
+    {
+        if (brush.IsFrozen) return;
+        brush.BeginAnimation(SolidColorBrush.ColorProperty,
+            new ColorAnimation(to, TimeSpan.FromMilliseconds(ms))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            });
+    }
+
+    // ---------------- process tables ----------------
+
+    private void Table_RightClick(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not ListView lv) return;
+        DependencyObject? dep = e.OriginalSource as DependencyObject;
+        while (dep != null && dep is not ListViewItem) dep = VisualTreeHelper.GetParent(dep);
+        if (dep is ListViewItem item)
+        {
+            item.IsSelected = true;
+            lv.SelectedItem = item.DataContext;
+        }
+    }
+
+    private double _rowMinHeight;
+
+    /// <summary>
+    /// Pick how many rows fit and stretch them so the last one lands on the card's
+    /// bottom padding instead of leaving a strip of empty card.
+    /// </summary>
+    private void FitTableRows()
+    {
+        double listH = lvRam.ActualHeight;
+        if (listH < 60) return;
+
+        int fit = Math.Clamp((int)Math.Floor((listH + 2) / 27.0), 6, 40);
+        Processes.Limit = fit;
+
+        double target = Math.Floor(listH / fit * 2) / 2;
+        if (Math.Abs(target - _rowMinHeight) > 0.6)
+        {
+            _rowMinHeight = target;
+            var style = new Style(typeof(ListViewItem), (Style)FindResource("RowStyle"));
+            style.Setters.Add(new Setter(MinHeightProperty, target));
+            lvRam.ItemContainerStyle = style;
+            lvCpu.ItemContainerStyle = style;
+        }
+    }
+
+    private void Table_ContextMenuOpening(object sender, ContextMenuEventArgs e)
+    {
+        if (sender is not ListView lv || lv.ContextMenu == null) return;
+        foreach (var item in lv.ContextMenu.Items.OfType<MenuItem>()) item.Tag = lv.SelectedItem;
+        if (lv.SelectedItem == null) e.Handled = true;
+    }
+
+    private void EndTask_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem mi || mi.Tag is not TopProcesses.Proc p) return;
+        EndTask(p);
+    }
+
+    private static readonly HashSet<string> Protected = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "system", "registry", "smss", "csrss", "wininit", "winlogon", "services", "lsass", "lsaiso",
+        "svchost", "fontdrvhost", "dwm", "audiodg", "sihost", "explorer", "ctfmon", "wininit",
+    };
+
+    private void EndTask(TopProcesses.Proc p)
+    {
+        if (p.Pid <= 4 || p.Pid == Environment.ProcessId)
+        {
+            Toast("That process is protected.");
+            return;
+        }
+        if (Protected.Contains(p.Name))
+        {
+            Toast(p.Name + " is a Windows process - not ending it.");
+            return;
+        }
+
+        var answer = MessageBox.Show(
+            "End " + p.Name + " (PID " + p.Pid + ")?\n\nUnsaved work in that app will be lost.",
+            "Amberpane", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No);
+        if (answer != MessageBoxResult.Yes) return;
+
+        try
+        {
+            using var proc = System.Diagnostics.Process.GetProcessById(p.Pid);
+            proc.Kill();
+            Toast("Ended " + p.Name + " (" + p.Pid + ")");
+        }
+        catch (Exception ex)
+        {
+            Toast("Could not end " + p.Name + ": " + ex.Message);
+        }
+        UpdateTables();
+    }
+
+    // ---------------- click handlers ----------------
+
+    private async void ToggleSetting_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || ForegroundPhone is not PhoneState p || !p.Online) return;
+        string setting = (b.Tag as string) ?? "";
+        var args = new Dictionary<string, object?> { ["device"] = p.Id, ["setting"] = setting };
+        if (setting == "ringer")
+        {
+            args["mode"] = p.Ringer switch { "ring" => "vibrate", "vibrate" => "silent", _ => "ring" };
+        }
+        else
+        {
+            bool on = setting switch
+            {
+                "wifi" => p.Wifi,
+                "bluetooth" => p.Bluetooth,
+                "dnd" => p.Dnd,
+                "flashlight" => p.Flashlight,
+                _ => false,
+            };
+            args["on"] = !on;
+        }
+
+        SetActStatus("Sending " + setting + "...");
+        var r = await Nectar.AgentWithConfirmationAsync("phone.settings_set", args, s => Ui(() => SetActStatus(s)), Cts.Token);
+        SetActStatus(r.Ok ? "Done - " + setting : r.Explain);
+        if (r.Ok) Wake();
+    }
+
+    private void BgCard_Click(object sender, MouseButtonEventArgs e)
+    {
+        List<PhoneState> copy;
+        lock (PhoneLock) copy = Phones.ToList();
+        var other = copy.FirstOrDefault(x => x.Id != ForegroundPhone?.Id);
+        if (other != null)
+        {
+            ForegroundPhone = other;
+            SetActStatus("Showing " + other.Name);
+            Wake();
+        }
+    }
+
+    private void Reply_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is NotificationItem n) { n.IsReplying = true; n.BusyText = ""; }
+    }
+
+    private void ReplyCancel_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is NotificationItem n) { n.IsReplying = false; n.BusyText = ""; }
+    }
+
+    private async void ReplySend_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.Tag is not NotificationItem n) return;
+        var reply = n.ReplyAction;
+        if (reply == null) { n.BusyText = "No reply action on this notification."; return; }
+        var text = (n.ReplyText ?? "").Trim();
+        if (text.Length == 0) { n.BusyText = "Type a reply first."; return; }
+        var args = new Dictionary<string, object?>
+        {
+            ["device"] = n.DeviceId, ["key"] = n.Key, ["action"] = reply.Id, ["text"] = text,
+        };
+        await RunActionAsync("notification.reply", args, n);
+    }
+
+    private async void Dismiss_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.Tag is not NotificationItem n) return;
+        var args = new Dictionary<string, object?> { ["device"] = n.DeviceId, ["key"] = n.Key };
+        await RunActionAsync("notification.dismiss", args, n);
+    }
+
+    private async void NotifAction_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not Button b || b.Tag is not NotificationItem n || b.CommandParameter is not NotifAction act) return;
+        var args = new Dictionary<string, object?> { ["device"] = n.DeviceId, ["key"] = n.Key, ["action"] = act.Id };
+        await RunActionAsync("notification.action", args, n);
+    }
+}
