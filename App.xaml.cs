@@ -15,6 +15,18 @@ public partial class App : System.Windows.Application
     private SettingsWindow? _settings;
     private Mutex? _single;
 
+    /// <summary>No integrations, no animation, factory defaults: a diagnostic start.</summary>
+    public static bool SafeMode { get; private set; }
+
+    /// <summary>Sample data instead of the phone and the PC: for screenshots and docs.</summary>
+    public static bool DemoMode { get; private set; }
+
+    /// <summary>True when nothing may be fetched: safe mode and demo mode both isolate.</summary>
+    public static bool NetworkOff => SafeMode || DemoMode;
+
+    /// <summary>When set, capture the window to this path once it has painted, then exit.</summary>
+    public static string? ScreenshotPath { get; private set; }
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -50,6 +62,21 @@ public partial class App : System.Windows.Application
             }
         }
 
+        // --safe-mode: no integrations, no animation, defaults. For diagnosing a crash
+        // or a bad interaction without touching the user's preferences.
+        SafeMode = Array.Exists(args, s => string.Equals(s, "--safe-mode", StringComparison.OrdinalIgnoreCase));
+        DemoMode = Array.Exists(args, s => string.Equals(s, "--demo", StringComparison.OrdinalIgnoreCase));
+
+        // --screenshot <png>: paint the window once, save it, exit. Used for docs and CI.
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--screenshot", StringComparison.OrdinalIgnoreCase))
+            {
+                ScreenshotPath = args[i + 1];
+                break;
+            }
+        }
+
         // --reset-settings: move the preference files aside and start from defaults.
         // The old files are kept, not deleted, so the change is reversible.
         if (Array.Exists(args, s => string.Equals(s, "--reset-settings", StringComparison.OrdinalIgnoreCase)))
@@ -66,7 +93,7 @@ public partial class App : System.Windows.Application
                           System.Windows.Forms.Screen.AllScreens.Length);
 
         _single = new Mutex(true, @"Local\Amberpane.Singleton", out bool firstInstance);
-        if (!firstInstance)
+        if (!firstInstance && ScreenshotPath == null && !SafeMode)
         {
             Log.Write("another instance is already running; exiting");
             Shutdown();
@@ -85,6 +112,24 @@ public partial class App : System.Windows.Application
             Win32.SetPerMonitorV2();
             _main = new MainWindow();
             _main.Show();
+
+            if (ScreenshotPath is { Length: > 0 } shot)
+            {
+                // Four seconds lets the first layout, the clock and the card sizes settle.
+                var capture = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+                capture.Tick += (_, _) =>
+                {
+                    capture.Stop();
+                    try
+                    {
+                        _main.CaptureTo(shot);
+                        Log.Event("app", "screenshot written to " + shot);
+                    }
+                    catch (Exception ex) { Log.Write("screenshot failed: " + ex.Message); }
+                    Shutdown();
+                };
+                capture.Start();
+            }
 
             _tray = new WinForms.NotifyIcon
             {

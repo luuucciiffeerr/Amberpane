@@ -292,6 +292,25 @@ public partial class MainWindow : Window
                   " rect=" + left + "," + top + " " + wPx + "x" + hPx);
     }
 
+    // ---------------- capture ----------------
+
+    /// <summary>
+    /// Renders the window to a PNG without depending on what is on screen, so a docs or
+    /// CI capture cannot pick up another window. Used by `--screenshot <png>`.
+    /// </summary>
+    public void CaptureTo(string path)
+    {
+        var width = Math.Max(1, (int)Math.Ceiling(ActualWidth));
+        var height = Math.Max(1, (int)Math.Ceiling(ActualHeight));
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
+            width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(this);
+        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        using var stream = System.IO.File.Create(path);
+        encoder.Save(stream);
+    }
+
     // ---------------- lifecycle ----------------
 
     private void Window_Loaded(object sender, RoutedEventArgs e)
@@ -360,6 +379,8 @@ public partial class MainWindow : Window
         // is known. Give the overlay the palette default now so it is never transparent
         // when a notification arrives before the first phone poll.
         if (FindResource("AccentBrush") is SolidColorBrush accent) ApplyFlashBrush(accent.Color);
+
+        if (App.DemoMode) ApplyDemo();
 
         LayoutDump.ScheduleIfRequested(this);
         UpdateClock();
@@ -689,6 +710,7 @@ public partial class MainWindow : Window
                                           : "fullscreen app gone: process tables resumed");
         }
         if (fullscreen) { Perf.Add("tables", 0); return; }
+        if (App.DemoMode) { Perf.Add("tables", 0); return; }   // the demo list is fixed
 
         try
         {

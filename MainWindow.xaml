@@ -37,6 +37,11 @@
           </Border>
           <TextBlock Text="Amberpane" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
           <TextBlock Text="phone + PC + life" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="9,1,0,0" VerticalAlignment="Center"/>
+          <Border x:Name="demoBadge" Visibility="Collapsed" Background="{DynamicResource YellowBrush}"
+                  CornerRadius="4" Padding="5,1" Margin="10,0,0,0" VerticalAlignment="Center"
+                  ToolTip="Sample data: this window is not showing your phone or PC.">
+            <TextBlock Text="DEMO" FontSize="9" FontWeight="Bold" Foreground="#FF1A1400"/>
+          </Border>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock x:Name="txtToast" Text="" FontSize="10.5" Foreground="{DynamicResource YellowBrush}"

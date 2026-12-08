@@ -24,6 +24,7 @@ public partial class MainWindow
     /// <summary>Called from the notification sync with what actually arrived.</summary>
     internal void OnNotificationArrivals(int arrivals, PhoneState? phone)
     {
+        if (App.NetworkOff) return;
         // A restart must not flash for everything that was already on the phone.
         if (!_flashPrimed) { _flashPrimed = true; return; }
         if (arrivals <= 0) return;

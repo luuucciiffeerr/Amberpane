@@ -14,7 +14,8 @@ param(
     [int]$Port = 53399,
     [string]$Token = 'fake-nectarlink-token',
     [string]$Log = "$env:TEMP\fake-nectarlink.log",
-    [switch]$NoChatRoute
+    [switch]$NoChatRoute,
+    [switch]$NoDevices
 )
 
 $ErrorActionPreference = 'Stop'
@@ -86,6 +87,7 @@ while ($listener.IsListening) {
     }
 
     if ($method -eq 'GET' -and $path -eq '/v1/devices') {
+        if ($NoDevices) { Reply $ctx 200 '{"ok":true,"devices":[]}'; continue }
         Reply $ctx 200 '{"ok":true,"devices":[{"id":"fake-phone","name":"Fake Phone","platform":"android","online":true,"battery":80,"charging":false,"link":"usb"}]}'
         continue
     }

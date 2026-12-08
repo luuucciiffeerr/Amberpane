@@ -39,6 +39,10 @@ public partial class MainWindow
 
     private async Task NectarLoopAsync()
     {
+        // Safe mode never talks to a phone: the card shows the offline state and the
+        // rest of the panel (clock, metrics, processes) still proves the layout.
+        if (App.NetworkOff) return;
+
         bool first = true;
         while (!Cts.IsCancellationRequested)
         {
@@ -188,6 +192,18 @@ public partial class MainWindow
             else Notifications.Insert(i, keep[i]);
         }
         while (Notifications.Count > keep.Count) Notifications.RemoveAt(Notifications.Count - 1);
+
+        // The empty-state line is decided in ApplyPhoneCards, which runs on the phone
+        // poll (every few seconds). A notification that arrives in between must not be
+        // drawn on top of the old "no notifications" text, so close that gap here.
+        if (ForegroundPhone != null)
+        {
+            notifEmpty.Visibility = Notifications.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (Notifications.Count == 0)
+                notifEmpty.Text = ForegroundPhone.Online
+                    ? "No notifications right now."
+                    : "Phone offline - notifications appear when it reconnects.";
+        }
     }
 
     // ---------------- UI application ----------------
