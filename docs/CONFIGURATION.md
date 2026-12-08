@@ -118,28 +118,50 @@ every preset, works the same.
 
 ## settings.json (placement)
 
-Optional, read once at startup from the folder that contains the exe:
+Optional, read once at startup from the data folder (then from next to the exe):
 
 ```json
 {
   "monitorIndex": -1,
+  "mode": "wallpaper",
   "width": 1520,
   "height": 900,
+  "sizeType": "fillworkarea",
+  "percent": 100,
+  "anchor": "center",
+  "offsetX": 0,
+  "offsetY": 0,
   "margin": 12,
-  "fillMonitor": true,
+  "edge": "top",
+  "barThickness": 209,
+  "pillWidth": 260,
+  "pillHeight": 44,
+  "islandExpandPercent": 70,
+  "keepClear": [ { "x": 0, "y": 700, "w": 1600, "h": 128 } ],
+  "floatingRects": { "\\.\\DISPLAY2": { "x": -1350, "y": 64, "w": 1100, "h": 700 } },
   "topmost": false
 }
 ```
 
+- `mode`: `wallpaper` | `floating` | `island` | `dock`. **Omitted = a settings file from
+  before modes existed**, and `fillMonitor` then decides - so an existing setup keeps behaving
+  exactly as it did.
 - `monitorIndex`: `-1` = first non-primary monitor, otherwise `Screen.AllScreens` index.
-- `fillMonitor: true` = fill that monitor's **work area** (wallpaper mode). `false` = a
-  centred window of `width` x `height` with `margin`.
-- `topmost`: `false` by default; the tray menu toggles it live.
-
-The panel re-fits itself when appbars (taskbar, docks) appear or disappear, with hysteresis:
-it shrinks immediately and only grows once the work area has been stable, so an auto-hiding
-taskbar can always come back.
-
+- `sizeType`: `fillworkarea` (edge to edge, ignores margin), `fixed` (uses `width`/`height`),
+  `percent` (a share of the work area). Nothing set means "the mode's own default".
+- `anchor` + `offsetX`/`offsetY`: where a fixed or percentage window sits, and how far it is
+  slid from there. `margin` is the gap kept on the sides the anchor touches.
+- `edge`, `barThickness`: which edge the dock bar and island use, and how deep the bar is
+  (the Strip row is 209 px, which is what the bar ships as). **Top and bottom only for now** -
+  a side bar needs a portrait layout that is not shipped yet.
+- `islandExpandPercent`: how much of the work area the island opens into; it always keeps the
+  panel's own aspect so nothing is stretched.
+- `keepClear`: rectangles the panel shrinks away from instead of covering, in work-area
+  pixels. Edited from Settings > Layout as `x,y,w,h` zones separated by semicolons.
+- `floatingRects`: where the user left a floating window, per monitor device name; written
+  when a drag ends, so a restart puts it back.
+- `topmost`: `false` = behind normal windows (the wallpaper behaviour). The island is always
+  topmost so it can be hovered; the tray menu toggles this for the other modes.
 
 ## Command line
 

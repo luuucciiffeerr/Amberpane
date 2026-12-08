@@ -78,6 +78,41 @@ whole application - the public project stays buildable and honest either way. Ve
 ways: `-p:AmberpaneNoEarbuds=true` builds with 0 warnings and 19/19 tests; the normal build
 gives 37/37.
 
+## D14 - Four form factors, one calculation (2026-12-08)
+
+The panel can be **Wallpaper** (fills the work area behind everything - unchanged, and still
+the default for every existing settings file), **Floating** (a normal window: drag by the
+header band, resize from a 6 px edge band, remembered per monitor), **Island** (a clipped
+pill at a screen edge that opens on a deliberate hover) or **Dock bar** (a bar along the top
+or bottom edge showing the Strip row). All four are computed by one pure function
+(`WindowPlacement.Compute`) with unit tests, because four ad-hoc placement routines would
+disagree with each other and with the work area.
+
+Choices worth knowing:
+
+- **Legacy files keep their behaviour.** A settings file with no `Mode` resolves through its
+  own `FillMonitor` switch, and the computed rectangle is identical to the old code's - proved
+  by a test and by a dump on the real machine (`-1600,0 1600x828` before and after).
+- **Entering a bar or island moves off Classic, and only off Classic.** The Classic grid is
+  fixed at its own size and cannot be a strip or a pill, so those modes need the canvas
+  (Strip for the bar, Compact for the island). A preset the user chose themselves is never
+  overridden.
+- **The bar shows its row, not a squashed panel.** The canvas is wrapped in a host the size of
+  the visible band, so a 209 px bar shows the 209 px Strip row at its own proportions instead
+  of compressing the whole 1600x828 panel into a strip.
+- **Top and bottom edges only, for now.** A bar down the side needs a portrait layout that
+  does not exist yet; offering it would mean shipping a broken option. The geometry already
+  handles left/right, so it is a layout away.
+- **The island is a window region, not a layered window.** `SetWindowRgn` clips both pixels
+  and hit testing, which gives a true pill and no invisible clickable area, without
+  `WS_EX_LAYERED` (hard rule 2, decision D6). It carries `WS_EX_NOACTIVATE` while parked so
+  hovering never steals focus, and drops it when open so the composer can take keystrokes.
+- **The island is topmost, the others are not.** A pill you cannot reach is not a pill; it is
+  the one mode where "topmost by default" is the feature rather than a violation of the rule.
+- **Keep-clear rectangles shrink the window, never move it.** The cheapest side is trimmed,
+  and a zone that cannot be satisfied is left alone: a panel that disappears is worse than
+  one that touches a zone.
+
 ## D2 - Delivery: standalone repository, optional addon (2026-12-08)
 
 No PR into `thtbee/nectarlink`. The widget is C#/WPF, their app is Rust/Qt; a foreign-stack
