@@ -11,6 +11,7 @@
     <LangVersion>latest</LangVersion>
     <RootNamespace>Amberpane</RootNamespace>
     <AssemblyName>Amberpane</AssemblyName>
+    <Version>0.1.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Platforms>AnyCPU;x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>

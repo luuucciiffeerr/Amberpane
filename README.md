@@ -17,7 +17,7 @@ taskbar or a dock.
 
 | Area | Panels |
 | --- | --- |
-| Phone | battery and charging, connection state, W-Fi/Bluetooth/DND/ringer/torch, notifications with reply, a chat composer and the recent items the phone sent |
+| Phone | battery and charging, connection state, Wi-Fi/Bluetooth/DND/ringer/torch, notifications with reply, a chat composer and the recent items the phone sent |
 | PC | CPU, RAM, GPU, disk, network, temperatures, top processes by RAM and CPU, now playing |
 | Info | clock, calendar (optional second calendar), optional weather, optional exchange rates |
 | Extras | launcher tiles, pinned apps, optional AI-usage card |
