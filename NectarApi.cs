@@ -186,6 +186,10 @@ public class WidgetConfig
     public double PillWidth { get; set; } = 260;
     public double PillHeight { get; set; } = 44;
     public double IslandExpandPercent { get; set; } = 70;
+    // Global hotkey that shows or hides the panel, e.g. "Ctrl+Alt+A". Empty = none.
+    // Ctrl+Alt+Space is deliberately not offered: that is NectarLink's own palette.
+    public string ShowHotkey { get; set; } = "";
+
     // Zones the panel shrinks away from instead of covering (drag-free for now: written
     // in settings.json, listed in Settings > Layout).
     public List<KeepClearZone> KeepClear { get; set; } = new();

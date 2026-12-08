@@ -66,9 +66,13 @@ LibertyDesk for full control. Fighting the companion app for the radio would pro
 dropped connections on both sides for no benefit. Cost: reading the earbuds requires closing
 LibertyDesk; the panel never claims a reading it did not get.
 
-**Outstanding:** `LibertyDesk` has no LICENSE file, so its terms are unknown. This blocks
-publishing anything that includes it (a binary, or the source) until the owner states the
-terms; local builds and tests are unaffected. Recorded in `THIRD-PARTY-NOTICES.md`.
+**Resolved by the owner (2026-12-08):** LibertyDesk is his own software, written for his
+personal use, and he has authorised its use here. So the dependency is cleared for this
+project: it builds in, packages in, and is not a third-party licence question. What remains
+is his call alone, and only when he decides to publish: whether LibertyDesk itself gets a
+LICENSE file and goes public, or stays personal with Amberpane carrying the library as a
+component he owns. Nothing is published without his explicit "go" either way (rule 11).
+Recorded in `THIRD-PARTY-NOTICES.md`.
 
 **How the code carries it:** `Directory.Build.props` detects the sibling project and defines
 `LIBERTYDESK` when it exists. With it, the build is byte-for-byte the same feature set as

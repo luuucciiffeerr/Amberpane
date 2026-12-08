@@ -186,6 +186,9 @@ public partial class App : System.Windows.Application
         _settings.Show();
     }
 
+    /// <summary>The global hotkey does exactly what the tray's double-click does.</summary>
+    internal void ToggleFromHotkey() => ToggleMain();
+
     private void ToggleMain()
     {
         if (_main is null) return;
@@ -204,6 +207,9 @@ public partial class App : System.Windows.Application
     /// Moves the preference files to timestamped backups so the next load starts from
     /// factory defaults. Nothing is deleted: the backed-up files can be renamed back.
     /// </summary>
+    /// <summary>Settings > Advanced's "reset everything"; same reversible move as --reset-settings.</summary>
+    internal static void ResetAllSettings() => ResetSettings();
+
     private static void ResetSettings()
     {
         var stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss");

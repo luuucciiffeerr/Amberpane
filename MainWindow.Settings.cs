@@ -11,6 +11,12 @@ namespace Amberpane;
 /// </summary>
 public partial class MainWindow
 {
+    /// <summary>
+    /// Plays one fade of the panel itself, so the level and speed just chosen can be
+    /// judged on the thing that actually moves instead of described in words.
+    /// </summary>
+    internal void PreviewMotion() => Motion.FadeSlideIn(rootBorder, Motion.Durations.Slow, 14);
+
     /// <summary>The form factor as the settings window says it.</summary>
     internal string ModeTitle() => Mode switch
     {

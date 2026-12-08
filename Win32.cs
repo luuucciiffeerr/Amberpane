@@ -84,6 +84,24 @@ internal static class Win32
 
     [DllImport("user32.dll")] private static extern bool IsZoomed(IntPtr hWnd);
 
+    // ---- global hotkeys ----
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool RegisterHotKey(IntPtr hWnd, int id, uint fsModifiers, uint vk);
+    [DllImport("user32.dll", SetLastError = true)]
+    private static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    /// <summary>False when another program already owns the combination.</summary>
+    public static bool RegisterHotkey(IntPtr h, int id, uint modifiers, uint key)
+    {
+        try { return RegisterHotKey(h, id, modifiers, key); }
+        catch { return false; }
+    }
+
+    public static void UnregisterHotkey(IntPtr h, int id)
+    {
+        try { UnregisterHotKey(h, id); } catch { /* already gone */ }
+    }
+
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
 
