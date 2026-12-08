@@ -58,12 +58,14 @@ public static class LayoutPresets
         ("pc-net",           1138, 366, 128, 122),
         ("process-ram",       454, 500, 400, 312),
         ("process-cpu",       866, 500, 400, 312),
-        // The right rail is four fixed-height rows (330 + 164 + 176 + 90 = 760) rather than
-        // two flexible ones, because the canvas seed has to equal what the grid renders or
+        // The right rail is five fixed-height rows (104 + 226 + 164 + 176 + 90 = 760) rather
+        // than two flexible ones, because the canvas seed has to equal what the grid renders or
         // switching Classic -> Custom would visibly rearrange the panel. Pinned apps gives up
-        // the empty lower half of its card to make room for the earbuds; every other classic
-        // card keeps its measured rectangle exactly.
-        ("launcher-profiles",1282,  52, 300, 330),
+        // the empty lower half of its card to make room for the earbuds, and the launcher gives
+        // up a third of its height for the battery card - the canvas has no slack left - while
+        // every other classic card keeps its measured rectangle exactly.
+        ("pc-battery",        1282,  52, 300, 104),
+        ("launcher-profiles",1282, 156, 300, 226),
         ("pinned-apps",      1282, 394, 300, 140),
         ("earbuds",          1282, 546, 300, 164),
         ("ai-usage",         1282, 722, 300,  90));
@@ -86,7 +88,8 @@ public static class LayoutPresets
         ("pc-net",           1148, 345, 134, 122),
         ("process-ram",       438, 477, 418, 331),
         ("process-cpu",       864, 477, 418, 331),
-        ("launcher-profiles",1290,  34, 300, 280),
+        ("pc-battery",        1290,  34, 300, 104),
+        ("launcher-profiles",1290, 150, 300, 164),
         ("pinned-apps",      1290, 326, 300, 145),
         ("earbuds",          1290, 483, 300, 150),
         ("ai-usage",         1290, 645, 300, 160));
@@ -111,13 +114,16 @@ public static class LayoutPresets
         ("process-cpu",       946, 259, 500, 290),
         ("earbuds",           946, 561, 500, 120),
         ("ai-usage",          946, 693, 500, 116),
+        // The only space Strip leaves is the 154-wide column down the right edge: a sane
+        // rectangle for the day someone turns the battery on here, off by default.
+        ("pc-battery",       1446, 259, 154, 150),
         ("launcher-profiles",  10, 659, 420, 150),
         ("pinned-apps",       438, 649, 500, 160));
 
     private static readonly IReadOnlySet<string> StripHidden = new HashSet<string>(StringComparer.Ordinal)
     {
         "notifications", "phone-secondary", "calendar-strip", "process-ram", "process-cpu",
-        "launcher-profiles", "pinned-apps", "ai-usage", "earbuds",
+        "launcher-profiles", "pinned-apps", "ai-usage", "earbuds", "pc-battery",
     };
 
     public static PresetDefinition ClassicDefinition { get; } = new(

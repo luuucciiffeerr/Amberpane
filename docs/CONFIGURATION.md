@@ -57,6 +57,11 @@ from. The old folder is left untouched.
     "ShowDetail": true
   },
 
+  "Battery": {
+    "PollSeconds": 30,
+    "WarnBelow": 20
+  },
+
   "ClaudeMonitorUrl": "",
   "ClaudeStatusPath": ""
 }
@@ -155,6 +160,25 @@ at all: no discovery, no connection, no radio.
 (`Directory.Build.props); a clone that does not have it compiles without the earbuds radio
 code and the card reads **"Not built into this copy."** Everything else in Amberpane, in
 every preset, works the same.
+
+### Battery (on when the widget is on)
+
+The card reads **this PC's own battery** through Windows and shows the percentage,
+whether it is charging, and how full the bar is. Nothing is fetched and nothing leaves
+the PC.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Battery.PollSeconds` | `30` | Seconds between readings, clamped to 5-600 so a hand-edited file cannot spin the CPU. |
+| `Battery.WarnBelow` | `20` | At or below this percentage the card says `low` and turns yellow. `0` never warns; clamped to 0-100. |
+
+A PC with no battery reads **No battery in this PC** and shows `--` - an unread battery
+is never drawn as `0%` - and a machine that will not say whether it is on mains says
+**Power source unknown** rather than guessing. The value itself comes from Windows,
+never from this file.
+
+If the widget is switched off in the active layout preset, the card does no work at all:
+no reading and no line in `widget.log`.
 
 ## settings.json (placement)
 

@@ -3,6 +3,56 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - Battery of this PC (the "fresh agent adds a widget" run)
+
+A widget added by walking `docs/ADDING-A-WIDGET.md` end to end - the run the publish
+checklist had left open - so the guide itself is what is being tested here.
+
+**The card.** `pc-battery` / `cardBattery`, category PC, 300 x 104 (min 150 x 100), at the
+top of the right rail: `PC BATTERY`, the percentage, `Charging` / `Plugged in` / `Fully
+charged` / `On battery` / `Power source unknown`, and a bar that is a share of the card so
+it stays true at any width a preset gives it. Minima are what the label, percentage, state
+line and bar need to draw without clipping.
+
+**Where it took its space from (D18).** The 1600 x 828 canvas has no slack: every column's
+rows already sum to exactly 760. Joining the six metric cards would have changed twelve
+rectangles across Classic and Compact, so the card sits in the right rail instead and the
+launcher row gives up 104 px (330 -> 226). **One other rectangle in the whole repository
+moves** - `launcher-profiles` - and `--dump-layout` proves Classic is still exact: 18 of 18
+cards match the table, including the new one at 1282,52,300,104. Compact and Strip were
+designed by hand and then re-read back off the live canvas: battery 1290,34,300,104 and
+launcher 1290,150,300,164 in Compact; battery 1446,259,154,150 in Strip, hidden by default
+(the only free space there is the 154-wide column down the right edge), verified by
+enabling it the way Settings does and re-dumping.
+
+**The data path.** `Battery.cs` owns one `GetSystemPowerStatus` call and publishes a
+`BatteryReading`; `MainWindow.Battery.cs` only draws it. One `BatteryStageAsync` in
+`PanelsLoopAsync`, on the panel's own schedule - the card creates no timer - and it returns
+before any work when `IsWidgetEnabled("pc-battery")` is false, or in demo/network-off mode.
+The service writes one `widget.log` line per change rather than per poll, so the file stays
+bounded and the first line still proves the stage ran.
+
+**Honest states.** No battery says *No battery in this PC* and shows `--` (an unread battery
+is never drawn as 0 %); an unknown mains state says *Power source unknown* instead of
+guessing unplugged; a low level says `low` in words as well as turning yellow, because
+colour is never the only signal.
+
+**Settings and demo.** Two rows on Settings > Widgets - poll seconds (5-600) and the warn
+line (0-100, 0 = never) - clamped in the setter and again on read. Demo shows 84 %,
+`Charging - sample reading`, under the DEMO badge: synthetic and marked as such.
+
+**Verified:** build **0 warnings / 0 errors**; **134/134 tests** (13 new in
+`BatteryTests`: wording, the dash-not-zero rule, clamping, the low line and the catalog
+contract); `scrub-check` clean; `e2e-chat` **PASS**. The on/off proof is in the logs: with
+the widget on, `widget.log` gets `battery: 100% on mains`; with the same run and the widget
+switched off through its Settings edit, **0 battery lines** and the dump reports
+`cardBattery visible=False` in Classic, `visible=True` in Compact. Screenshots come from
+`--demo` only.
+
+**Still open:** the rest of the settings matrix and the schema-parity test, and
+`PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
+evidence for closing it.
+
 ## 2026-12-08 - On-screen privacy and hide-on-lock (D16)
 
 Two gaps the checklist had named as the biggest user-visible ones left.
