@@ -47,9 +47,11 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
 - [~] **"Open NectarLink"** - located by process, registry, shortcut or install folder,
       launched or focused, honest when not installed, and a button on the panel. *Gap: the
       tray and hotkey surfaces, and the not-installed tooltip wording.*
-- [~] **Notification flash** - one soft pulse, burst coalescing, DND and fullscreen
-      suppression, reduced-motion path, and a Preview button all exist. *Gap: unit tests for
-      the trigger logic (first-poll seed, update vs new, cooldown).*
+- [x] **Notification flash** - one soft pulse, burst coalescing, DND and fullscreen
+      suppression, reduced-motion path and a Preview button, with the trigger rules extracted
+      into `FlashTrigger` and tested: first-poll seed, nothing arrived, the switch, DND,
+      Windows animations, fullscreen, network off, cooldown coalescing, and the clamp that
+      stops a hand-edited zero cooldown from becoming a strobe (12 tests).
 - [~] **Motion system** - tokens in one place, level and speed gating, reduced-motion
       behaviour, and the idle gate measured (0.85 % against a 0.94 % baseline). *Gap: the
       full catalogue (hover lift, press, number tween, ring sweep, skeleton) and the

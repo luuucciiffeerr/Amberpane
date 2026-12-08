@@ -24,17 +24,19 @@ public partial class MainWindow
     /// <summary>Called from the notification sync with what actually arrived.</summary>
     internal void OnNotificationArrivals(int arrivals, PhoneState? phone)
     {
-        if (App.NetworkOff) return;
-        // A restart must not flash for everything that was already on the phone.
-        if (!_flashPrimed) { _flashPrimed = true; return; }
-        if (arrivals <= 0) return;
-        if (!Prefs.Flash.Enabled) return;
-        if (phone?.Dnd == true) return;
-        if (!SystemParameters.ClientAreaAnimation) return;
-        if (Win32.IsFullscreenAppActive()) return;
+        var decision = FlashTrigger.Evaluate(new FlashTrigger.Input(
+            Primed: _flashPrimed,
+            Arrivals: arrivals,
+            Enabled: Prefs.Flash.Enabled,
+            PhoneDnd: phone?.Dnd == true,
+            WindowsAnimations: SystemParameters.ClientAreaAnimation,
+            FullscreenApp: Win32.IsFullscreenAppActive(),
+            NetworkOff: App.NetworkOff,
+            SinceLastFlash: DateTime.UtcNow - _lastFlash,
+            CooldownMs: Prefs.Flash.CooldownMs));
 
-        var cooldown = Math.Clamp(Prefs.Flash.CooldownMs, 300, 10_000);
-        if ((DateTime.UtcNow - _lastFlash).TotalMilliseconds < cooldown) return;
+        if (decision.Prime) _flashPrimed = true;
+        if (!decision.Flash) return;
 
         _lastFlash = DateTime.UtcNow;
         PulseFlash("notification");
