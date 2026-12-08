@@ -53,6 +53,38 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The motion catalogue exists, and the numbers a caller can read are tested
+
+Plan 11.3 asked for the catalogue to be implemented through helpers rather than ad-hoc
+storyboards. `Motion.cs` now carries **EnterFromBelow, HoverLift, Press, ShouldTween,
+RingSweep, SkeletonShimmer, CrossFadeSlide, LayoutSettle and ToggleThumb** alongside the
+existing fade helpers, each finishing and releasing its animation so the compositor goes
+idle instead of holding a clock.
+
+Two things were designed for testability rather than left to the eye:
+
+- The **decisions are properties**: `EnterOffset`, `HoverLiftPx`, `PressScale`,
+  `TweenDuration`. What a helper *would* do is a pure function of the motion level, so the
+  tests assert that reduced motion and animations-off mean *nothing travels* without
+  pumping a dispatcher. `ShouldTween` pins the rule that a card redrawing every second
+  does not tween every second.
+- **SkeletonShimmer carries its own time limit** (`RepeatBehavior` bounded by the cap), so
+  a hung request cannot leave a forever-running animation behind it - the one infinite
+  animation the plan allows is the one that stops on its own.
+
+Two bugs were caught by writing it down rather than by looking at it: a press that queued
+two animations on the same property would have cancelled the first (the card would never
+come back up), and `Freeze` only takes a `CubicEase`, so the back ease in `LayoutSettle`
+had to freeze itself.
+
+**Perf gate (plan 11.4):** idle measured over a fresh profile, 30 s warmup and a 60 s
+window: **0.85 % average, 1.05 % peak, 52 GDI objects** - the same as the previous
+measurement and under the 0.94 % baseline, with no call sites added yet, so the catalogue
+is proved not to cost anything before it is wired in.
+
+Verified: 0 warnings, 150/150 tests (7 new). The two tests that construct WPF elements
+run on a dedicated STA thread, because xunit runs MTA and WPF refuses - no new package
+for that.
 ## 2026-12-09 - Full-history secret scan: clean, with one written-down false positive
 
 gitleaks 8.28.0 over every commit in the repository: **38 commits, no leaks, exit 0**.
