@@ -394,6 +394,19 @@ public partial class SettingsWindow : Window
                 Toggle("Include notification titles in the event log",
                     "Off by default. The log records which app posted and when, not the message text.",
                     () => _panel.Prefs.LogNotificationTitles, v => _panel.Prefs.LogNotificationTitles = v),
+                Choice("On-screen privacy",
+                    "How phone text - notification bodies, chat notes, file names - is drawn. Off shows it as it arrives. Blur keeps the shape but blurs it, so a glance cannot read it. Mask puts a bullet in place of every character. The chip, the clock and the panel's own words carry no phone content and are drawn normally in every mode.",
+                    Privacy.Modes.Select(Privacy.Label).ToArray(),
+                    () => Privacy.Label(_panel.Prefs.PrivacyMode),
+                    v =>
+                    {
+                        _panel.Prefs.PrivacyMode = Privacy.Normalise(v);
+                        _panel.RefreshReceived();
+                        SetStatus(Privacy.Describe(_panel.Prefs.PrivacyMode));
+                    }),
+                Toggle("Hide when Windows locks",
+                    "On by default: the panel steps aside when you lock the PC and comes back exactly as it was when you unlock. A panel you had already hidden with the hotkey stays hidden.",
+                    () => _panel.Prefs.HideOnLock, v => _panel.Prefs.HideOnLock = v),
                 Action("Open the data folder", "Preferences, the encrypted secret store and the logs live here. Nothing is written elsewhere.",
                     () => OpenFolder(AppData.Dir), "Open folder"),
                 Action("Open the event log", "What the app recorded. Message text appears only if the switch above is on.",

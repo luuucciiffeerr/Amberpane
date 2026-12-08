@@ -101,6 +101,11 @@ public partial class MainWindow : Window
     {
         HwndSource.FromHwnd(hwnd)?.AddHook(WorkAreaHook);
 
+        // Hide on lock (decision: on by default). Registration failing is not fatal - the
+        // panel simply stays where it is, exactly as it did before this existed.
+        if (!Win32.WatchSession(hwnd))
+            Log.Event("app", "session lock notifications unavailable; hide-on-lock is inert");
+
         var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3) };
         t.Tick += (_, _) => QueueAreaCheck(hwnd);
         t.Start();
@@ -148,6 +153,35 @@ public partial class MainWindow : Window
     /// <summary>A status line from code that lives outside the settings window.</summary>
     private void SetStatusFromPanel(string message) => Toast(message);
 
+    private bool _hiddenByLock;
+
+    /// <summary>
+    /// Steps the panel aside while the session is locked (setting: hide on lock, on by
+    /// default). It records only that the lock is what hid it - not the state it was in -
+    /// because there is exactly one thing to restore: the window the user was looking at.
+    /// A panel the user had already hidden with the hotkey is left alone and stays hidden.
+    /// </summary>
+    internal void HideForLock()
+    {
+        if (!Prefs.HideOnLock || !IsVisible || _hiddenByLock) return;
+        _hiddenByLock = true;
+        Hide();
+        Log.Event("app", "hidden for the lock screen");
+    }
+
+    /// <summary>
+    /// Puts back what the lock took away, and only that: no topmost change, no layout
+    /// work, no re-assert of anything the user had turned off.
+    /// </summary>
+    internal void ShowAfterLock()
+    {
+        if (!_hiddenByLock) return;
+        _hiddenByLock = false;
+        Show();
+        SetTopmost(Topmost);
+        Log.Event("app", "restored after unlock");
+    }
+
     private IntPtr WorkAreaHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
         // WM_HOTKEY: the global show/hide combination.
@@ -156,6 +190,21 @@ public partial class MainWindow : Window
             handled = true;
             Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
                 (System.Windows.Application.Current as App)?.ToggleFromHotkey()));
+            return IntPtr.Zero;
+        }
+
+        // WM_WTSSESSION_CHANGE: the session locked or unlocked. Nothing here decides
+        // whether to hide - that is the setting - but the message is answered either way
+        // so Windows never has to wonder whether anyone is listening.
+        if (msg == Win32.WM_WTSSESSION_CHANGE)
+        {
+            handled = true;
+            int reason = wParam.ToInt32();
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
+            {
+                if (reason == Win32.WTS_SESSION_LOCK) HideForLock();
+                else if (reason == Win32.WTS_SESSION_UNLOCK) ShowAfterLock();
+            }));
             return IntPtr.Zero;
         }
 
@@ -673,6 +722,7 @@ public partial class MainWindow : Window
             {
                 var h = new WindowInteropHelper(this).Handle;
                 if (h != IntPtr.Zero && _showHotkeyRegistered) Win32.UnregisterHotkey(h, ShowHotkeyId);
+                if (h != IntPtr.Zero) Win32.UnwatchSession(h);
             }
             catch { /* the handle may already be gone */ }
         }

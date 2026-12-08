@@ -57,6 +57,14 @@ version, repository) and nothing else - no identifier, no install id.
   second thing demanding attention.
 - Nothing it shows is sent anywhere: the phone card, notifications, processes and files
   stay on the machine.
+- **Hide on lock** (on by default): the panel steps aside when you lock the PC and comes
+  back exactly as it was when you unlock. If you had it hidden with the show/hide hotkey,
+  it stays hidden - unlock does not bring it back.
+- **On-screen privacy** (off by default, Settings  Privacy): *blur* blurs phone text so a
+  glance cannot read it, *mask* puts a bullet in place of every character. It applies to
+  notification bodies, chat notes and file names; the chip, the clock and the panel's own
+  words never carried phone text. Blur keeps the text itself - it is a rendering effect,
+  not a rewrite - so mask is the one to use when the screen should reveal nothing.
 
 ## Wipe everything
 

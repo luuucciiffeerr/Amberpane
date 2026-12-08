@@ -167,8 +167,34 @@ Personal values (weather location, rate provider, monitor URL, tokens, phone nam
 an untracked overlay: `private/preset-values.json` plus the OS-protected secret store. The
 tracked code contains no personal data; `tools/scrub-check.ps1` fails CI if it appears.
 
-## D9 - Language and regional defaults (2026-12-08)
+## D15 - Language and regional defaults (2026-12-08)
 
 English UI, 24-hour clock, tabular numerals. Gregorian + ISO week always; a secondary
+
+## D16 - On-screen privacy is opt-in, hide-on-lock is not (2026-12-08)
+
+Phone text on the panel can be drawn three ways: `off` (as it arrives), `blur` (the
+string is untouched, a render effect stops a glance - and the docs say a determined
+screenshot still could read it) or `mask` (a bullet per character, whitespace kept so the
+strip does not jump). The default is `off`: the panel is the owner's own screen and
+privacy-by-default would hide his own messages from him. Everything else in the privacy
+stack already defaults private (notification titles out of the log, redacted diagnostics,
+synthetic demo data), and this one follows the owner's rule that his own preference wins
+on his own machine.
+
+Hide-on-lock is the opposite: on by default, because nothing of the phone's should sit on
+a lock screen and nobody is inconvenienced by a panel that steps aside and comes back.
+The rule the tests pin down is that unlock restores only what the lock took away - a
+panel the user had hidden with the hotkey stays hidden.
+
+## D17 - Connection problems are explained, not implied (2026-12-08)
+
+An offline card with no reason is the worst first-run experience this panel can offer, so
+the first run opens a checklist that checks five things live (installed, running, token,
+local API, phone online), says what is missing in plain language and offers a button that
+can fix or explain each line. It opens once and never again on its own; Settings ->
+Integrations can re-run it. The same standard applies to the wording: two different
+absences (no NectarLink installed, versus installed with no agent added) get two different
+answers, because telling the second group to reinstall sends them in a circle.
 calendar (none, Persian, Hijri, others via `System.Globalization`) is a setting. Jalali is
 available, not mandatory.

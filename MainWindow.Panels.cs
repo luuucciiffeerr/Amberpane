@@ -1968,6 +1968,18 @@ public partial class MainWindow
         foreach (var item in show) recvHost.Children.Add(ReceivedRow(item));
     }
 
+    /// <summary>
+    /// Redraws the received rows. The list caches itself against a signature of phone and
+    /// item ids, which is right for incoming data and wrong for a settings change: the
+    /// privacy mode alters how the same rows are drawn, so the signature is dropped and
+    /// the rows are built again.
+    /// </summary>
+    internal void RefreshReceived()
+    {
+        _recvSignature = "";
+        RenderReceived();
+    }
+
     private UIElement ReceivedRow(ReceivedItem item)
     {
         var grid = new Grid();
@@ -1987,14 +1999,19 @@ public partial class MainWindow
         };
         grid.Children.Add(chip);
 
+        // Phone text passes through Privacy on its way to the screen: bullets under mask,
+        // a blur under blur, the text itself otherwise. The chip and the clock carry no
+        // phone content, so they are drawn the same in every mode.
         var body = new TextBlock
         {
-            Text = ReceivedBody(item),
+            Text = Privacy.Apply(ReceivedBody(item), Prefs.PrivacyMode),
             FontSize = 10,
             Foreground = (Brush)FindResource("TextBrush"),
             TextTrimming = TextTrimming.CharacterEllipsis,
             VerticalAlignment = VerticalAlignment.Center,
         };
+        if (Privacy.IsBlur(Prefs.PrivacyMode))
+            body.Effect = new System.Windows.Media.Effects.BlurEffect { Radius = 4 };
         Grid.SetColumn(body, 1);
         grid.Children.Add(body);
 
@@ -2042,7 +2059,11 @@ public partial class MainWindow
         if (item.Kind is "file" or "photo" or "recording" && File.Exists(item.Target))
         {
             row.Cursor = Cursors.Hand;
-            row.ToolTip = item.Target;
+            // The tooltip repeats the path, which is phone content too: under mask it is
+            // left off rather than handing back what the row just refused to show. Opening
+            // the file stays - that is the owner acting on his own row, not the panel
+            // showing it to whoever is looking.
+            if (!Privacy.IsMask(Prefs.PrivacyMode)) row.ToolTip = item.Target;
             row.MouseLeftButtonUp += (_, _) =>
             {
                 try { Process.Start(new ProcessStartInfo(item.Target) { UseShellExecute = true }); }

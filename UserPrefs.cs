@@ -134,6 +134,19 @@ public class UserPrefs
 {
     public MotionPrefs Motion { get; set; } = new();
 
+    /// <summary>
+    /// How phone text is drawn on the panel: <see cref="Privacy.Off"/>,
+    /// <see cref="Privacy.Blur"/> or <see cref="Privacy.Mask"/>. Off by default - the
+    /// owner reads his own panel - and the choice is his to turn on.
+    /// </summary>
+    public string PrivacyMode { get; set; } = Privacy.Off;
+
+    /// <summary>
+    /// Hide the panel when Windows locks the session and bring it back on unlock, exactly
+    /// as it was. On by default: nothing of the phone's should sit on a lock screen.
+    /// </summary>
+    public bool HideOnLock { get; set; } = true;
+
     /// <summary>The first-run checklist is shown once, and only when something is missing.</summary>
     public bool ConnectionChecklistSeen { get; set; }
     public List<LauncherSite> Sites { get; set; } = DefaultSites();
