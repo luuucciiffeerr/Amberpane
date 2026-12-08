@@ -35,6 +35,26 @@ falls back to the existing file route with the status line saying which one it u
 widget never claims a bubble it did not deliver. Cost: until a NectarLink release carries the
 route, installs without the patch get files, clearly labelled.
 
+## D10 - Demo mode is the only synthetic data (2026-12-08)
+
+`--demo` is the only path that fabricates values. It is unmistakable: a `DEMO` badge in the
+header, a phone called "Demo Phone", notifications that say they are samples, and process
+names no real program uses. It fetches nothing (`App.NetworkOff`) so a screenshot can never
+leak a real phone, a real process list or a network call. Every other surface reports
+"unavailable" with a reason instead of inventing a value.
+
+## D11 - Release packaging is local and hash-published (2026-12-08)
+
+`tools/package-release.ps1` builds the self-contained exe, stages license/readme/changelog/
+install/notices, zips it and writes `SHA256SUMS.txt`. It never uploads or tags. Publishing
+(creating a release, submitting to winget/Store) stays an owner action under rule 11.
+
+## D12 - Notification titles are private by default (2026-12-08)
+
+The event log records that a notification arrived, from which app and when, but not its
+title or body. `logNotificationTitles` opts in for debugging. A log shared for support must
+not leak message text without the user choosing to.
+
 ## D2 - Delivery: standalone repository, optional addon (2026-12-08)
 
 No PR into `thtbee/nectarlink`. The widget is C#/WPF, their app is Rust/Qt; a foreign-stack
