@@ -9,6 +9,7 @@ public partial class App : System.Windows.Application
 {
     private WinForms.NotifyIcon? _tray;
     private MainWindow? _main;
+    private SettingsWindow? _settings;
     private Mutex? _single;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -63,10 +64,14 @@ public partial class App : System.Windows.Application
                 Log.Write("Topmost = " + top.Checked);
             };
             menu.Items.Add(top);
+            menu.Items.Add("Settings...", null, (_, _) => OpenSettings());
             menu.Items.Add(new WinForms.ToolStripSeparator());
             menu.Items.Add("Exit", null, (_, _) => ExitApp());
             _tray.ContextMenuStrip = menu;
             _tray.DoubleClick += (_, _) => ToggleMain();
+
+            if (Array.Exists(e.Args, a => string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase)))
+                OpenSettings();
         }
         catch (Exception ex)
         {
@@ -75,6 +80,20 @@ public partial class App : System.Windows.Application
             MessageBox.Show(ex.ToString(), "Amberpane failed to start", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
+    }
+
+    /// <summary>One settings window at a time; reopening focuses the existing one.</summary>
+    private void OpenSettings()
+    {
+        if (_main is null) return;
+        if (_settings is { IsLoaded: true })
+        {
+            _settings.Activate();
+            return;
+        }
+        _settings = new SettingsWindow(_main);
+        _settings.Closed += (_, _) => _settings = null;
+        _settings.Show();
     }
 
     private void ToggleMain()

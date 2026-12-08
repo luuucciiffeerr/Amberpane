@@ -1,0 +1,1584 @@
+{
+  "schema": "amberpane/layout@1",
+  "captured": "2026-12-08 14:54:02",
+  "window": {
+    "width": 1600,
+    "height": 828,
+    "left": -1600,
+    "top": 0,
+    "dpiScale": 1
+  },
+  "palette": {
+    "BgBrush": "#091207",
+    "SurfaceBrush": "#11200D",
+    "CardBrush": "#172A12",
+    "CardAltBrush": "#213F19",
+    "ChipBrush": "#284E1E",
+    "LineBrush": "#316425",
+    "LineSoftBrush": "#1F3A19",
+    "AccentBrush": "#7DDB66",
+    "TextBrush": "#E9F2E6",
+    "DimBrush": "#8B9A85"
+  },
+  "cards": [
+    {
+      "index": 0,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/border",
+      "x": 18,
+      "y": 52,
+      "w": 420,
+      "h": 209
+    },
+    {
+      "index": 1,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/notifCard",
+      "x": 18,
+      "y": 273,
+      "w": 420,
+      "h": 472
+    },
+    {
+      "index": 2,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/bgCard",
+      "x": 18,
+      "y": 757,
+      "w": 420,
+      "h": 55
+    },
+    {
+      "index": 3,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/border",
+      "x": 454,
+      "y": 52,
+      "w": 812,
+      "h": 208
+    },
+    {
+      "index": 4,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/border",
+      "x": 454,
+      "y": 272,
+      "w": 812,
+      "h": 82
+    },
+    {
+      "index": 5,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/Grid/border",
+      "x": 454,
+      "y": 366,
+      "w": 129,
+      "h": 122
+    },
+    {
+      "index": 6,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/Grid/border",
+      "x": 591,
+      "y": 366,
+      "w": 129,
+      "h": 122
+    },
+    {
+      "index": 7,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/Grid/border",
+      "x": 728,
+      "y": 366,
+      "w": 129,
+      "h": 122
+    },
+    {
+      "index": 8,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/Grid/border",
+      "x": 865,
+      "y": 366,
+      "w": 128,
+      "h": 122
+    },
+    {
+      "index": 9,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/Grid/border",
+      "x": 1001,
+      "y": 366,
+      "w": 129,
+      "h": 122
+    },
+    {
+      "index": 10,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/Grid/border",
+      "x": 1138,
+      "y": 366,
+      "w": 128,
+      "h": 122
+    },
+    {
+      "index": 11,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/Grid/border",
+      "x": 454,
+      "y": 500,
+      "w": 400,
+      "h": 312
+    },
+    {
+      "index": 12,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/Grid/border",
+      "x": 866,
+      "y": 500,
+      "w": 400,
+      "h": 312
+    },
+    {
+      "index": 13,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/border",
+      "x": 1282,
+      "y": 52,
+      "w": 300,
+      "h": 351
+    },
+    {
+      "index": 14,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/border",
+      "x": 1282,
+      "y": 415,
+      "w": 300,
+      "h": 328
+    },
+    {
+      "index": 15,
+      "kind": "card",
+      "path": "/Border/AdornerDecorator/ContentPresenter/Border/Grid/Grid/Grid/claudeCard",
+      "x": 1282,
+      "y": 755,
+      "w": 300,
+      "h": 57
+    }
+  ],
+  "named": [
+    {
+      "name": "rootBorder",
+      "type": "Border",
+      "x": 0,
+      "y": 0,
+      "w": 1600,
+      "h": 828,
+      "visible": true
+    },
+    {
+      "name": "sheen",
+      "type": "Rectangle",
+      "x": 18,
+      "y": 14,
+      "w": 1564,
+      "h": 798,
+      "visible": true
+    },
+    {
+      "name": "txtToast",
+      "type": "TextBlock",
+      "x": 1368,
+      "y": 20,
+      "w": 0,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "dotNectar",
+      "type": "Ellipse",
+      "x": 1380,
+      "y": 24,
+      "w": 7,
+      "h": 7,
+      "visible": true
+    },
+    {
+      "name": "nectarStatus",
+      "type": "TextBlock",
+      "x": 1394,
+      "y": 20,
+      "w": 186,
+      "h": 15,
+      "visible": true
+    },
+    {
+      "name": "txtPhoneName",
+      "type": "TextBlock",
+      "x": 35,
+      "y": 72,
+      "w": 292,
+      "h": 25,
+      "visible": true
+    },
+    {
+      "name": "fgStatusPill",
+      "type": "Border",
+      "x": 35,
+      "y": 102,
+      "w": 65,
+      "h": 22,
+      "visible": true
+    },
+    {
+      "name": "fgStatusText",
+      "type": "TextBlock",
+      "x": 44,
+      "y": 105,
+      "w": 47,
+      "h": 16,
+      "visible": true
+    },
+    {
+      "name": "txtPhoneStatus",
+      "type": "TextBlock",
+      "x": 35,
+      "y": 128,
+      "w": 292,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "batteryArc",
+      "type": "Path",
+      "x": 337,
+      "y": 65,
+      "w": 84,
+      "h": 84,
+      "visible": true
+    },
+    {
+      "name": "txtBattery",
+      "type": "TextBlock",
+      "x": 363,
+      "y": 97,
+      "w": 31,
+      "h": 21,
+      "visible": true
+    },
+    {
+      "name": "txtCharging",
+      "type": "TextBlock",
+      "x": 395,
+      "y": 99,
+      "w": 0,
+      "h": 16,
+      "visible": true
+    },
+    {
+      "name": "btnWifi",
+      "type": "Button",
+      "x": 35,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 35,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "glyph",
+      "type": "TextBlock",
+      "x": 61,
+      "y": 177,
+      "w": 17,
+      "h": 17,
+      "visible": true
+    },
+    {
+      "name": "label",
+      "type": "TextBlock",
+      "x": 59,
+      "y": 199,
+      "w": 22,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "btnBt",
+      "type": "Button",
+      "x": 113,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 113,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "glyph",
+      "type": "TextBlock",
+      "x": 139,
+      "y": 177,
+      "w": 17,
+      "h": 17,
+      "visible": true
+    },
+    {
+      "name": "label",
+      "type": "TextBlock",
+      "x": 127,
+      "y": 199,
+      "w": 41,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "btnDnd",
+      "type": "Button",
+      "x": 191,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 191,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "glyph",
+      "type": "TextBlock",
+      "x": 218,
+      "y": 177,
+      "w": 17,
+      "h": 17,
+      "visible": true
+    },
+    {
+      "name": "label",
+      "type": "TextBlock",
+      "x": 216,
+      "y": 199,
+      "w": 20,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "btnRinger",
+      "type": "Button",
+      "x": 269,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 269,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "glyph",
+      "type": "TextBlock",
+      "x": 296,
+      "y": 177,
+      "w": 17,
+      "h": 17,
+      "visible": true
+    },
+    {
+      "name": "label",
+      "type": "TextBlock",
+      "x": 291,
+      "y": 199,
+      "w": 27,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "btnFlash",
+      "type": "Button",
+      "x": 347,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 347,
+      "y": 161,
+      "w": 70,
+      "h": 66,
+      "visible": true
+    },
+    {
+      "name": "glyph",
+      "type": "TextBlock",
+      "x": 374,
+      "y": 177,
+      "w": 17,
+      "h": 17,
+      "visible": true
+    },
+    {
+      "name": "label",
+      "type": "TextBlock",
+      "x": 371,
+      "y": 199,
+      "w": 23,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "txtActStatus",
+      "type": "TextBlock",
+      "x": 36,
+      "y": 234,
+      "w": 385,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "notifCard",
+      "type": "Border",
+      "x": 18,
+      "y": 273,
+      "w": 420,
+      "h": 472,
+      "visible": true
+    },
+    {
+      "name": "txtNotifCount",
+      "type": "TextBlock",
+      "x": 357,
+      "y": 288,
+      "w": 0,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 367,
+      "y": 284,
+      "w": 55,
+      "h": 20,
+      "visible": true
+    },
+    {
+      "name": "notifList",
+      "type": "ItemsControl",
+      "x": 33,
+      "y": 312,
+      "w": 390,
+      "h": 306,
+      "visible": true
+    },
+    {
+      "name": "notifEmpty",
+      "type": "TextBlock",
+      "x": 119,
+      "y": 450,
+      "w": 219,
+      "h": 31,
+      "visible": true
+    },
+    {
+      "name": "sendTarget",
+      "type": "TextBlock",
+      "x": 44,
+      "y": 635,
+      "w": 369,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "sendText",
+      "type": "TextBox",
+      "x": 43,
+      "y": 653,
+      "w": 319,
+      "h": 25,
+      "visible": true
+    },
+    {
+      "name": "border",
+      "type": "Border",
+      "x": 43,
+      "y": 653,
+      "w": 319,
+      "h": 25,
+      "visible": true
+    },
+    {
+      "name": "PART_ContentHost",
+      "type": "ScrollViewer",
+      "x": 44,
+      "y": 654,
+      "w": 317,
+      "h": 23,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 368,
+      "y": 653,
+      "w": 45,
+      "h": 25,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 43,
+      "y": 685,
+      "w": 64,
+      "h": 22,
+      "visible": true
+    },
+    {
+      "name": "sendStatus",
+      "type": "TextBlock",
+      "x": 44,
+      "y": 713,
+      "w": 369,
+      "h": 12,
+      "visible": true
+    },
+    {
+      "name": "recvPanel",
+      "type": "StackPanel",
+      "x": 43,
+      "y": 635,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "recvNote",
+      "type": "TextBlock",
+      "x": 43,
+      "y": 635,
+      "w": 0,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "recvHost",
+      "type": "StackPanel",
+      "x": 43,
+      "y": 635,
+      "w": 0,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "bgCard",
+      "type": "Border",
+      "x": 18,
+      "y": 757,
+      "w": 420,
+      "h": 55,
+      "visible": true
+    },
+    {
+      "name": "bgName",
+      "type": "TextBlock",
+      "x": 32,
+      "y": 768,
+      "w": 57,
+      "h": 17,
+      "visible": true
+    },
+    {
+      "name": "bgStatusPill",
+      "type": "Border",
+      "x": 97,
+      "y": 770,
+      "w": 48,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "bgStatusText",
+      "type": "TextBlock",
+      "x": 103,
+      "y": 771,
+      "w": 36,
+      "h": 12,
+      "visible": true
+    },
+    {
+      "name": "bgDetail",
+      "type": "TextBlock",
+      "x": 32,
+      "y": 787,
+      "w": 323,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "bgWifi",
+      "type": "TextBlock",
+      "x": 355,
+      "y": 775,
+      "w": 12,
+      "h": 19,
+      "visible": true
+    },
+    {
+      "name": "bgBt",
+      "type": "TextBlock",
+      "x": 375,
+      "y": 775,
+      "w": 12,
+      "h": 19,
+      "visible": true
+    },
+    {
+      "name": "bgBattery",
+      "type": "TextBlock",
+      "x": 397,
+      "y": 775,
+      "w": 27,
+      "h": 19,
+      "visible": true
+    },
+    {
+      "name": "clockCanvas",
+      "type": "Canvas",
+      "x": 471,
+      "y": 74,
+      "w": 164,
+      "h": 164,
+      "visible": true
+    },
+    {
+      "name": "timeText",
+      "type": "TextBlock",
+      "x": 653,
+      "y": 92,
+      "w": 216,
+      "h": 64,
+      "visible": true
+    },
+    {
+      "name": "dateText",
+      "type": "TextBlock",
+      "x": 655,
+      "y": 157,
+      "w": 214,
+      "h": 19,
+      "visible": true
+    },
+    {
+      "name": "jalaliText",
+      "type": "TextBlock",
+      "x": 655,
+      "y": 177,
+      "w": 214,
+      "h": 16,
+      "visible": true
+    },
+    {
+      "name": "dayText",
+      "type": "TextBlock",
+      "x": 663,
+      "y": 204,
+      "w": 73,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "musicTitle",
+      "type": "TextBlock",
+      "x": 885,
+      "y": 63,
+      "w": 304,
+      "h": 17,
+      "visible": true
+    },
+    {
+      "name": "musicArtist",
+      "type": "TextBlock",
+      "x": 885,
+      "y": 82,
+      "w": 304,
+      "h": 15,
+      "visible": true
+    },
+    {
+      "name": "musicApp",
+      "type": "TextBlock",
+      "x": 885,
+      "y": 98,
+      "w": 304,
+      "h": 12,
+      "visible": true
+    },
+    {
+      "name": "btnMusicMode",
+      "type": "Button",
+      "x": 1197,
+      "y": 63,
+      "w": 49,
+      "h": 20,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 1197,
+      "y": 63,
+      "w": 49,
+      "h": 20,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 883,
+      "y": 128,
+      "w": 30,
+      "h": 18,
+      "visible": true
+    },
+    {
+      "name": "btnMusicPlay",
+      "type": "Button",
+      "x": 918,
+      "y": 128,
+      "w": 30,
+      "h": 18,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 918,
+      "y": 128,
+      "w": 30,
+      "h": 18,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 953,
+      "y": 128,
+      "w": 30,
+      "h": 18,
+      "visible": true
+    },
+    {
+      "name": "musicTrack",
+      "type": "Grid",
+      "x": 997,
+      "y": 118,
+      "w": 228,
+      "h": 38,
+      "visible": true
+    },
+    {
+      "name": "musicProgress",
+      "type": "Border",
+      "x": 997,
+      "y": 134,
+      "w": 0,
+      "h": 6,
+      "visible": true
+    },
+    {
+      "name": "musicArtHost",
+      "type": "Border",
+      "x": 997,
+      "y": 118,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "musicArt",
+      "type": "Image",
+      "x": 997,
+      "y": 118,
+      "w": 0,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "musicTime",
+      "type": "TextBlock",
+      "x": 1234,
+      "y": 130,
+      "w": 17,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "musicList",
+      "type": "StackPanel",
+      "x": 883,
+      "y": 163,
+      "w": 368,
+      "h": 86,
+      "visible": true
+    },
+    {
+      "name": "calMonth",
+      "type": "TextBlock",
+      "x": 471,
+      "y": 282,
+      "w": 350,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "calStrip",
+      "type": "StackPanel",
+      "x": 469,
+      "y": 300,
+      "w": 352,
+      "h": 44,
+      "visible": true
+    },
+    {
+      "name": "weatherHost",
+      "type": "StackPanel",
+      "x": 831,
+      "y": 313,
+      "w": 190,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "rateHost",
+      "type": "StackPanel",
+      "x": 1035,
+      "y": 313,
+      "w": 216,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "vCpu",
+      "type": "TextBlock",
+      "x": 466,
+      "y": 387,
+      "w": 105,
+      "h": 31,
+      "visible": true
+    },
+    {
+      "name": "hostCpu",
+      "type": "Canvas",
+      "x": 466,
+      "y": 440,
+      "w": 105,
+      "h": 30,
+      "visible": true
+    },
+    {
+      "name": "spCpu",
+      "type": "Polyline",
+      "x": 543.2,
+      "y": 440,
+      "w": 105,
+      "h": 29,
+      "visible": true
+    },
+    {
+      "name": "vRam",
+      "type": "TextBlock",
+      "x": 603,
+      "y": 387,
+      "w": 105,
+      "h": 31,
+      "visible": true
+    },
+    {
+      "name": "vRamAmt",
+      "type": "TextBlock",
+      "x": 603,
+      "y": 418,
+      "w": 105,
+      "h": 11,
+      "visible": true
+    },
+    {
+      "name": "hostRam",
+      "type": "Canvas",
+      "x": 603,
+      "y": 440,
+      "w": 105,
+      "h": 30,
+      "visible": true
+    },
+    {
+      "name": "spRam",
+      "type": "Polyline",
+      "x": 680.2,
+      "y": 440,
+      "w": 105,
+      "h": 17,
+      "visible": true
+    },
+    {
+      "name": "gpuLabel",
+      "type": "TextBlock",
+      "x": 740,
+      "y": 375,
+      "w": 105,
+      "h": 12,
+      "visible": true
+    },
+    {
+      "name": "vGpu",
+      "type": "TextBlock",
+      "x": 740,
+      "y": 387,
+      "w": 105,
+      "h": 31,
+      "visible": true
+    },
+    {
+      "name": "vGpuAmt",
+      "type": "TextBlock",
+      "x": 740,
+      "y": 418,
+      "w": 105,
+      "h": 11,
+      "visible": true
+    },
+    {
+      "name": "hostGpu",
+      "type": "Canvas",
+      "x": 740,
+      "y": 440,
+      "w": 105,
+      "h": 30,
+      "visible": true
+    },
+    {
+      "name": "spGpu",
+      "type": "Polyline",
+      "x": 817.2,
+      "y": 440,
+      "w": 105,
+      "h": 29,
+      "visible": true
+    },
+    {
+      "name": "tempCpuText",
+      "type": "TextBlock",
+      "x": 889,
+      "y": 389,
+      "w": 31,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "tempGpuText",
+      "type": "TextBlock",
+      "x": 889,
+      "y": 405,
+      "w": 32,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "hostTemp",
+      "type": "Canvas",
+      "x": 877,
+      "y": 438,
+      "w": 104,
+      "h": 24,
+      "visible": true
+    },
+    {
+      "name": "spCpuTemp",
+      "type": "Polyline",
+      "x": 953.5,
+      "y": 438,
+      "w": 104,
+      "h": 23,
+      "visible": true
+    },
+    {
+      "name": "spGpuTemp",
+      "type": "Polyline",
+      "x": 953.5,
+      "y": 438,
+      "w": 104,
+      "h": 23,
+      "visible": true
+    },
+    {
+      "name": "vDisk",
+      "type": "TextBlock",
+      "x": 1013,
+      "y": 387,
+      "w": 105,
+      "h": 31,
+      "visible": true
+    },
+    {
+      "name": "hostDisk",
+      "type": "Canvas",
+      "x": 1013,
+      "y": 440,
+      "w": 105,
+      "h": 30,
+      "visible": true
+    },
+    {
+      "name": "spDisk",
+      "type": "Polyline",
+      "x": 1090.2,
+      "y": 440,
+      "w": 105,
+      "h": 29,
+      "visible": true
+    },
+    {
+      "name": "netIface",
+      "type": "TextBlock",
+      "x": 1172,
+      "y": 375,
+      "w": 14,
+      "h": 11,
+      "visible": true
+    },
+    {
+      "name": "vNet",
+      "type": "TextBlock",
+      "x": 1150,
+      "y": 387,
+      "w": 104,
+      "h": 27,
+      "visible": true
+    },
+    {
+      "name": "hostNet",
+      "type": "Canvas",
+      "x": 1150,
+      "y": 438,
+      "w": 104,
+      "h": 30,
+      "visible": true
+    },
+    {
+      "name": "spNet",
+      "type": "Polyline",
+      "x": 1226.5,
+      "y": 438,
+      "w": 104,
+      "h": 29,
+      "visible": true
+    },
+    {
+      "name": "lvRam",
+      "type": "ListView",
+      "x": 469,
+      "y": 532,
+      "w": 370,
+      "h": 268,
+      "visible": true
+    },
+    {
+      "name": "Bd",
+      "type": "ListBoxChrome",
+      "x": 469,
+      "y": 532,
+      "w": 370,
+      "h": 268,
+      "visible": true
+    },
+    {
+      "name": "PART_ScrollContentPresenter",
+      "type": "ScrollContentPresenter",
+      "x": 469,
+      "y": 552,
+      "w": 370,
+      "h": 248,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 552,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 580,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 608,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 636,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 664,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 692,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 720,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 748,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 776,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 469,
+      "y": 804,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "PART_HorizontalScrollBar",
+      "type": "ScrollBar",
+      "x": 469,
+      "y": 532,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "PART_VerticalScrollBar",
+      "type": "ScrollBar",
+      "x": 469,
+      "y": 532,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "lvCpu",
+      "type": "ListView",
+      "x": 881,
+      "y": 532,
+      "w": 370,
+      "h": 268,
+      "visible": true
+    },
+    {
+      "name": "Bd",
+      "type": "ListBoxChrome",
+      "x": 881,
+      "y": 532,
+      "w": 370,
+      "h": 268,
+      "visible": true
+    },
+    {
+      "name": "PART_ScrollContentPresenter",
+      "type": "ScrollContentPresenter",
+      "x": 881,
+      "y": 552,
+      "w": 370,
+      "h": 248,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 552,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 580,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 608,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 636,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 664,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 692,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 720,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 748,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 776,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "row",
+      "type": "Border",
+      "x": 881,
+      "y": 804,
+      "w": 370,
+      "h": 28,
+      "visible": true
+    },
+    {
+      "name": "PART_HorizontalScrollBar",
+      "type": "ScrollBar",
+      "x": 881,
+      "y": 532,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "PART_VerticalScrollBar",
+      "type": "ScrollBar",
+      "x": 881,
+      "y": 532,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "rightCol",
+      "type": "Grid",
+      "x": 1282,
+      "y": 52,
+      "w": 300,
+      "h": 760,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 1522,
+      "y": 64,
+      "w": 45,
+      "h": 18,
+      "visible": true
+    },
+    {
+      "name": "siteHost",
+      "type": "StackPanel",
+      "x": 1296,
+      "y": 88,
+      "w": 272,
+      "h": 303,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 1522,
+      "y": 427,
+      "w": 45,
+      "h": 18,
+      "visible": true
+    },
+    {
+      "name": "pinsHost",
+      "type": "WrapPanel",
+      "x": 1296,
+      "y": 451,
+      "w": 272,
+      "h": 280,
+      "visible": true
+    },
+    {
+      "name": "claudeCard",
+      "type": "Border",
+      "x": 1282,
+      "y": 755,
+      "w": 300,
+      "h": 57,
+      "visible": true
+    },
+    {
+      "name": "claudeStatus",
+      "type": "TextBlock",
+      "x": 1509,
+      "y": 768,
+      "w": 0,
+      "h": 12,
+      "visible": true
+    },
+    {
+      "name": "btnClaudeRefresh",
+      "type": "Button",
+      "x": 1515,
+      "y": 767,
+      "w": 24,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 1515,
+      "y": 767,
+      "w": 24,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "bd",
+      "type": "Border",
+      "x": 1543,
+      "y": 767,
+      "w": 24,
+      "h": 14,
+      "visible": true
+    },
+    {
+      "name": "claudeScroll",
+      "type": "ScrollViewer",
+      "x": 1296,
+      "y": 787,
+      "w": 272,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "claudeHost",
+      "type": "StackPanel",
+      "x": 1296,
+      "y": 787,
+      "w": 272,
+      "h": 13,
+      "visible": true
+    },
+    {
+      "name": "profileOverlay",
+      "type": "Grid",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "profileTitle",
+      "type": "TextBlock",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "addSiteOverlay",
+      "type": "Grid",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "siteNameBox",
+      "type": "TextBox",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "siteUrlBox",
+      "type": "TextBox",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "siteAddStatus",
+      "type": "TextBlock",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "claudeOverlay",
+      "type": "Grid",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "claudeUrlBox",
+      "type": "TextBox",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "claudeTokenBox",
+      "type": "TextBox",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": true
+    },
+    {
+      "name": "claudeSaveStatus",
+      "type": "TextBlock",
+      "x": 1282,
+      "y": 52,
+      "w": 0,
+      "h": 0,
+      "visible": false
+    },
+    {
+      "name": "catCanvas",
+      "type": "Canvas",
+      "x": 2,
+      "y": 2,
+      "w": 1596,
+      "h": 824,
+      "visible": true
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
     <UseWPF>true</UseWPF>
     <UseWindowsForms>true</UseWindowsForms>
@@ -15,12 +15,16 @@
     <Platforms>AnyCPU;x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <ServerGarbageCollection>false</ServerGarbageCollection>
+    <!-- WFAC010 is a Windows Forms analyzer: it wants DPI settings moved out of the
+         manifest. This is a WPF-first app (WinForms is only the tray icon), and WPF's
+         supported way is per-monitor-v2 in the manifest plus Win32.SetPerMonitorV2()
+         before the first window. Keep the manifest, silence the false positive. -->
+    <NoWarn>$(NoWarn);WFAC010;WFO0003</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <Using Remove="System.Drawing" />
     <Using Remove="System.Windows.Forms" />
   </ItemGroup>
-  <ItemGroup>
-    <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="8.0.1" />
-  </ItemGroup>
+  <!-- No PackageReference for System.Diagnostics.PerformanceCounter on .NET 10:
+       the SDK ships it in the shared framework and NU1510 fails the build otherwise. -->
 </Project>
