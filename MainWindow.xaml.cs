@@ -480,8 +480,17 @@ public partial class MainWindow : Window
         var now = DateTime.Now;
         timeText.Text = now.ToString("HH:mm:ss");
         dateText.Text = now.ToString("dddd, d MMMM yyyy");
-        var (jy, jm, jd) = ToJalali(now);
-        jalaliText.Text = jd + " " + JalaliMonths[jm - 1] + " " + jy;
+        if (UsesPersianCalendar)
+        {
+            var (jy, jm, jd) = ToJalali(now);
+            jalaliText.Text = jd + " " + JalaliMonths[jm - 1] + " " + jy;
+            jalaliText.Visibility = Visibility.Visible;
+        }
+        else
+        {
+            jalaliText.Text = "";
+            jalaliText.Visibility = Visibility.Collapsed;
+        }
         if (_calendarDay != now.Date) { _calendarDay = now.Date; BuildCalendar(); }
         UpdateHost(now);
         dayText.Text = now.ToString("yyyy") + "  -  week " + System.Globalization.ISOWeek.GetWeekOfYear(now);

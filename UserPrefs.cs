@@ -63,7 +63,9 @@ public class RatePrefs
 
 /// <summary>
 /// Gregorian plus ISO week are always shown. A secondary calendar is optional:
-/// none (default), persian, islamic or umalqura.
+/// "none" (default) or "persian". Other calendars (Hijri, Um al-Qura, ...) need
+/// month names per locale and land with the Settings window; an unknown value
+/// falls back to Gregorian rather than guessing.
 /// </summary>
 public class CalendarPrefs
 {
