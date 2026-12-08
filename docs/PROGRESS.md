@@ -3,6 +3,57 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - Phases 5, 9 and 10 closed out; the publish checklist written
+
+**LibertyDesk (owner's clarification).** It is his own software, written for personal use
+and authorised here, so decision D13 is closed: the dependency is cleared for this project,
+`package-release.ps1` includes it by default and *says so* on every run instead of
+refusing, and `-NoEarbuds` builds without it. Whether LibertyDesk itself ever gets a
+LICENSE file and goes public remains his separate call.
+
+**Phase 5 - the settings surface.**
+- **Motion page**: level (Full / Reduced / Off / Follow Windows), speed (0.5-2) and a
+  Preview that fades the panel once. `MotionGate` turns the level plus the Windows switch
+  into one decision, every duration now runs through the speed multiplier, and Reduced keeps
+  the fade while dropping movement and capping itself at 83 ms.
+- **Shortcuts page**: a global show/hide hotkey (letters, digits, F1-F24 with modifiers),
+  registered on request, refused politely when another program owns it, unregistered at
+  exit - the same toggle the tray already uses. `Ctrl+Alt+Space` is deliberately not offered.
+- **Advanced page**: reset everything (the reversible `.bak` move), open the logs, and a
+  pointer at `--safe-mode`.
+- **`SettingsDocumentationTests`**: every key the documentation shows in JSON must exist in
+  the model at the level the document puts it. It found real drift on its first run (a
+  monitor name read as a key; a plaintext token still documented in `prefs.json` after it
+  moved to the secret store) - both fixed. Dictionary keys are the user's own, so only their
+  values are checked.
+
+**Phase 9 - the stranger-facing docs.** `GETTING-STARTED` (zip to panel), `TROUBLESHOOTING`
+(three commands, then symptom tables for the phone, the panel and the earbuds),
+`COMPATIBILITY`, `LAYOUT-AND-FORM-FACTORS`, `MOTION`, `PRIVACY` (every file, every host,
+every default). `CODE_OF_CONDUCT` (Contributor Covenant 2.1). `tools/check-links.ps1` now
+runs in CI: **23 local links across 30 files, all resolve**, so a renamed doc cannot leave a
+dead link behind.
+
+**Phase 10 - repository health.** Issue forms for bugs, features and widget requests (they
+ask for the version, Windows build, NectarLink version, monitors/DPI and the redacted
+diagnostics bundle), a pull request template that demands the verification that was actually
+run, CODEOWNERS, dependabot. `scrub-check` skips CODEOWNERS: naming the repository owner is
+the file's purpose and the handle is public by construction there.
+
+**Deliverables.** `PUBLISH_CHECKLIST.md` mirrors the Definition of Done item by item with
+evidence and names the gaps; `private/DRAFTS.md` holds the Discussion post and the issue
+draft for the NectarLink project, ready but **not posted** - that is the owner's call.
+
+**Verification (all green):** 0 warnings in both build variants; **93/93 tests** with
+LibertyDesk.Core, **75/75** without; scrub clean; 23/23 links; `e2e-chat` chat and fallback
+PASS; release package 72.4 MB with `SHA256SUMS`.
+
+**Still open** (tracked in `PUBLISH_CHECKLIST.md`): the first-run connection checklist,
+privacy mode and hide-on-lock, the rest of the settings matrix and the key-to-control half
+of the parity test, unit tests for the flash trigger, the full motion catalogue, the sprite
+pipeline for the cat, the full-history secret scan before any push, CI on a real remote, the
+"fresh agent adds a widget" run, and everything in `MANUAL_QA.md`.
+
 ## 2026-12-08 - Phase 5 (first slice), release guard, contributor guide
 
 - **Settings search.** A box in the header filters **every page at once** by label or help

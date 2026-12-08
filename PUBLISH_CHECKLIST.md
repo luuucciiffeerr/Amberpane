@@ -1,0 +1,83 @@
+# Publish checklist
+
+The Definition of Done from `private/PUBLISH_MASTER.md`, section 17, with the current
+state and the evidence. Updated as phases close.
+
+Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **[ ]** not done.
+
+## Done
+
+- [x] **D1-D7 settled and logged** - decisions D0 to D14 in `docs/DECISIONS.md`; name
+      collision checks recorded in D1 (GitHub, NuGet, winget). *The Microsoft Store name
+      check is only needed if a Store listing is ever attempted.*
+- [x] **No personal or regional values in tracked files** - `tools/scrub-check.ps1` runs in
+      CI and prints `clean`; secrets are DPAPI-protected in `secrets.dat` and a test proves
+      a token is in neither `prefs.json` nor an export. *(The full-history secret scan still
+      has to run before the first push - see Open.)*
+- [x] **net10.0-windows, warnings as errors, tests green** - 0 warnings and 93/93 tests in
+      both build variants (with and without LibertyDesk.Core).
+- [x] **Classic reproduces the original layout** - 17/17 rectangles match the preset table
+      from the real dump, and a settings file from before modes existed computes the exact
+      rectangle the old code did (test + dump on the machine).
+- [x] **Four form factors** - wallpaper, floating, island and dock verified at 100 % and
+      150 % on two real monitors, with a live-cursor hover test for the island and an
+      end-to-end click test in floating mode. Wallpaper still obeys every hard rule: work
+      area only, behind windows, no taskbar entry, never topmost by default. *Vertical edges
+      for the bar and island are deferred with the reason recorded in D14.*
+- [x] **Size and placement configurable** - monitor, anchor, offsets, three size modes,
+      margin, keep-clear zones and per-monitor remembered rectangles, all unit-tested.
+- [x] **Repo health files** - issue forms (bug, feature, widget), pull request template,
+      CODEOWNERS, dependabot, code of conduct, and CI covering build, tests, scrub, links
+      and the composer end-to-end.
+- [x] **Release dry-run** - `tools/package-release.ps1` produces
+      `Amberpane-0.1.0-win-x64.zip` (72.4 MB) and `SHA256SUMS.txt`, uploads nothing, and
+      says whether the earbuds dependency is in the build.
+- [x] **`docs/MANUAL_QA.md`** - the owner's checks, including the earbuds, the four form
+      factors and the settings actions.
+
+## Mostly done
+
+- [~] **All widgets behind the widget contract** - the catalog, the preset tables and
+      `IsWidgetEnabled` are in place and the earbuds stage is proven to do nothing when
+      disabled. *Gap: no test asserts zero subscriptions for every widget.*
+- [~] **Settings window** - search, revert (per row and whole window), export/import,
+      live apply, and the Motion, Shortcuts and Advanced pages are in; a docs-to-model
+      parity test is green. *Gap: the rest of the settings matrix (9.3) and the
+      key-to-control half of the parity test.*
+- [~] **"Open NectarLink"** - located by process, registry, shortcut or install folder,
+      launched or focused, honest when not installed, and a button on the panel. *Gap: the
+      tray and hotkey surfaces, and the not-installed tooltip wording.*
+- [~] **Notification flash** - one soft pulse, burst coalescing, DND and fullscreen
+      suppression, reduced-motion path, and a Preview button all exist. *Gap: unit tests for
+      the trigger logic (first-poll seed, update vs new, cooldown).*
+- [~] **Motion system** - tokens in one place, level and speed gating, reduced-motion
+      behaviour, and the idle gate measured (0.85 % against a 0.94 % baseline). *Gap: the
+      full catalogue (hover lift, press, number tween, ring sweep, skeleton) and the
+      60-second soak with triggers.*
+- [~] **Pixel cat** - roams card borders with the original code-drawn art. *Gap: the
+      reviewable sprite pipeline, the settings (size, speed, behaviour) and the contact
+      sheet review.*
+- [~] **Docs** - getting started, configuration, layout, motion, privacy, troubleshooting,
+      compatibility, architecture, adding a widget, contributing, security, decisions,
+      progress, manual QA, changelog, code of conduct. *Gap: generated-from-schema settings
+      docs (the parity test covers drift instead) and the "fresh agent adds a widget" run.*
+- [~] **Deliverables** - this checklist and the manual QA list exist. *Gap: the drafts for
+      a NectarLink Discussion/issue (`private/DRAFTS.md`).*
+
+## Open
+
+- [ ] **First-run connection checklist** (plan 6.0) - not built.
+- [ ] **Privacy mode and hide-on-lock** - demo mode, log redaction and the redacted
+      diagnostics bundle exist; the hide-bodies/blur modes and lock detection do not.
+- [ ] **Full-history secret scan** (gitleaks) before the first push.
+- [ ] **CI on a real remote** - the workflow is written and validated by running the same
+      commands locally, but has never executed on GitHub because no remote exists yet.
+- [ ] **The "add a widget" acceptance run** - a fresh agent session given only
+      `docs/ADDING-A-WIDGET.md` should add the sample widget; that run has not happened.
+- [ ] **Owner QA** - everything in `docs/MANUAL_QA.md`.
+
+## Go gates (nothing happens without the owner's explicit "go")
+
+Nothing is pushed, tagged, opened as an issue or discussion, or submitted to any store
+without him saying so. Current state: **no git remote is configured**, nothing has been
+pushed, and every commit is local.
