@@ -116,4 +116,249 @@ public static class Motion
         };
         element.BeginAnimation(UIElement.OpacityProperty, fade);
     }
+
+    // ---------------- the catalogue (plan 11.3) ----------------
+    // Every entry animates Opacity and/or RenderTransform, finishes, and releases the
+    // animation, so the compositor goes idle. The numbers a caller can read without
+    // starting anything are properties, which is what makes them testable and what keeps
+    // a reduced-motion or animations-off system from moving anything at all.
+
+    /// <summary>How far a new card rises into place: 10 px (spec 6.2), or nowhere.</summary>
+    public static double EnterOffset => Enabled && !Reduced ? 10 : 0;
+
+    /// <summary>How far a hover lifts a card: 2 px, and never a shadow.</summary>
+    public static double HoverLiftPx => Enabled && !Reduced ? -2 : 0;
+
+    /// <summary>How far a press sinks: 0.98 scale, or 1 (no change) when motion is off.</summary>
+    public static double PressScale => Enabled && !Reduced ? 0.98 : 1.0;
+
+    /// <summary>How long a number takes to tween to its new value: 167 ms.</summary>
+    public static TimeSpan TweenDuration =>
+        Enabled && !Reduced ? Scaled(TimeSpan.FromMilliseconds(167)) : TimeSpan.Zero;
+
+    /// <summary>New-card entrance: opacity 0 to 1 and translateY 10 to 0, 250 ms.</summary>
+    public static void EnterFromBelow(UIElement element)
+    {
+        var offset = EnterOffset;
+        if (!Enabled || offset == 0)
+        {
+            element.Opacity = 1;
+            return;
+        }
+
+        var d = Scaled(TimeSpan.FromMilliseconds(250));
+        var move = new TranslateTransform(0, offset);
+        element.RenderTransform = move;
+        element.Opacity = 0;
+
+        var fade = new DoubleAnimation(0, 1, d) { EasingFunction = Decelerate };
+        var slide = new DoubleAnimation(offset, 0, d) { EasingFunction = Decelerate };
+        fade.Completed += (_, _) =>
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            slide.BeginAnimation(TranslateTransform.YProperty, null);
+            element.Opacity = 1;
+            element.RenderTransform = null;
+        };
+        element.BeginAnimation(UIElement.OpacityProperty, fade);
+        move.BeginAnimation(TranslateTransform.YProperty, slide);
+    }
+
+    /// <summary>
+    /// Hover lift: 2 px up while the pointer is on the card, back down when it leaves.
+    /// A card that already carries its own transform keeps it - this helper only takes
+    /// over when there is nothing to fight with.
+    /// </summary>
+    public static void HoverLift(UIElement element, bool hovering)
+    {
+        var dy = hovering ? HoverLiftPx : 0;
+        var current = element.RenderTransform;
+        if (current is not null and not TranslateTransform) return;
+
+        var move = current as TranslateTransform ?? new TranslateTransform();
+        element.RenderTransform = move;
+
+        if (!Enabled)
+        {
+            move.BeginAnimation(TranslateTransform.YProperty, null);
+            move.Y = dy;
+            return;
+        }
+
+        var anim = new DoubleAnimation(dy, Scaled(Durations.Fast)) { EasingFunction = Standard };
+        anim.Completed += (_, _) => move.BeginAnimation(TranslateTransform.YProperty, null);
+        move.BeginAnimation(TranslateTransform.YProperty, anim);
+    }
+
+    /// <summary>
+    /// Press feedback: 0.98 for 83 ms, then released. The release is started from the
+    /// first animation's completion - two animations queued on the same property would
+    /// cancel each other, and the card would never come back up.
+    /// </summary>
+    public static void Press(UIElement element)
+    {
+        var target = PressScale;
+        if (target == 1.0)
+        {
+            element.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            element.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            return;
+        }
+
+        var scale = element.RenderTransform as ScaleTransform ?? new ScaleTransform(1, 1);
+        element.RenderTransform = scale;
+
+        var down = new DoubleAnimation(1, target, Scaled(TimeSpan.FromMilliseconds(83)))
+        {
+            EasingFunction = Standard,
+        };
+        down.Completed += (_, _) =>
+        {
+            var up = new DoubleAnimation(target, 1, Scaled(Durations.Fast)) { EasingFunction = Decelerate };
+            up.Completed += (_, _) =>
+            {
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                scale.ScaleX = 1;
+                scale.ScaleY = 1;
+            };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, up);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, up);
+        };
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, down);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, down);
+    }
+
+    /// <summary>
+    /// A number changing: the old value is left alone and only a new value moves, so a
+    /// card that redraws every second does not tween every second.
+    /// </summary>
+    public static bool ShouldTween(string? previous, string? current) =>
+        previous is not null && current is not null &&
+        !string.Equals(previous, current, StringComparison.Ordinal) &&
+        TweenDuration > TimeSpan.Zero;
+
+    /// <summary>
+    /// Ring progress on a circle: animates StrokeDashOffset, never the geometry, so the
+    /// layout never runs during the animation.
+    /// </summary>
+    public static void RingSweep(System.Windows.Shapes.Shape ring, double from, double to)
+    {
+        if (ring is null) return;
+        if (!Enabled || from == to)
+        {
+            ring.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, null);
+            ring.StrokeDashOffset = to;
+            return;
+        }
+
+        var anim = new DoubleAnimation(from, to, Scaled(Durations.Slow)) { EasingFunction = Decelerate };
+        anim.Completed += (_, _) =>
+            ring.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, null);
+        ring.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, anim);
+    }
+
+    /// <summary>
+    /// Loading shimmer, and only for loading: the animation carries its own time limit, so
+    /// a hung request cannot leave a clock running behind it.
+    /// </summary>
+    public static void SkeletonShimmer(UIElement element, TimeSpan? cap = null)
+    {
+        if (element is null) return;
+        if (!Enabled)
+        {
+            element.Opacity = 1;
+            return;
+        }
+
+        var limit = cap ?? TimeSpan.FromSeconds(8);
+        if (limit <= TimeSpan.Zero) { element.Opacity = 1; return; }
+
+        var fade = new DoubleAnimation(0.4, 1.0, Scaled(TimeSpan.FromMilliseconds(900)))
+        {
+            AutoReverse = true,
+            RepeatBehavior = new RepeatBehavior(limit),
+            EasingFunction = Standard,
+        };
+        fade.Completed += (_, _) =>
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            element.Opacity = 1;
+        };
+        element.Opacity = 0.4;
+        element.BeginAnimation(UIElement.OpacityProperty, fade);
+    }
+
+    /// <summary>Page or preset change: the old view out, the new one in and slightly up.</summary>
+    public static void CrossFadeSlide(UIElement leaving, UIElement arriving)
+    {
+        if (leaving is not null) FadeOut(leaving, Durations.Fast);
+        if (arriving is not null)
+        {
+            arriving.Visibility = Visibility.Visible;
+            EnterFromBelow(arriving);
+        }
+    }
+
+    /// <summary>
+    /// Settle after a layout change: a small rise into place with a back ease. Used once
+    /// per change, never per frame - a window that resizes does it with a single
+    /// SetWindowPos before this runs.
+    /// </summary>
+    public static void LayoutSettle(UIElement element)
+    {
+        if (!Enabled || Reduced) { element.Opacity = 1; return; }
+
+        var ease = new BackEase { Amplitude = 0.6, EasingMode = EasingMode.EaseOut };
+        ease.Freeze();
+        var d = Scaled(Durations.Settle);
+        var move = new TranslateTransform(0, 4);
+        element.RenderTransform = move;
+        element.Opacity = 0.65;
+
+        var fade = new DoubleAnimation(0.65, 1, d) { EasingFunction = ease };
+        var slide = new DoubleAnimation(4, 0, d) { EasingFunction = ease };
+        fade.Completed += (_, _) =>
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            slide.BeginAnimation(TranslateTransform.YProperty, null);
+            element.Opacity = 1;
+            element.RenderTransform = null;
+        };
+        element.BeginAnimation(UIElement.OpacityProperty, fade);
+        move.BeginAnimation(TranslateTransform.YProperty, slide);
+    }
+
+    /// <summary>Toggle thumb: a quick pop so the switch reads as having been thrown.</summary>
+    public static void ToggleThumb(UIElement thumb)
+    {
+        if (thumb is null) return;
+        if (!Enabled || Reduced)
+        {
+            thumb.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+            thumb.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+            return;
+        }
+
+        var scale = thumb.RenderTransform as ScaleTransform ?? new ScaleTransform(1, 1);
+        thumb.RenderTransform = scale;
+
+        var pop = new DoubleAnimation(1, 1.15, Scaled(Durations.Fast)) { EasingFunction = Decelerate };
+        pop.Completed += (_, _) =>
+        {
+            var back = new DoubleAnimation(1.15, 1, Scaled(Durations.Normal)) { EasingFunction = Standard };
+            back.Completed += (_, _) =>
+            {
+                scale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+                scale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+                scale.ScaleX = 1;
+                scale.ScaleY = 1;
+            };
+            scale.BeginAnimation(ScaleTransform.ScaleXProperty, back);
+            scale.BeginAnimation(ScaleTransform.ScaleYProperty, back);
+        };
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+    }
+
 }
