@@ -3,6 +3,30 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - First-run connection checklist, and four overlays that were in the wrong column
+
+**The checklist (plan 6.0).** An offline card with no explanation is the worst first-run
+experience this panel can offer, so it now opens a checklist once on a first run where the
+phone half cannot work yet, and re-runs on demand from Settings -> Integrations. Every line
+is checked against the real state rather than assumed: NectarLink installed (its executable,
+found where it actually lives), running, agent token read, `/v2/status` answered, phone
+paired and online. Each row says why in plain language and carries a button where a button
+can help - open NectarLink, open the releases page. The summary counts the misses. It never
+reopens on its own after the first run, and the PC half is explicitly stated to work with
+none of it.
+
+**A pre-existing layout bug found on the way.** The checklist rendered inside the right-hand
+rail. Tracing the nesting showed the cause was not the new overlay: `claudeOverlay`,
+`profileOverlay`, `addSiteOverlay` and the new `connectOverlay` were all nested inside
+`rightCol` - a single-column rail - so the profile menu, the add-site dialog and the Claude
+panel had been squeezed into that column all along. All four were moved to panel level with
+an explicit `Grid.ColumnSpan`, and the checklist now covers the whole panel.
+
+**Verified:** built with 0 warnings; 105/105 tests; scrub clean; screenshots in both states
+(NectarLink present: 4 green with the phone offline and named; empty data folder: token and
+API rows fail with the real reason), plus a log line recording what the checklist saw so a
+future disagreement between state and drawing can be settled from the file rather than a
+preview.
 ## 2026-12-08 - SoundcoreDesk: the dependency is now the public MIT library
 
 The owner published the Soundcore client as

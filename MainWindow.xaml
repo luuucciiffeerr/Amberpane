@@ -1,4 +1,4 @@
-﻿<Window x:Class="Amberpane.MainWindow"
+<Window x:Class="Amberpane.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Amberpane" Width="1600" Height="828"
@@ -789,8 +789,14 @@
             </Grid>
           </Border>
 
+
+
+          <!-- first-run connection checklist: what is missing between this panel and the
+               phone, in plain language, with a button that fixes or explains each line -->
+
+        </Grid>
           <!-- in-panel add-site dialog -->
-          <Grid x:Name="addSiteOverlay" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="21">
+          <Grid x:Name="addSiteOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="6" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="21">
             <Border VerticalAlignment="Center" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="14,12">
               <StackPanel>
@@ -811,9 +817,8 @@
               </StackPanel>
             </Border>
           </Grid>
-
           <!-- in-panel claude-monitor settings -->
-          <Grid x:Name="claudeOverlay" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="22">
+          <Grid x:Name="claudeOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="6" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="22">
             <Border VerticalAlignment="Center" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="14,12">
               <StackPanel>
@@ -835,9 +840,50 @@
               </StackPanel>
             </Border>
           </Grid>
+          <Grid x:Name="connectOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="6" Grid.RowSpan="3" Background="#E60A1108"
+                Visibility="Collapsed" Panel.ZIndex="70">
+            <Border VerticalAlignment="Center" HorizontalAlignment="Center" Width="540"
+                    MaxHeight="660" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="18,16">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                  <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
 
+                <TextBlock x:Name="connectTitle" Text="Connecting to NectarLink"
+                           FontSize="15" FontWeight="SemiBold"/>
+                <TextBlock x:Name="connectIntro" Grid.Row="1" Text="" FontSize="11"
+                           Foreground="{DynamicResource DimBrush}" TextWrapping="Wrap"
+                           Margin="0,5,0,0"/>
+
+                <ScrollViewer Grid.Row="2" MaxHeight="420" VerticalScrollBarVisibility="Auto"
+                              HorizontalScrollBarVisibility="Disabled" Margin="0,12,0,0">
+                  <StackPanel x:Name="connectList"/>
+                </ScrollViewer>
+
+                <Grid Grid.Row="3" Margin="0,14,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Button x:Name="btnConnectNectar" Content="Open NectarLink"
+                          Click="ConnectNectar_Click" Style="{StaticResource MiniButton}"
+                          Padding="10,4" Margin="0,0,8,0"/>
+                  <Button Grid.Column="2" Content="Re-check" Click="ConnectRetry_Click"
+                          Style="{StaticResource MiniButton}" Padding="10,4" Margin="0,0,8,0"/>
+                  <Button Grid.Column="3" Content="Close" Click="ConnectClose_Click"
+                          Style="{StaticResource MiniButton}" Padding="10,4"/>
+                </Grid>
+              </Grid>
+            </Border>
+          </Grid>
           <!-- in-panel profile menu (no separate window / popup) -->
-          <Grid x:Name="profileOverlay" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="20">
+          <Grid x:Name="profileOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="6" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="20">
             <Border VerticalAlignment="Top" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="12,10">
               <Grid>
@@ -861,7 +907,6 @@
               </Grid>
             </Border>
           </Grid>
-        </Grid>
       </Grid>
 
 
