@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -70,6 +71,27 @@ public partial class SettingsWindow : Window
 
     private void BuildPages()
     {
+        _pages.Add(new Page
+        {
+            Title = "General",
+            Glyph = "\uE713",
+            Fields =
+            {
+                Toggle("Start with Windows",
+                    "Adds a shortcut to your Startup folder. No admin rights and no service; turn it off any time.",
+                    () => Autostart.Enabled,
+                    v =>
+                    {
+                        bool ok = v ? Autostart.Enable(out var message) : Autostart.Disable(out message);
+                        SetStatus((ok ? "" : "Failed: ") + message);
+                    }),
+                Action("Copy diagnostics", "Version, OS, monitor count and the last event lines. Notification titles stay hidden.",
+                    CopyDiagnostics, "Copy"),
+                Action("Open the data folder", "Preferences, the encrypted secret store and the logs live here.",
+                    () => OpenFolder(AppData.Dir), "Open folder"),
+            },
+        });
+
         _pages.Add(new Page
         {
             Title = "Integrations",
@@ -495,6 +517,34 @@ public partial class SettingsWindow : Window
     }
 
     private void SetStatus(string text) => statusText.Text = text;
+
+    /// <summary>
+    /// Copies what a support answer needs, and nothing that is private: the version, the
+    /// OS, the monitor count and the last event lines (titles are already redacted by
+    /// default). No paths inside the user profile beyond the data folder.
+    /// </summary>
+    private void CopyDiagnostics()
+    {
+        try
+        {
+            var lines = new List<string>
+            {
+                "Amberpane " + Version,
+                Environment.OSVersion.VersionString ?? "unknown OS",
+                "monitors=" + System.Windows.Forms.Screen.AllScreens.Length,
+                "data=" + AppData.Dir,
+                "",
+            };
+            if (File.Exists(Log.EventPath))
+                lines.AddRange(File.ReadLines(Log.EventPath).TakeLast(20));
+            System.Windows.Clipboard.SetText(string.Join(Environment.NewLine, lines));
+            SetStatus("Diagnostics copied to the clipboard.");
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Could not copy diagnostics: " + ex.Message);
+        }
+    }
 
     private void DataFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(AppData.Dir);
 
