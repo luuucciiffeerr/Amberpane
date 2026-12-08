@@ -233,6 +233,10 @@ public partial class SettingsWindow : Window
                     () => _panel.Config.BarThickness, v => _panel.Config.BarThickness = Math.Clamp(v, 24, 400)),
                 Number("Island opens to", "How much of the work area the island covers when it opens (10 to 100).",
                     () => _panel.Config.IslandExpandPercent, v => _panel.Config.IslandExpandPercent = Math.Clamp(v, 10, 100)),
+                Number("Island pill width", "How wide the island is before it opens, in pixels (120 to 800).",
+                    () => _panel.Config.PillWidth, v => _panel.Config.PillWidth = Math.Clamp(v, 120, 800)),
+                Number("Island pill height", "How tall the island is, in pixels (28 to 200).",
+                    () => _panel.Config.PillHeight, v => _panel.Config.PillHeight = Math.Clamp(v, 28, 200)),
                 Text("Keep-clear zones",
                     "Rectangles the panel shrinks away from instead of covering, written as x,y,w,h in work-area pixels separated by semicolons - for example 0,700,1600,128 for a strip along the bottom.",
                     () => string.Join("; ", _panel.Config.KeepClear.Select(z =>

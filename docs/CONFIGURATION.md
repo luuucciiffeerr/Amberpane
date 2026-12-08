@@ -233,6 +233,9 @@ Optional, read once at startup from the data folder (then from next to the exe):
   a side bar needs a portrait layout that is not shipped yet.
 - `islandExpandPercent`: how much of the work area the island opens into; it always keeps the
   panel's own aspect so nothing is stretched.
+- `pillWidth`, `pillHeight`: how big the island is *before* it opens, in pixels. Settings
+  clamps them to 120-800 and 28-200; the placement code clamps again to the screen it lands
+  on, so a hand-edited value that is too large for a monitor cannot push the pill off it.
 - `keepClear`: rectangles the panel shrinks away from instead of covering, in work-area
   pixels. Edited from Settings > Layout as `x,y,w,h` zones separated by semicolons.
 - `floatingRects`: where the user left a floating window, per monitor device name; written

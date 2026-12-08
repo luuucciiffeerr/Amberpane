@@ -45,9 +45,12 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       all 18 widgets off means **0 HTTP requests** to NectarLink, defaults means 8, so the
       zero is the gate and not a broken probe.
 - [~] **Settings window** - search, revert (per row and whole window), export/import,
-      live apply, and the Motion, Shortcuts and Advanced pages are in; a docs-to-model
-      parity test is green. *Gap: the rest of the settings matrix (9.3) and the
-      key-to-control half of the parity test.*
+      live apply, and the Motion, Shortcuts and Advanced pages are in; both parity tests
+      are green: docs-to-model, and model-to-control (`SettingsUiParityTests` reflects
+      every settable key and fails if the settings window does not reference it, with each
+      exception listed and its reason - it found two unreachable keys and added rows for
+      them). *Gap: the rest of the settings matrix (9.3) - themes and backgrounds,
+      notification grouping, process-table options, per-phone behaviour.*
 - [~] **"Open NectarLink"** - located by process, registry, shortcut or install folder,
       launched or focused, honest when not installed, and a button on the panel. *Gap: the
       tray and hotkey surfaces, and the not-installed tooltip wording.*
@@ -57,16 +60,20 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       Windows animations, fullscreen, network off, cooldown coalescing, and the clamp that
       stops a hand-edited zero cooldown from becoming a strobe (12 tests).
 - [~] **Motion system** - tokens in one place, level and speed gating, reduced-motion
-      behaviour, and the idle gate measured (0.85 % against a 0.94 % baseline). *Gap: the
-      full catalogue (hover lift, press, number tween, ring sweep, skeleton) and the
-      60-second soak with triggers.*
-- [~] **Pixel cat** - roams card borders with the original code-drawn art. *Gap: the
-      reviewable sprite pipeline, the settings (size, speed, behaviour) and the contact
-      sheet review.*
+      behaviour, the full catalogue (enter, hover lift, press, number tween, ring sweep,
+      skeleton, cross-fade, layout settle, toggle thumb) implemented through helpers with
+      their decisions tested, and the idle gate measured (0.85 % against a 0.94 % baseline).
+      *Gap: wiring the catalogue into every control, and the 60-second soak with triggers.*
+- [~] **Pixel cat** - drawn from the sprite sheet in `assets/cat/` (text grids, palette,
+      generator, contact sheet, 8 frames at 24x24), whole-pixel scaling from the monitor
+      scale, a tested schedule for sit/nap/walk, stands down in full screen and in the
+      island and dock, on/off and size settings that apply live (off = zero cat pixels in
+      the frame). *Gap: speed and behaviour settings, and the owner's review of the
+      contact sheet.*
 - [~] **Docs** - getting started, configuration, layout, motion, privacy, troubleshooting,
       compatibility, architecture, adding a widget, contributing, security, decisions,
       progress, manual QA, changelog, code of conduct. *Gap: generated-from-schema settings
-      docs (the parity test covers drift instead) and the "fresh agent adds a widget" run.*
+      docs (the parity test covers drift instead).*
 - [~] **Deliverables** - this checklist and the manual QA list exist. *Gap: the drafts for
       a NectarLink Discussion/issue (`private/DRAFTS.md`).*
 
