@@ -21,7 +21,15 @@ public static class AppData
     private static string LocalAppData =>
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
 
-    public static string Dir => Path.Combine(LocalAppData, ProductName);
+    /// <summary>
+    /// A data folder for this run only (`--fresh-profile &lt;dir&gt;`), so a test never touches
+    /// the real preferences. Set before anything reads or writes the data folder.
+    /// </summary>
+    public static string? OverrideDir { get; set; }
+
+    public static string Dir => OverrideDir is { Length: > 0 } custom
+        ? Path.GetFullPath(custom)
+        : Path.Combine(LocalAppData, ProductName);
     public static string LegacyDir => Path.Combine(LocalAppData, LegacyProductName);
 
     public static string PathOf(string fileName) => Path.Combine(Dir, fileName);

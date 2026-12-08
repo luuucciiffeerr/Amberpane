@@ -11,13 +11,14 @@ namespace Amberpane;
 /// </summary>
 public partial class MainWindow
 {
-    /// <summary>Writes the placement overrides next to the exe. Returns an error, or null.</summary>
+    /// <summary>Writes the placement overrides to the data folder. Returns an error, or null.</summary>
     internal string? SaveConfig()
     {
         try
         {
-            var path = Path.Combine(AppContext.BaseDirectory, "settings.json");
-            File.WriteAllText(path, JsonSerializer.Serialize(Config, new JsonSerializerOptions { WriteIndented = true }));
+            Directory.CreateDirectory(AppData.Dir);
+            File.WriteAllText(AppData.PathOf("settings.json"),
+                JsonSerializer.Serialize(Config, new JsonSerializerOptions { WriteIndented = true }));
             return null;
         }
         catch (Exception ex)
