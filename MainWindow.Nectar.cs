@@ -156,9 +156,11 @@ public partial class MainWindow
 
         // Log arrivals: on the user's crash reports the trigger always looked like
         // "a notification arrived", so the events log needs to show them.
-        foreach (var item in incoming.Where(i => previous.All(p => p.Key != i.Key)))
+        var arrivals = incoming.Where(i => previous.All(p => p.Key != i.Key)).ToList();
+        foreach (var item in arrivals)
             Log.Event("notif", "new from " + (string.IsNullOrWhiteSpace(item.AppName) ? "?" : item.AppName) +
                                 ": " + Trim(item.Title, 48));
+        OnNotificationArrivals(arrivals.Count, ForegroundPhone);
         var keep = new List<NotificationItem>();
         foreach (var item in incoming)
         {

@@ -30,6 +30,7 @@ public partial class SettingsWindow : Window
         public Action<object?> Set = _ => { };
         public string[] Choices = Array.Empty<string>();
         public Action? Act;
+        public string ActionLabel = "";
     }
 
     private sealed class Page
@@ -48,11 +49,18 @@ public partial class SettingsWindow : Window
         InitializeComponent();
         _panel = panel;
 
+        // The default size is in device-independent pixels, and at 150% scaling a 660 unit
+        // window is taller than a 960 px screen. Fit the work area instead of hanging off
+        // the bottom of it.
+        var work = SystemParameters.WorkArea;
+        Width = Math.Min(Width, Math.Max(720, work.Width - 80));
+        Height = Math.Min(Height, Math.Max(480, work.Height - 80));
+
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Save(); };
 
         BuildPages();
-        nav.ItemsSource = _pages.Select(p => p.Glyph + "   " + p.Title).ToList();
+        nav.ItemsSource = _pages.Select(p => p.Title).ToList();
         nav.SelectionChanged += (_, _) => { if (nav.SelectedIndex >= 0) Render(_pages[nav.SelectedIndex]); };
         nav.SelectedIndex = 0;
         SetStatus("Changes apply immediately.");
@@ -79,7 +87,7 @@ public partial class SettingsWindow : Window
                 Text("Time zone", "Leave empty to let Open-Meteo resolve it from the coordinates.",
                     () => _panel.Prefs.Weather.TimeZone, v => _panel.Prefs.Weather.TimeZone = v),
                 Action("Search a city", "Fills the location fields from Open-Meteo's geocoding search.",
-                    SearchCity),
+                    SearchCity, "Search"),
 
                 Choice("Rate provider", "Who supplies the rates card. Off makes no network call at all.",
                     new[] { "off", "tgju", "ecb" }, () => _panel.Prefs.Rates.Provider, v => _panel.Prefs.Rates.Provider = v),
@@ -126,6 +134,25 @@ public partial class SettingsWindow : Window
 
         _pages.Add(new Page
         {
+            Title = "Feedback",
+            Glyph = "\uEA8F",
+            Fields =
+            {
+                Toggle("Flash on new notifications", "One soft pulse inside the panel. Silent in fullscreen, in Do Not Disturb and when Windows animations are off.",
+                    () => _panel.Prefs.Flash.Enabled, v => _panel.Prefs.Flash.Enabled = v),
+                Number("Peak intensity", "0.10 to 0.50 (0.28 is the default). Higher is more visible and more distracting.",
+                    () => _panel.Prefs.Flash.Peak, v => _panel.Prefs.Flash.Peak = Math.Clamp(v, 0.05, 0.6)),
+                Number("Duration (ms)", "300 to 1500 ms for the whole pulse.",
+                    () => _panel.Prefs.Flash.DurationMs, v => _panel.Prefs.Flash.DurationMs = (int)Math.Round(Math.Clamp(v, 300, 1500))),
+                Number("Cooldown (ms)", "A burst of notifications within this window becomes one pulse.",
+                    () => _panel.Prefs.Flash.CooldownMs, v => _panel.Prefs.Flash.CooldownMs = (int)Math.Round(Math.Clamp(v, 300, 10000))),
+                Action("Preview the effect", "Plays the animation only; nothing is added to the notification list.",
+                    () => _panel.PreviewFlash(), "Preview"),
+            },
+        });
+
+        _pages.Add(new Page
+        {
             Title = "Appearance",
             Glyph = "\uE790",
             Fields =
@@ -155,6 +182,24 @@ public partial class SettingsWindow : Window
     private static string Version =>
         typeof(SettingsWindow).Assembly.GetName().Version?.ToString(3) ?? "1.0.0";
 
+    // ---------------- window chrome ----------------
+
+    /// <summary>The stock title bar is light on a dark window; ask DWM for the dark one.</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        try
+        {
+            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+            int on = 1;
+            DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
+        }
+        catch { }
+    }
+
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
     // ---------------- typed field helpers ----------------
 
     private Field Text(string label, string help, Func<string> get, Action<string> set) =>
@@ -172,8 +217,8 @@ public partial class SettingsWindow : Window
     private Field Choice(string label, string help, string[] choices, Func<string> get, Action<string> set) =>
         new() { Label = label, Help = help, Kind = FieldKind.Choice, Choices = choices, Get = () => get(), Set = v => set(v as string ?? choices[0]) };
 
-    private Field Action(string label, string help, Action act) =>
-        new() { Label = label, Help = help, Kind = FieldKind.Action, Act = act };
+    private Field Action(string label, string help, Action act, string actionLabel = "") =>
+        new() { Label = label, Help = help, Kind = FieldKind.Action, Act = act, ActionLabel = actionLabel };
 
     // ---------------- rendering ----------------
 
@@ -238,8 +283,8 @@ public partial class SettingsWindow : Window
             {
                 var check = new CheckBox
                 {
+                    Style = (Style)FindResource("Switch"),
                     IsChecked = field.Get() is bool on && on,
-                    MinWidth = 24,
                     VerticalAlignment = VerticalAlignment.Center,
                 };
                 check.Checked += (_, _) => Apply(field, true);
@@ -248,13 +293,24 @@ public partial class SettingsWindow : Window
             }
             case FieldKind.Choice:
             {
-                var combo = new ComboBox { Width = 200, ItemsSource = field.Choices };
-                combo.SelectedItem = field.Get() as string ?? field.Choices.FirstOrDefault();
-                combo.SelectionChanged += (_, _) =>
+                // A segmented control instead of a ComboBox: the stock WPF combo is light
+                // and cannot be made to fit with a few setters.
+                var segments = new StackPanel { Orientation = Orientation.Horizontal };
+                var current = field.Get() as string ?? field.Choices.FirstOrDefault();
+                string group = "seg-" + field.Label;
+                foreach (var choice in field.Choices)
                 {
-                    if (combo.SelectedItem is string choice) Apply(field, choice);
-                };
-                return combo;
+                    var segment = new RadioButton
+                    {
+                        Style = (Style)FindResource("Segment"),
+                        Content = choice,
+                        GroupName = group,
+                        IsChecked = string.Equals(choice, current, StringComparison.OrdinalIgnoreCase),
+                    };
+                    segment.Checked += (_, _) => { if (segment.IsChecked == true) Apply(field, choice); };
+                    segments.Children.Add(segment);
+                }
+                return segments;
             }
             case FieldKind.Action:
             {
@@ -262,10 +318,12 @@ public partial class SettingsWindow : Window
                 var button = new Button
                 {
                     Style = (Style)FindResource("PillButton"),
-                    Content = informational ? "Info" : "Open",
+                    Content = field.ActionLabel.Length > 0 ? field.ActionLabel : (informational ? "Info" : "Open"),
                     Visibility = informational ? Visibility.Collapsed : Visibility.Visible,
                     MinWidth = 72,
                 };
+                System.Windows.Automation.AutomationProperties.SetName(button,
+                    field.ActionLabel.Length > 0 ? field.ActionLabel : field.Label);
                 button.Click += (_, _) => field.Act?.Invoke();
                 return button;
             }

@@ -355,6 +355,12 @@ public partial class MainWindow : Window
         });
 
         Log.Write("Loaded: size=" + Width + "x" + Height + " topmost=" + Topmost + " monitor=" + Config.MonitorIndex);
+
+        // The flash glow follows the accent, but the accent is only derived once a phone
+        // is known. Give the overlay the palette default now so it is never transparent
+        // when a notification arrives before the first phone poll.
+        if (FindResource("AccentBrush") is SolidColorBrush accent) ApplyFlashBrush(accent.Color);
+
         LayoutDump.ScheduleIfRequested(this);
         UpdateClock();
         UpdateMetrics();
