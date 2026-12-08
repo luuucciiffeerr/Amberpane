@@ -10,8 +10,8 @@ what is next.
   keep-clear zones, per-monitor remembered rectangles and DPI scaling in one place. Four
   ad-hoc placement routines would have disagreed with each other and with the work area.
 - **Wallpaper** is unchanged - a settings file with no `Mode` resolves through its own
-  `FillMonitor` switch and computes exactly the old rectangle (test + real dump:
-  `-1600,0 1600x828` before and after).
+  `FillMonitor` switch and computes exactly the old rectangle (test + real dump: the
+  same rectangle as before, to the pixel).
 - **Floating**: a normal window that is dragged by a 48 px header band and resized from a
   6 px edge band, answered through `WM_NCHITTEST` (a borderless window has no built-in
   chrome). The header band refuses to swallow a click on anything interactive, and the
