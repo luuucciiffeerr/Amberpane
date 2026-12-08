@@ -52,8 +52,11 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       them). *Gap: the rest of the settings matrix (9.3) - themes and backgrounds,
       notification grouping, process-table options, per-phone behaviour.*
 - [~] **"Open NectarLink"** - located by process, registry, shortcut or install folder,
-      launched or focused, honest when not installed, and a button on the panel. *Gap: the
-      tray and hotkey surfaces, and the not-installed tooltip wording.*
+      launched or focused, honest when not installed; a button on the panel, an entry in the
+      tray, and a global hotkey of its own (empty by default, refused with a message rather
+      than stolen when another program has it - registration proven in the log for both
+      combinations). One method, `OpenNectar()`, is what the button, the tray and the hotkey
+      all end at. *Gap: the not-installed tooltip wording.*
 - [x] **Notification flash** - one soft pulse, burst coalescing, DND and fullscreen
       suppression, reduced-motion path and a Preview button, with the trigger rules extracted
       into `FlashTrigger` and tested: first-poll seed, nothing arrived, the switch, DND,

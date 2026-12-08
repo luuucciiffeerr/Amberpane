@@ -1625,6 +1625,19 @@ public partial class MainWindow
     /// gets, so the sprite is rebuilt rather than scaled, and turning it off stops the
     /// stepper as well as the drawing.
     /// </summary>
+    /// <summary>
+    /// Demo mode from the tray. Turning it on re-seeds the synthetic data immediately;
+    /// turning it off lets the loops repaint with real values on their next pass, which is
+    /// a second or two for every card that polls.
+    /// </summary>
+    internal void SetDemo(bool on)
+    {
+        App.SetDemoMode(on);
+        Log.Event("app", "demo mode " + (on ? "on (tray)" : "off (tray)"));
+        if (on) ApplyDemo();
+        else Wake();
+    }
+
     internal void ApplyCatSettings()
     {
         _catTimer?.Stop();

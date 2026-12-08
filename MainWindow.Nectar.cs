@@ -396,7 +396,13 @@ public partial class MainWindow
     /// Opens NectarLink, or brings its window forward when it is already running. The
     /// status line and the log say what happened, so "nothing happened" is impossible.
     /// </summary>
-    private void NectarOpen_Click(object sender, System.Windows.RoutedEventArgs e)
+    private void NectarOpen_Click(object sender, System.Windows.RoutedEventArgs e) => OpenNectar();
+
+    /// <summary>
+    /// The one way this panel opens NectarLink - button, tray and hotkey all end here, so
+    /// "nothing happened" is impossible: the status line and the log always say.
+    /// </summary>
+    internal void OpenNectar()
     {
         bool ok = NectarLocator.Open(out var message);
         Log.Event("nectar", message);
