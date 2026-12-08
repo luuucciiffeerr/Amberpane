@@ -53,6 +53,34 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The settings window cannot drift from the settings model
+
+Plan 9.4 wants a test that enumerates both sides and fails on a mismatch. The model side
+is reflection over every settable property of `UserPrefs` and `WidgetConfig`; the window
+side is its source, because `Field` and `Page` are deliberately private and the window
+cannot be built without a live panel. Every key has to be reachable, and every exception
+has to be listed with a reason - so an exception is a decision rather than a gap.
+
+**What its first run found:**
+
+- Two keys nobody could reach: `PillWidth` and `PillHeight`, the island's size before it
+  opens. They existed only in the JSON, changeable by hand-editing. Rows added, clamped to
+  the same range the placement code clamps to.
+- Four that are not settings at all, now listed with their reasons: `Extra` (twice - the
+  `[JsonExtensionData]` bucket that keeps keys from a newer version), `FloatingRects`
+  (remembered automatically when the window is dragged) and `FillMonitor` (set by the
+  form-factor choice itself).
+
+**The other direction is deliberately not tested:** a row pointing at a setting that no
+longer exists is a typed C# reference, so a rename that breaks one breaks the build. A
+regex would be a weaker copy of that. What the test does pin is that the window really
+reads and writes the model rather than hard-coding values - more than 30 references, or it
+fails.
+
+It is also built not to pass vacuously: the walker has to find more than 30 keys including
+`PrivacyMode`, `Cat.Size` and `Weather.Latitude`, or the assertions that follow never run.
+
+Verified: 0 warnings, 163/163 tests (3 new), scrub clean, 23/23 links.
 ## 2026-12-09 - The pixel cat is a sprite now, not eight rectangles
 
 Plan 6.3 asked for original art that is reviewable in git, integer-scaled, and no more
