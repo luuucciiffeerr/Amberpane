@@ -1,0 +1,79 @@
+# Decisions
+
+Status: living document. Every entry records the choice, the reason, and what it costs.
+When a public requirement conflicts with the owner's own panel, **the owner's panel wins**
+and the public behaviour is layered on top as configuration (see D0).
+
+## D0 - Private-first tie-breaker (2026-12-08)
+
+The owner's private build (folder `NectarWidget`, exe `NectarWidget.exe`) is the reference
+for behaviour: the DisplayFusion dock strip must stay uncovered, wallpapers-mode window
+rules, hysteresis on work-area growth, ~1 % idle CPU, no per-frame animation. Public
+requirements never remove or weaken those; they generalise them into presets/settings and
+then default back to the owner's behaviour in the `Classic` preset.
+
+Corollary: this repository is the shared codebase. The owner's personalisation lives in
+untracked files (see D8), so improvements made here reach both the public project and the
+owner's own panel. The owner's daily build keeps running the frozen pre-fork exe until a
+build from here passes the parity gate.
+
+## D1 - Name: Amberpane (2026-12-08)
+
+Chosen after collision checks: 0 GitHub repositories, 0 NuGet packages, 0 winget packages,
+no software product under this name. `Nectar` and `NectarWidget` were rejected: `kua8/Nectar`
+is a Windows notch/dock app in the same product space, and NectarLink's `TRADEMARKS.md`
+forbids names that suggest endorsement. Tagline: "a second-screen dashboard companion for
+NectarLink". The Microsoft Store listing check is still outstanding (only needed before any
+Store publication).
+
+## D2 - Delivery: standalone repository, optional addon (2026-12-08)
+
+No PR into `thtbee/nectarlink`. The widget is C#/WPF, their app is Rust/Qt; a foreign-stack
+patch will not merge. Optional later outreach: a docs-only PR or a Discussion post linking
+this project, drafted and left unposted until the owner says otherwise.
+
+## D3 - License: MIT (2026-12-08)
+
+The app talks to NectarLink only over loopback HTTP, so it is an independent work. MIT for
+maximum reuse. If a code merge upstream ever becomes plausible, revisit (their apps are
+GPL-3.0-or-later).
+
+## D4 - Target framework (2026-12-08)
+
+.NET 8 left support on 2026-11-10; .NET 10 is the current LTS. Plan: retarget this
+repository first, keep the owner's private build on .NET 8 until a .NET 10 build survives a
+week of real use (gaming soak + shell stability). Requires the .NET 10 SDK, which is not
+installed yet (only the 10.0.15 runtime is).
+
+## D5 - Settings UI (2026-12-08)
+
+Spike the built-in WPF Fluent theme (`PresentationFramework.Fluent`, `ThemeMode`) for one
+hour; fall back to WPF-UI (MIT) only for the Settings window if the built-in theme is not
+enough. The wallpaper panel keeps its own phone-derived palette in either case.
+
+## D6 - Island form factor without layered windows (2026-12-08)
+
+`WS_EX_LAYERED`/`AllowsTransparency` broke clicks in the past, so Island mode is prototyped
+in this order: (1) DWM rounded corners + rectangular pill; (2) `SetWindowRgn`; (3)
+`AllowsTransparency` in Island mode only, if click tests pass. Wallpaper mode never gets
+layering. If all three fail, Island ships rectangular or is deferred with the reason
+recorded.
+
+## D7 - Presets versus personal preferences (2026-12-08)
+
+Factory defaults are generic: no city, no rate feed, no personal URLs. A shipped `Classic`
+preset reproduces the owner's exact layout, palette, dock keep-clear rectangle and feature
+set. Legacy `prefs.json`/`settings.json` migrate into the new model and select `Classic`
+automatically.
+
+## D8 - Personal values never enter this repository (2026-12-08)
+
+Personal values (weather location, rate provider, monitor URL, tokens, phone names) live in
+an untracked overlay: `private/preset-values.json` plus the OS-protected secret store. The
+tracked code contains no personal data; `tools/scrub-check.ps1` fails CI if it appears.
+
+## D9 - Language and regional defaults (2026-12-08)
+
+English UI, 24-hour clock, tabular numerals. Gregorian + ISO week always; a secondary
+calendar (none, Persian, Hijri, others via `System.Globalization`) is a setting. Jalali is
+available, not mandatory.

@@ -1,0 +1,1972 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
+using System.Windows.Threading;
+using Microsoft.Win32;
+using Path = System.IO.Path;
+
+namespace Amberpane;
+
+public partial class MainWindow
+{
+    private List<BrowserProfile> _profiles = new();
+    private LauncherSite? _profileSite;
+
+    private MediaState _mediaState = new();
+    private DateTime _mediaAt = DateTime.UtcNow;
+    private string _mediaMode = "queue";
+    private List<LyricLine>? _lyrics;
+    private string _lyricsKey = "";
+    private readonly List<TextBlock> _lyricTexts = new();
+    private DispatcherTimer? _mediaTimer;
+    private DispatcherTimer? _catTimer;
+
+    private double _themeHue = 108;
+    private readonly List<AuroraOrb> _orbs = new();
+    private Canvas? _aurora;
+    private GradientStop? _sheenStop;
+    private readonly Random _rng = new();
+
+    private sealed class AuroraOrb
+    {
+        public Ellipse Shape = null!;
+        public double Alpha;
+        public double HueOffset;
+    }
+
+    private Canvas? _catBody;
+
+    private DateTime _calendarDay = DateTime.MinValue;
+    private DateTime _lastWeather = DateTime.MinValue;
+    private DateTime _lastRates = DateTime.MinValue;
+    private DateTime _lastClaude = DateTime.MinValue;
+    private DateTime _lastProfiles = DateTime.MinValue;
+    private DateTime _lastReceived = DateTime.MinValue;
+    private Task<MediaState>? _mediaPoll;     // at most one SMTC poll in flight
+    private bool _mediaStallLogged;
+    private DateTime _lastMediaPoll = DateTime.MinValue;
+    private bool? _mediaThrottled;
+
+    /// <summary>A hosted monitor is polled less often than a loopback one.</summary>
+    private int ClaudePollSeconds =>
+        Prefs.ClaudeMonitorUrl.Contains("localhost", StringComparison.OrdinalIgnoreCase) ||
+        Prefs.ClaudeMonitorUrl.Contains("127.0.0.1", StringComparison.OrdinalIgnoreCase) ? 15 : 25;
+
+    private List<ReceivedItem> _received = new();
+    private string _recvSignature = "";
+
+    // ---------------- lifecycle ----------------
+
+    private void InitPanels()
+    {
+        BuildSites();
+        BuildPins();
+        BuildClaudeCard();
+        BuildCalendar();
+        BuildBackgroundAnimation();
+        InitCat();
+        CleanOutbox();
+
+        profileOverlay.MouseLeftButtonUp += (_, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, profileOverlay)) profileOverlay.Visibility = Visibility.Collapsed;
+        };
+
+        addSiteOverlay.MouseLeftButtonUp += (_, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, addSiteOverlay)) addSiteOverlay.Visibility = Visibility.Collapsed;
+        };
+
+        claudeOverlay.MouseLeftButtonUp += (_, e) =>
+        {
+            if (ReferenceEquals(e.OriginalSource, claudeOverlay)) claudeOverlay.Visibility = Visibility.Collapsed;
+        };
+
+        _mediaTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1000) };
+        _mediaTimer.Tick += (_, _) => UpdateMediaProgress();
+        _mediaTimer.Start();
+
+        _profiles = BrowserProfiles.Discover();
+        Log.Write("browser profiles discovered: " + _profiles.Count + " (" +
+                  string.Join(", ", _profiles.GroupBy(p => p.Browser).Select(g => g.Key + " " + g.Count())) + ")");
+        _ = Task.Run(PanelsLoopAsync);
+    }
+
+    private void ShutdownPanels()
+    {
+        _mediaTimer?.Stop();
+        _catTimer?.Stop();
+    }
+
+    /// <summary>Runs a stage of the panels loop under its own time budget, so one
+    /// unresponsive subsystem (SMTC, a local API that accepts but never answers)
+    /// cannot freeze every other panel. The underlying task is left to finish on its
+    /// own; only its result is dropped.</summary>
+    private static async Task<T?> Within<T>(Task<T> task, int seconds, CancellationToken ct)
+    {
+        try { return await task.WaitAsync(TimeSpan.FromSeconds(seconds), ct).ConfigureAwait(false); }
+        catch (TimeoutException) { throw new TimeoutException("stage timed out after " + seconds + "s"); }
+    }
+
+    private async Task PanelsLoopAsync()
+    {
+        var ct = Cts.Token;
+        while (!ct.IsCancellationRequested)
+        {
+            var started = DateTime.UtcNow;
+            try
+            {
+                // Windows can wedge an SMTC query after a reboot. Keep at most one
+                // poll in flight (a new one every 2 s would pile up), give it 6 s,
+                // and move on: no other panel should wait for the media session.
+                // While a fullscreen app is up the panel is hidden anyway, so the
+                // query drops to roughly once every 12 s.
+                bool mediaFullscreen = Win32.IsFullscreenAppActive();
+                if (_mediaThrottled != mediaFullscreen)
+                {
+                    _mediaThrottled = mediaFullscreen;
+                    Log.Event("perf", mediaFullscreen ? "fullscreen app detected: media polling slowed"
+                                                      : "fullscreen app gone: media polling normal");
+                }
+                if (mediaFullscreen && (DateTime.UtcNow - _lastMediaPoll).TotalSeconds < 12)
+                    goto skipMedia;
+                _lastMediaPoll = DateTime.UtcNow;
+                _mediaPoll ??= MediaSession.PollAsync();
+                if (_mediaPoll.IsCompleted)
+                {
+                    var media = await _mediaPoll.ConfigureAwait(false);
+                    _mediaPoll = null;
+                    _mediaStallLogged = false;
+                    Ui(() => ApplyMedia(media));
+                }
+                else
+                {
+                    try
+                    {
+                        var media = await _mediaPoll.WaitAsync(TimeSpan.FromSeconds(6), ct).ConfigureAwait(false);
+                        _mediaPoll = null;
+                        _mediaStallLogged = false;
+                        Ui(() => ApplyMedia(media));
+                    }
+                    catch (TimeoutException)
+                    {
+                        if (!_mediaStallLogged)
+                        {
+                            _mediaStallLogged = true;
+                            Log.Write("media: SMTC query still pending after 6s; other panels continue");
+                        }
+                    }
+                }
+            skipMedia:;
+
+                if ((DateTime.UtcNow - _lastProfiles).TotalMinutes > 5)
+                {
+                    _lastProfiles = DateTime.UtcNow;
+                    var profs = BrowserProfiles.Discover();
+                    Ui(() => _profiles = profs);
+                }
+
+                if ((DateTime.UtcNow - _lastWeather).TotalMinutes > 15)
+                {
+                    _lastWeather = DateTime.UtcNow;
+                    var w = await WebInfo.WeatherAsync(ct).ConfigureAwait(false);
+                    Ui(() => ApplyWeather(w));
+                }
+
+                if ((DateTime.UtcNow - _lastRates).TotalMinutes > 10)
+                {
+                    _lastRates = DateTime.UtcNow;
+                    var usd = await WebInfo.RateAsync("price_dollar_rl", ct).ConfigureAwait(false);
+                    var eur = await WebInfo.RateAsync("price_eur", ct).ConfigureAwait(false);
+                    Ui(() => ApplyRates(usd, eur));
+                }
+
+                if ((DateTime.UtcNow - _lastClaude).TotalSeconds > ClaudePollSeconds)
+                {
+                    _lastClaude = DateTime.UtcNow;
+                    var snap = await ClaudeUsage.FetchAsync(Prefs.ClaudeMonitorUrl, Prefs.ClaudeMonitorToken, Prefs.ClaudeStatusPath, ct).ConfigureAwait(false);
+                    if (!snap.Ok) Log.Write("claude: " + snap.Error);
+                    Ui(() => ApplyClaude(snap));
+                }
+
+                if ((DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
+                {
+                    _lastReceived = DateTime.UtcNow;
+                    // NectarClient has no timeout of its own (approval flows can be
+                    // slow on purpose), so the loop bounds this stage instead.
+                    var items = await Within(Nectar.TimelineAsync(100, ct), 10, ct).ConfigureAwait(false);
+                    if (items != null) Ui(() => { _received = items!; RenderReceived(); });
+                }
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested)
+            {
+                break;   // the window is closing; this is the only cancellation that ends the loop
+            }
+            catch (OperationCanceledException ex)
+            {
+                // A request timeout is not a shutdown. Log it and keep the loop alive.
+                Log.Write("panels loop cancelled by a timeout (" + ex.GetType().Name + "), continuing");
+            }
+            catch (Exception ex) { Log.Write("panels loop: " + ex.Message); }
+
+            var took = (DateTime.UtcNow - started).TotalSeconds;
+            if (took > 20) Log.Write("panels loop slow: one pass took " + took.ToString("0.0") + "s");
+
+            try { await Task.Delay(2000, ct).ConfigureAwait(false); }
+            catch (OperationCanceledException) { break; }
+        }
+    }
+
+// ---------------- accent + theme ----------------
+
+    private void ApplyPhoneAccent(PhoneState fg)
+    {
+        _accentPhoneId = fg.Id ?? "";
+        ApplyThemeColors(HueFor(fg));
+    }
+
+    private static double HueFor(PhoneState fg)
+    {
+        var n = (fg.Name ?? "").ToLowerInvariant();
+        if (n.Contains("samplea")) return 108;                        // sample = green
+        if (n.Contains("sampleb") || n.Contains("sampleb2")) return 272;  // sample = violet
+        uint hsh = 2166136261;
+        foreach (var c in (fg.Id ?? "")) hsh = (hsh ^ c) * 16777619;
+        return hsh % 360;
+    }
+
+    /// <summary>
+    /// Recolours the whole palette once (on phone change), plus the aurora and the
+    /// sheen. Nothing here runs per-frame, so the UI never repaints in the
+    /// background — the smooth motion comes from GPU transform animations only.
+    /// </summary>
+    private void ApplyThemeColors(double hue)
+    {
+        _themeHue = ((hue % 360) + 360) % 360;
+        double h = _themeHue;
+
+        var bg = FromHsl(h, 0.42, 0.050);
+        var surface = FromHsl(h, 0.42, 0.090, 236);
+        var card = FromHsl(h, 0.40, 0.120, 224);
+        var cardAlt = FromHsl(h, 0.42, 0.175, 232);
+        var chip = FromHsl(h, 0.44, 0.215, 240);
+        var line = FromHsl(h, 0.46, 0.270, 175);
+        var lineSoft = FromHsl(h, 0.40, 0.165, 165);
+        var accent = FromHsl(h, 0.62, 0.630);
+
+        SetPalette("BgBrush", bg);
+        SetPalette("SurfaceBrush", surface);
+        SetPalette("CardBrush", card);
+        SetPalette("CardAltBrush", cardAlt);
+        SetPalette("ChipBrush", chip);
+        SetPalette("LineBrush", line);
+        SetPalette("LineSoftBrush", lineSoft);
+        SetPalette("AccentBrush", accent);
+
+        if (!AccentLive.IsFrozen) AccentLive.Color = accent;
+
+        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+        brush.GradientStops.Add(new GradientStop(bg, 0));
+        brush.GradientStops.Add(new GradientStop(Mix(bg, accent, 0.12), 0.55));
+        brush.GradientStops.Add(new GradientStop(bg, 1));
+        rootBorder.Background = brush;
+
+        // The sheen band is white in the XAML gradient; tint it from the accent.
+        if (_sheenStop != null)
+            _sheenStop.Color = Color.FromArgb(44, accent.R, accent.G, accent.B);
+
+        foreach (var orb in _orbs)
+        {
+            var c = FromHsl((h + orb.HueOffset + 360) % 360, 0.72, 0.56);
+            orb.Shape.Fill = RadialGlow(c, orb.Alpha);
+        }
+    }
+
+    private static RadialGradientBrush RadialGlow(Color c, double alpha)
+    {
+        var a = (byte)Math.Clamp(alpha, 0, 255);
+        var b = new RadialGradientBrush();
+        b.GradientStops.Add(new GradientStop(Color.FromArgb(a, c.R, c.G, c.B), 0));
+        b.GradientStops.Add(new GradientStop(Color.FromArgb((byte)(a * 0.45), c.R, c.G, c.B), 0.5));
+        b.GradientStops.Add(new GradientStop(Color.FromArgb(0, c.R, c.G, c.B), 1));
+        return b;
+    }
+
+    private static void SetPalette(string key, Color c)
+    {
+        var res = Application.Current.Resources;
+        if (res[key] is SolidColorBrush b && !b.IsFrozen) { b.Color = c; return; }
+        res[key] = new SolidColorBrush(c);
+    }
+
+    private static Color FromHsl(double h, double s, double l, byte a = 255)
+    {
+        double c = (1 - Math.Abs(2 * l - 1)) * s;
+        double x = c * (1 - Math.Abs((h / 60.0) % 2 - 1));
+        double m = l - c / 2;
+        (double r, double g, double b) = h switch
+        {
+            < 60 => (c, x, 0.0),
+            < 120 => (x, c, 0.0),
+            < 180 => (0.0, c, x),
+            < 240 => (0.0, x, c),
+            < 300 => (x, 0.0, c),
+            _ => (c, 0.0, x),
+        };
+        return Color.FromArgb(a,
+            (byte)Math.Clamp((r + m) * 255, 0, 255),
+            (byte)Math.Clamp((g + m) * 255, 0, 255),
+            (byte)Math.Clamp((b + m) * 255, 0, 255));
+    }
+
+    private static Color Mix(Color a, Color b, double t)
+        => Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+
+    private static readonly string[] AnimatedPalette =
+    {
+        "BgBrush", "SurfaceBrush", "CardBrush", "CardAltBrush", "ChipBrush",
+        "LineBrush", "LineSoftBrush", "AccentBrush",
+    };
+
+    // XAML freezes resource brushes; replace them once with mutable copies so a
+    // phone change can recolour them in place instead of re-resolving the tree.
+    private static void PrimePalette()
+    {
+        var res = Application.Current.Resources;
+        foreach (var key in AnimatedPalette)
+            if (res[key] is SolidColorBrush b)
+                res[key] = new SolidColorBrush(b.Color);
+    }
+
+    private void BuildBackgroundAnimation()
+    {
+        PrimePalette();
+
+        // ---- aurora: a few large soft glows at random positions. Static (zero
+        // per-frame cost); the positions/sizes/hues are random per launch, so the
+        // panel never looks the same twice.
+        _aurora = new Canvas
+        {
+            IsHitTestVisible = false,
+            Margin = new Thickness(-90),
+        };
+        Panel.SetZIndex(_aurora, -2);
+        if (sheen.Parent is Grid host) host.Children.Insert(0, _aurora);
+
+        double w = (ActualWidth > 0 ? ActualWidth : 1600) + 180;
+        double hgt = (ActualHeight > 0 ? ActualHeight : 828) + 180;
+
+        for (int i = 0; i < 4; i++)
+        {
+            double size = 360 + _rng.NextDouble() * 320;
+            var e = new Ellipse { Width = size, Height = size, IsHitTestVisible = false };
+            var orb = new AuroraOrb
+            {
+                Shape = e,
+                Alpha = 22 + _rng.NextDouble() * 20,
+                HueOffset = _rng.Next(-34, 35),
+            };
+            _orbs.Add(orb);
+
+            Canvas.SetLeft(e, _rng.NextDouble() * w - size * 0.35);
+            Canvas.SetTop(e, _rng.NextDouble() * hgt - size * 0.35);
+            _aurora.Children.Add(e);
+        }
+
+        // ---- sheen: a soft, static diagonal band of light (no per-frame work).
+        var sheenBrush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
+        sheenBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0xFF, 0xFF, 0xFF), 0.22));
+        _sheenStop = new GradientStop(Color.FromArgb(40, 0x83, 0xDB, 0x72), 0.5);
+        sheenBrush.GradientStops.Add(_sheenStop);
+        sheenBrush.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0xFF, 0xFF, 0xFF), 0.78));
+        sheen.Fill = sheenBrush;
+
+        ApplyThemeColors(_themeHue);
+    }
+
+    // ---------------- launcher ----------------
+
+    private static readonly HttpClient FaviconHttp = new() { Timeout = TimeSpan.FromSeconds(8) };
+
+    private Border RoundTile(LauncherSite site)
+    {
+        string glyph = !string.IsNullOrWhiteSpace(site.Glyph) ? site.Glyph
+                     : site.Name.Length > 0 ? site.Name[..1] : "?";
+
+        var letter = new TextBlock
+        {
+            Text = glyph,
+            FontSize = 13,
+            FontWeight = FontWeights.Bold,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x0B, 0x12, 0x0A)),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        var icon = new Image
+        {
+            Width = 20,
+            Height = 20,
+            Stretch = Stretch.Uniform,
+            Visibility = Visibility.Collapsed,
+        };
+        var circle = new Border
+        {
+            Width = 34,
+            Height = 34,
+            CornerRadius = new CornerRadius(10),
+            Background = new SolidColorBrush(Color.FromRgb(0xF2, 0xF5, 0xF0)),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new Grid { Children = { letter, icon } },
+        };
+
+        string host = "";
+        try { host = new Uri(site.Url).Host; } catch { }
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0) };
+        text.Children.Add(new TextBlock
+        {
+            Text = site.Name,
+            FontSize = 11.5,
+            Foreground = (Brush)Application.Current.FindResource("TextBrush"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        if (host.Length > 0)
+            text.Children.Add(new TextBlock
+            {
+                Text = host,
+                FontSize = 9,
+                Foreground = (Brush)Application.Current.FindResource("DimBrush"),
+                Opacity = 0.8,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+
+        // A small × appears on hover so a site can be removed without a menu.
+        var removeGlyph = new TextBlock
+        {
+            Text = "\uE711",
+            FontFamily = (FontFamily)Application.Current.FindResource("IconFont"),
+            FontSize = 9,
+            Foreground = (Brush)Application.Current.FindResource("DimBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        var remove = new Border
+        {
+            Width = 18,
+            Height = 18,
+            CornerRadius = new CornerRadius(6),
+            Background = Brushes.Transparent,
+            Cursor = Cursors.Hand,
+            Margin = new Thickness(4, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = Visibility.Collapsed,
+            ToolTip = "Remove " + site.Name,
+            Child = removeGlyph,
+        };
+        remove.MouseEnter += (_, _) => remove.Background = (Brush)Application.Current.FindResource("ChipBrush");
+        remove.MouseLeave += (_, _) => remove.Background = Brushes.Transparent;
+        remove.MouseLeftButtonUp += (_, e) => { e.Handled = true; RemoveSite(site); };
+
+        var row = new Grid();
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        row.Children.Add(circle);
+        Grid.SetColumn(text, 1);
+        row.Children.Add(text);
+        Grid.SetColumn(remove, 2);
+        row.Children.Add(remove);
+
+        var tile = new Border
+        {
+            Margin = new Thickness(0, 0, 0, 6),
+            Padding = new Thickness(7, 5, 7, 5),
+            CornerRadius = new CornerRadius(9),
+            Background = Brushes.Transparent,
+            Cursor = Cursors.Hand,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            Child = row,
+            Tag = site,
+            ContextMenu = BuildSiteMenu(site),
+        };
+        tile.MouseEnter += (_, _) => remove.Visibility = Visibility.Visible;
+        tile.MouseLeave += (_, _) =>
+        {
+            remove.Visibility = Visibility.Collapsed;
+            remove.Background = Brushes.Transparent;
+        };
+        _ = LoadFaviconAsync(site, icon, letter);
+        return tile;
+    }
+
+    /// <summary>Fetches a site's favicon once, caches it under prefs/icons, and shows it.</summary>
+    private async Task LoadFaviconAsync(LauncherSite site, Image icon, TextBlock letter)
+    {
+        try
+        {
+            if (!Uri.TryCreate(site.Url, UriKind.Absolute, out var uri)) return;
+            var host = uri.Host;
+            if (string.IsNullOrWhiteSpace(host)) return;
+
+            var dir = Path.Combine(UserPrefs.Dir, "icons");
+            var file = Path.Combine(dir, host.Replace(':', '_') + ".png");
+            if (!File.Exists(file))
+            {
+                Directory.CreateDirectory(dir);
+                var url = "https://www.google.com/s2/favicons?sz=64&domain=" + Uri.EscapeDataString(host);
+                var bytes = await FaviconHttp.GetByteArrayAsync(url).ConfigureAwait(false);
+                if (bytes.Length < 64) return;   // too small to be a real icon
+                File.WriteAllBytes(file, bytes);
+            }
+
+            Ui(() =>
+            {
+                var bmp = LoadImage(file);
+                if (bmp == null) return;
+                icon.Source = bmp;
+                icon.Visibility = Visibility.Visible;
+                letter.Visibility = Visibility.Collapsed;
+            });
+        }
+        catch { /* keep the letter fallback */ }
+    }
+
+    private void BuildSites()
+    {
+        siteHost.Children.Clear();
+        foreach (var site in Prefs.Sites)
+        {
+            var tile = RoundTile(site);
+            tile.MouseLeftButtonUp += (_, _) => OpenProfileMenu(site);
+            tile.MouseEnter += (_, _) => tile.Background = (Brush)FindResource("CardAltBrush");
+            tile.MouseLeave += (_, _) => tile.Background = Brushes.Transparent;
+            siteHost.Children.Add(tile);
+        }
+    }
+
+    private ContextMenu BuildSiteMenu(LauncherSite site)
+    {
+        var menu = new ContextMenu();
+        var remove = new MenuItem { Header = "Remove " + site.Name, Tag = site };
+        remove.Click += (_, _) => RemoveSite(site);
+        menu.Items.Add(remove);
+        return menu;
+    }
+
+    private void RemoveSite(LauncherSite site)
+    {
+        if (!Prefs.Sites.Remove(site)) return;
+        Prefs.Save();
+        BuildSites();
+        Toast("Removed " + site.Name);
+    }
+
+    // ---------------- add a site ----------------
+
+    private void SiteAdd_Click(object sender, RoutedEventArgs e)
+    {
+        siteNameBox.Text = "";
+        siteUrlBox.Text = "";
+        siteAddStatus.Visibility = Visibility.Collapsed;
+        addSiteOverlay.Visibility = Visibility.Visible;
+        siteNameBox.Focus();
+    }
+
+    private void SiteAddCancel_Click(object sender, RoutedEventArgs e) => addSiteOverlay.Visibility = Visibility.Collapsed;
+
+    private void SiteAddConfirm_Click(object sender, RoutedEventArgs e)
+    {
+        var name = siteNameBox.Text?.Trim() ?? "";
+        var url = siteUrlBox.Text?.Trim() ?? "";
+        if (url.Length == 0) { ShowSiteAddError("Enter a URL."); return; }
+        if (!url.Contains("://", StringComparison.Ordinal)) url = "https://" + url;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+        {
+            ShowSiteAddError("That is not a valid http(s) URL.");
+            return;
+        }
+        if (name.Length == 0)
+            name = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
+
+        var lower = (name + " " + url).ToLowerInvariant();
+        bool ai = lower.Contains("claude") || lower.Contains("chatgpt")
+               || lower.Contains("openai") || lower.Contains("gpt");
+        Prefs.Sites.Add(new LauncherSite
+        {
+            Name = name,
+            Url = url,
+            Glyph = char.ToUpperInvariant(name[0]).ToString(),
+            Ai = ai,
+        });
+        Prefs.Save();
+        BuildSites();
+        addSiteOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowSiteAddError(string msg)
+    {
+        siteAddStatus.Text = msg;
+        siteAddStatus.Visibility = Visibility.Visible;
+    }
+
+    private static BitmapImage? LoadImage(string? path)
+    {
+        try
+        {
+            if (string.IsNullOrWhiteSpace(path) || !File.Exists(path)) return null;
+            var bmp = new BitmapImage();
+            using var fs = File.OpenRead(path);
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.StreamSource = fs;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch { return null; }
+    }
+
+    private void OpenProfileMenu(LauncherSite site)
+    {
+        _profileSite = site;
+        profileTitle.Text = "Open " + site.Name + " in a profile";
+        profileList.Children.Clear();
+
+        if (_profiles.Count == 0)
+        {
+            profileList.Children.Add(Text2("No Chrome or Firefox profiles found.", 11, "DimBrush"));
+            profileOverlay.Visibility = Visibility.Visible;
+            return;
+        }
+
+        foreach (var group in _profiles.GroupBy(p => p.Browser))
+        {
+            profileList.Children.Add(Text2(group.Key, 9.5, "AccentBrush"));
+            foreach (var p in group)
+            {
+                var row = BuildProfileRow(site, p);
+                profileList.Children.Add(row);
+            }
+            profileList.Children.Add(new Border { Height = 8 });
+        }
+        profileOverlay.Visibility = Visibility.Visible;
+    }
+
+    private Border BuildProfileRow(LauncherSite site, BrowserProfile p)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(34) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var img = LoadImage(p.AvatarPath);
+        if (img != null)
+        {
+            grid.Children.Add(new Border
+            {
+                Width = 28,
+                Height = 28,
+                CornerRadius = new CornerRadius(14),
+                Clip = new EllipseGeometry(new Point(14, 14), 14, 14),
+                Child = new Image { Source = img, Stretch = Stretch.UniformToFill },
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+        else
+        {
+            grid.Children.Add(new Border
+            {
+                Width = 28,
+                Height = 28,
+                CornerRadius = new CornerRadius(14),
+                Background = (Brush)FindResource("ChipBrush"),
+                Child = new TextBlock
+                {
+                    Text = string.IsNullOrWhiteSpace(p.DisplayName) ? "?" : p.DisplayName[..1].ToUpperInvariant(),
+                    FontSize = 12,
+                    Foreground = (Brush)FindResource("TextBrush"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center,
+                },
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+
+        var info = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        info.Children.Add(new TextBlock
+        {
+            Text = p.Label,
+            FontSize = 11.5,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextBrush"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        info.Children.Add(new TextBlock
+        {
+            Text = p.SubLabel,
+            FontSize = 9.5,
+            Foreground = (Brush)FindResource("DimBrush"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        });
+        Grid.SetColumn(info, 1);
+        grid.Children.Add(info);
+
+        if (site.Ai)
+        {
+            ClaudeAccount? acct = site.Name.Contains("claude", StringComparison.OrdinalIgnoreCase) ? MatchClaudeAccount(p) : null;
+            string text = "usage n/a";
+            string tip = "No reliable local quota data for this account.";
+            Brush fg = (Brush)FindResource("DimBrush");
+            if (acct != null)
+            {
+                var s5 = acct.SessionPct.HasValue ? acct.SessionPct.Value.ToString("0") + "%" : "--";
+                var w7 = acct.WeeklyPct.HasValue ? acct.WeeklyPct.Value.ToString("0") + "%" : "--";
+                text = "5h " + s5 + " \u00B7 7d " + w7;
+                tip = "Claude usage from claude-monitor";
+                fg = (Brush)FindResource("GreenBrush");
+            }
+            var usage = new TextBlock
+            {
+                Text = text,
+                FontSize = 8.5,
+                Foreground = fg,
+                VerticalAlignment = VerticalAlignment.Center,
+                ToolTip = tip,
+            };
+            Grid.SetColumn(usage, 2);
+            grid.Children.Add(usage);
+        }
+
+        var border = new Border
+        {
+            Padding = new Thickness(6, 5, 6, 5),
+            CornerRadius = new CornerRadius(9),
+            Background = Brushes.Transparent,
+            Cursor = Cursors.Hand,
+            Child = grid,
+            ToolTip = p.Browser + "  -  " + p.Key,
+        };
+        border.MouseEnter += (_, _) => border.Background = (Brush)FindResource("ChipBrush");
+        border.MouseLeave += (_, _) => border.Background = Brushes.Transparent;
+        border.MouseLeftButtonUp += (_, _) => LaunchInProfile(site, p);
+        return border;
+    }
+
+    private void LaunchInProfile(LauncherSite site, BrowserProfile p)
+    {
+        try
+        {
+            p.Launch(site.Url);
+            Toast("Opening " + site.Name + " in " + p.Label);
+            Log.Write("launch " + site.Url + " via " + p.Browser + " profile " + p.Key);
+        }
+        catch (Exception ex)
+        {
+            Toast("Could not open " + site.Name + ": " + ex.Message);
+            Log.Write("launch failed: " + ex);
+        }
+        profileOverlay.Visibility = Visibility.Collapsed;
+    }
+
+    private void ProfileClose_Click(object sender, RoutedEventArgs e) => profileOverlay.Visibility = Visibility.Collapsed;
+
+    // ---------------- pinned apps ----------------
+
+    private void BuildPins()
+    {
+        pinsHost.Children.Clear();
+        if (Prefs.Pins.Count == 0)
+        {
+            pinsHost.Children.Add(new TextBlock
+            {
+                Text = "No pins yet. Use + Add to pick any app.",
+                FontSize = 10,
+                Foreground = (Brush)FindResource("DimBrush"),
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(1, 2, 0, 0),
+            });
+            return;
+        }
+
+        foreach (var pin in Prefs.Pins)
+        {
+            var icon = ProcessIcons.For(pin.Path);
+            var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+            if (icon != null)
+                stack.Children.Add(new Image { Source = icon, Width = 24, Height = 24, HorizontalAlignment = HorizontalAlignment.Center });
+            else
+                stack.Children.Add(new TextBlock { Text = "\uE7C3", FontFamily = (FontFamily)FindResource("IconFont"), FontSize = 20, HorizontalAlignment = HorizontalAlignment.Center });
+            stack.Children.Add(new TextBlock
+            {
+                Text = pin.Name,
+                FontSize = 8.5,
+                Margin = new Thickness(0, 3, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Foreground = (Brush)FindResource("DimBrush"),
+                MaxWidth = 60,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+
+            var border = new Border
+            {
+                Width = 66,
+                Padding = new Thickness(3),
+                Margin = new Thickness(0, 0, 4, 6),
+                CornerRadius = new CornerRadius(10),
+                Background = Brushes.Transparent,
+                Cursor = Cursors.Hand,
+                Child = stack,
+                ToolTip = pin.Path,
+                ContextMenu = BuildPinMenu(pin),
+            };
+            border.MouseEnter += (_, _) => border.Background = (Brush)FindResource("ChipBrush");
+            border.MouseLeave += (_, _) => border.Background = Brushes.Transparent;
+            border.MouseLeftButtonUp += (_, _) => LaunchPin(pin);
+            pinsHost.Children.Add(border);
+        }
+    }
+
+    private ContextMenu BuildPinMenu(PinnedApp pin)
+    {
+        var menu = new ContextMenu();
+        var remove = new MenuItem { Header = "Remove pin", Tag = pin };
+        remove.Click += (_, _) =>
+        {
+            Prefs.Pins.Remove(pin);
+            Prefs.Save();
+            BuildPins();
+        };
+        menu.Items.Add(remove);
+        return menu;
+    }
+
+    private void LaunchPin(PinnedApp pin)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(pin.Path) { UseShellExecute = true, Arguments = pin.Args });
+        }
+        catch (Exception ex)
+        {
+            Toast("Could not launch " + pin.Name + ": " + ex.Message);
+        }
+    }
+
+    private void PinAdd_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog
+        {
+            Title = "Pin an app",
+            Filter = "Programs and shortcuts|*.exe;*.lnk;*.bat;*.cmd|All files|*.*",
+            Multiselect = false,
+        };
+        if (dlg.ShowDialog(this) != true) return;
+        var path = dlg.FileName;
+        Prefs.Pins.Add(new PinnedApp { Name = Path.GetFileNameWithoutExtension(path), Path = path });
+        Prefs.Save();
+        BuildPins();
+        Toast("Pinned " + Path.GetFileNameWithoutExtension(path));
+    }
+
+    // ---------------- info cards ----------------
+
+    private void BuildCalendar()
+    {
+        var today = DateTime.Today;
+        _calendarDay = today;
+        var (jy, jm, _) = ToJalali(today);
+        calMonth.Text = JalaliMonths[jm - 1] + " " + jy;
+        calStrip.Children.Clear();
+
+        for (int off = -2; off <= 2; off++)
+        {
+            var d = today.AddDays(off);
+            var (_, _, jd) = ToJalali(d);
+            var cell = new StackPanel { Width = 60, Margin = new Thickness(0, 0, 4, 0) };
+            cell.Children.Add(new TextBlock
+            {
+                Text = d.ToString("ddd", CultureInfo.InvariantCulture),
+                FontSize = 9,
+                Foreground = (Brush)FindResource("DimBrush"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+
+            if (off == 0)
+            {
+                var circle = new Border
+                {
+                    Width = 30,
+                    Height = 30,
+                    CornerRadius = new CornerRadius(15),
+                    Background = AccentLive,
+                    Margin = new Thickness(0, 2, 0, 0),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    Child = new TextBlock
+                    {
+                        Text = jd.ToString(CultureInfo.InvariantCulture),
+                        FontSize = 13,
+                        FontWeight = FontWeights.Bold,
+                        Foreground = new SolidColorBrush(Color.FromRgb(0x0B, 0x12, 0x0A)),
+                        HorizontalAlignment = HorizontalAlignment.Center,
+                        VerticalAlignment = VerticalAlignment.Center,
+                    },
+                };
+                cell.Children.Add(circle);
+            }
+            else
+            {
+                cell.Children.Add(new TextBlock
+                {
+                    Text = jd.ToString(CultureInfo.InvariantCulture),
+                    FontSize = 13,
+                    Margin = new Thickness(0, 7, 0, 0),
+                    Foreground = (Brush)FindResource("TextBrush"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                });
+            }
+            calStrip.Children.Add(cell);
+        }
+    }
+
+    private static TextBlock Text2(string text, double size, string brushKey)
+        => new()
+        {
+            Text = text,
+            FontSize = size,
+            Foreground = (Brush)Application.Current.FindResource(brushKey),
+            TextWrapping = TextWrapping.Wrap,
+        };
+
+    private void ApplyWeather(WeatherInfo w)
+    {
+        weatherHost.Children.Clear();
+        if (!w.Ok)
+        {
+            weatherHost.Children.Add(Text2("Weather unavailable", 11, "DimBrush"));
+            weatherHost.Children.Add(new TextBlock
+            {
+                Text = "Location  -  " + w.Updated.ToString("HH:mm", CultureInfo.InvariantCulture),
+                FontSize = 8.5,
+                Foreground = (Brush)FindResource("DimBrush"),
+                Opacity = 0.7,
+            });
+            return;
+        }
+
+        var top = new StackPanel { Orientation = Orientation.Horizontal };
+        top.Children.Add(new TextBlock
+        {
+            Text = w.Glyph,
+            FontSize = 22,
+            Foreground = (Brush)FindResource("YellowBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        var text = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock
+        {
+            Text = (w.TempC.HasValue ? w.TempC.Value.ToString("0") + "°  " : "") + w.Condition,
+            FontSize = 12,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("TextBrush"),
+        });
+        text.Children.Add(new TextBlock
+        {
+            Text = "Location  " + (w.MinC.HasValue ? w.MinC.Value.ToString("0") : "--") + "° / " +
+                   (w.MaxC.HasValue ? w.MaxC.Value.ToString("0") : "--") + "°",
+            FontSize = 9.5,
+            Foreground = (Brush)FindResource("DimBrush"),
+        });
+        top.Children.Add(text);
+        weatherHost.Children.Add(top);
+        weatherHost.Children.Add(new TextBlock
+        {
+            Text = "updated " + w.Updated.ToString("HH:mm", CultureInfo.InvariantCulture),
+            FontSize = 8.5,
+            Foreground = (Brush)FindResource("DimBrush"),
+            Opacity = 0.7,
+            Margin = new Thickness(1, 2, 0, 0),
+        });
+    }
+
+    private void ApplyRates(RateInfo usd, RateInfo eur)
+    {
+        rateHost.Children.Clear();
+        rateHost.Children.Add(BuildRateRow("USD", usd));
+        rateHost.Children.Add(BuildRateRow("EUR", eur));
+    }
+
+    private UIElement BuildRateRow(string label, RateInfo r)
+    {
+        var grid = new Grid { Margin = new Thickness(0, 1, 0, 1) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(38) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        grid.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 10,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = (Brush)FindResource("DimBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        string price = r.Ok && r.Toman.HasValue ? r.Toman.Value.ToString("N0", CultureInfo.InvariantCulture) : "n/a";
+        var p = new TextBlock
+        {
+            Text = price + (r.Ok ? " toman" : ""),
+            FontSize = 13,
+            FontWeight = FontWeights.Bold,
+            Foreground = (Brush)FindResource("TextBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 8, 0),
+        };
+        Grid.SetColumn(p, 1);
+        grid.Children.Add(p);
+
+        var change = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        if (r.Ok && r.ChangeToman.HasValue && Math.Abs(r.ChangeToman.Value) >= 1)
+        {
+            bool up = r.ChangeToman.Value > 0;
+            var color = up ? (Brush)FindResource("RedBrush") : (Brush)FindResource("GreenBrush");
+            change.Children.Add(new TextBlock
+            {
+                Text = up ? "\u25B2" : "\u25BC",
+                FontSize = 10,
+                Foreground = color,
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            change.Children.Add(new TextBlock
+            {
+                Text = (r.ChangePct.HasValue ? Math.Abs(r.ChangePct.Value).ToString("0.0") + "%" : ""),
+                FontSize = 9.5,
+                Foreground = color,
+                Margin = new Thickness(3, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+        }
+        else
+        {
+            change.Children.Add(new TextBlock
+            {
+                Text = r.Ok ? "\u2013" : "!",
+                FontSize = 9.5,
+                Foreground = (Brush)FindResource("DimBrush"),
+                ToolTip = r.Ok ? "No comparable previous value" : r.Error,
+            });
+        }
+        Grid.SetColumn(change, 2);
+        grid.Children.Add(change);
+        return grid;
+    }
+
+    // ---------------- music ----------------
+
+    private void ApplyMedia(MediaState st)
+    {
+        _mediaState = st;
+        _mediaAt = DateTime.UtcNow;
+
+        if (!st.HasSession)
+        {
+            musicTitle.Text = "Nothing playing";
+            musicArtist.Text = "Start music in any app";
+            musicApp.Text = "";
+            musicArt.Source = null;
+            musicArtHost.Visibility = Visibility.Collapsed;
+            btnMusicPlay.Content = "\uE768";
+            musicTime.Text = "--:--";
+            SetProgress(0);
+            _lyrics = null;
+            _lyricsKey = "";
+            btnMusicMode.Content = "Queue";
+            musicList.Children.Clear();
+            musicList.Children.Add(Text2("No active media session.", 10, "DimBrush"));
+            return;
+        }
+
+        musicTitle.Text = string.IsNullOrWhiteSpace(st.Title) ? "Now playing" : st.Title;
+        musicArtist.Text = st.Artist;
+        musicApp.Text = ShortApp(st.App);
+        musicArt.Source = st.Art;
+        // The art now sits centred on the progress bar, so an empty frame would float
+        // over the bar for apps that expose no cover (radio streams, some players).
+        musicArtHost.Visibility = st.Art == null ? Visibility.Collapsed : Visibility.Visible;
+        btnMusicPlay.Content = st.IsPlaying ? "\uE769" : "\uE768";
+        UpdateMediaProgress();
+
+        if (st.TrackKey != _lyricsKey)
+        {
+            Log.Event("media", "track: " + (string.IsNullOrWhiteSpace(st.Title) ? "(untitled)" : st.Title) +
+                                (string.IsNullOrWhiteSpace(st.Artist) ? "" : " - " + st.Artist) +
+                                "  app=" + ShortApp(st.App));
+            _lyricsKey = st.TrackKey;
+            _lyrics = null;
+            _ = LoadLyricsAsync(st);
+        }
+        RenderMusicList();
+    }
+
+    private static string ShortApp(string aumid)
+    {
+        if (string.IsNullOrWhiteSpace(aumid)) return "";
+        try
+        {
+            var s = aumid;
+            int bang = s.IndexOf('!');
+            if (bang > 0) s = s[..bang];
+            s = s.Replace(".exe", "", StringComparison.OrdinalIgnoreCase);
+            int slash = s.LastIndexOfAny(new[] { '\\', '/', '.' });
+            if (slash >= 0 && slash < s.Length - 1) s = s[(slash + 1)..];
+            return s.Length > 22 ? s[..22] : s;
+        }
+        catch { return ""; }
+    }
+
+    private async Task LoadLyricsAsync(MediaState st)
+    {
+        var key = st.TrackKey;
+        var lines = await Lyrics.FetchAsync(st.Artist, st.Title, st.Album, st.Duration, Cts.Token).ConfigureAwait(false);
+        Ui(() =>
+        {
+            if (key != _lyricsKey) return;
+            _lyrics = lines;
+            if (lines == null && _mediaMode == "lyrics") _mediaMode = "queue";
+            btnMusicMode.Content = _lyrics == null ? "Queue" : (_mediaMode == "lyrics" ? "Queue" : "Lyrics");
+            btnMusicMode.ToolTip = _lyrics == null ? "No synced lyrics found for this track" : null;
+            RenderMusicList();
+        });
+    }
+
+    private void RenderMusicList()
+    {
+        musicList.Children.Clear();
+        _lyricTexts.Clear();
+        if (!_mediaState.HasSession)
+        {
+            musicList.Children.Add(Text2("No active media session.", 10, "DimBrush"));
+            return;
+        }
+
+        if (_mediaMode == "lyrics" && _lyrics != null)
+        {
+            foreach (var line in _lyrics)
+            {
+                var tb = new TextBlock
+                {
+                    Text = line.Text,
+                    FontSize = 10,
+                    Foreground = (Brush)FindResource("DimBrush"),
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 1, 0, 1),
+                };
+                _lyricTexts.Add(tb);
+                musicList.Children.Add(tb);
+            }
+            UpdateLyricHighlight();
+            return;
+        }
+
+        musicList.Children.Add(Text2("Up next", 9.5, "DimBrush"));
+        musicList.Children.Add(Text2("The queue is not exposed by the system media session.", 10, "DimBrush"));
+        if (!string.IsNullOrWhiteSpace(_mediaState.App))
+            musicList.Children.Add(Text2("Source: " + ShortApp(_mediaState.App), 9.5, "DimBrush"));
+    }
+
+    private void UpdateMediaProgress()
+    {
+        if (!_mediaState.HasSession || _mediaState.Duration <= TimeSpan.Zero) { SetProgress(0); return; }
+        var pos = _mediaState.Position;
+        if (_mediaState.IsPlaying)
+        {
+            var drift = DateTime.UtcNow - _mediaAt;
+            if (drift > TimeSpan.Zero && drift < TimeSpan.FromMinutes(5)) pos += drift;
+        }
+        if (pos > _mediaState.Duration) pos = _mediaState.Duration;
+        SetProgress(pos.TotalSeconds / _mediaState.Duration.TotalSeconds);
+        musicTime.Text = Fmt(pos) + " / " + Fmt(_mediaState.Duration);
+        UpdateLyricHighlight();
+    }
+
+    private void SetProgress(double frac)
+    {
+        double w = musicTrack.ActualWidth;
+        if (w <= 1) { musicProgress.Width = 0; return; }
+        musicProgress.Width = Math.Max(0, Math.Min(w, w * Math.Clamp(frac, 0, 1)));
+    }
+
+    private static string Fmt(TimeSpan t) => ((int)t.TotalMinutes).ToString(CultureInfo.InvariantCulture) + ":" + t.Seconds.ToString("00", CultureInfo.InvariantCulture);
+
+    private void UpdateLyricHighlight()
+    {
+        if (_mediaMode != "lyrics" || _lyrics == null || _lyricTexts.Count == 0) return;
+        var pos = _mediaState.Position;
+        if (_mediaState.IsPlaying)
+        {
+            var drift = DateTime.UtcNow - _mediaAt;
+            if (drift > TimeSpan.Zero && drift < TimeSpan.FromMinutes(5)) pos += drift;
+        }
+        int idx = -1;
+        for (int i = 0; i < _lyrics.Count; i++) { if (_lyrics[i].At <= pos) idx = i; else break; }
+        var dim = (Brush)FindResource("DimBrush");
+        var hot = (Brush)FindResource("TextBrush");
+        for (int i = 0; i < _lyricTexts.Count && i < _lyrics.Count; i++)
+            _lyricTexts[i].Foreground = i == idx ? hot : dim;
+    }
+
+    private void MusicMode_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lyrics == null) { _mediaMode = "queue"; btnMusicMode.Content = "Queue"; return; }
+        _mediaMode = _mediaMode == "lyrics" ? "queue" : "lyrics";
+        btnMusicMode.Content = _mediaMode == "lyrics" ? "Queue" : "Lyrics";
+        RenderMusicList();
+    }
+
+    private async void MusicPlay_Click(object sender, RoutedEventArgs e) => await MediaSession.ToggleAsync();
+    private async void MusicNext_Click(object sender, RoutedEventArgs e) => await MediaSession.NextAsync();
+    private async void MusicPrev_Click(object sender, RoutedEventArgs e) => await MediaSession.PrevAsync();
+
+// ---------------- claude usage ----------------
+
+    private List<ClaudeAccount> _claudeAccounts = new();
+    private bool _claudeFitHooked;
+
+    private void BuildClaudeCard()
+    {
+        claudeHost.Children.Clear();
+        claudeHost.Children.Add(Text2("Reading claude-monitor...", 10, "DimBrush"));
+        if (!_claudeFitHooked)
+        {
+            _claudeFitHooked = true;
+            rightCol.SizeChanged += (_, _) => FitClaudeCard();
+        }
+    }
+
+    /// <summary>
+    /// Lets the Claude card grow with the number of connected accounts, but never
+    /// past ~45% of the column. Beyond that (or if the pins grow too) the card
+    /// keeps its size and shows a scrollbar instead of squeezing its neighbours.
+    /// </summary>
+    private void FitClaudeCard()
+    {
+        if (rightCol == null || claudeCard == null) return;
+        double col = rightCol.ActualHeight;
+        if (col <= 0) return;
+        // Cap the whole card, not just the inner list, so the launcher and pins
+        // above always keep more than half the column between them.
+        claudeCard.MaxHeight = Math.Max(200, col * 0.45);
+    }
+
+    private string ClaudeHostLabel()
+    {
+        try
+        {
+            var u = new Uri(Prefs.ClaudeMonitorUrl);
+            return u.Host + (u.IsDefaultPort ? "" : ":" + u.Port);
+        }
+        catch { return string.IsNullOrWhiteSpace(Prefs.ClaudeMonitorUrl) ? "the configured URL" : Prefs.ClaudeMonitorUrl; }
+    }
+
+    private void ClaudeRefresh_Click(object sender, RoutedEventArgs e)
+    {
+        // The panels loop picks this up on its next pass (every 2 s) and refetches
+        // immediately instead of waiting for the usual 25 s interval.
+        _lastClaude = DateTime.MinValue;
+        claudeStatus.Text = "refreshing...";
+        claudeStatus.Foreground = (Brush)FindResource("DimBrush");
+        Log.Event("claude", "manual refresh requested");
+    }
+
+    private void ClaudeSettings_Click(object sender, RoutedEventArgs e)
+    {
+        claudeUrlBox.Text = Prefs.ClaudeMonitorUrl;
+        claudeTokenBox.Text = Prefs.ClaudeMonitorToken;
+        claudeSaveStatus.Visibility = Visibility.Collapsed;
+        claudeOverlay.Visibility = Visibility.Visible;
+    }
+
+    private void ClaudeSettingsCancel_Click(object sender, RoutedEventArgs e)
+        => claudeOverlay.Visibility = Visibility.Collapsed;
+
+    private void ClaudeSettingsSave_Click(object sender, RoutedEventArgs e)
+    {
+        var url = claudeUrlBox.Text?.Trim() ?? "";
+        if (url.Length > 0 && !url.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+        {
+            claudeSaveStatus.Text = "The URL must start with http:// or https://";
+            claudeSaveStatus.Visibility = Visibility.Visible;
+            return;
+        }
+        Prefs.ClaudeMonitorUrl = url.Length == 0 ? "http://localhost:8765/export/all" : url;
+        Prefs.ClaudeMonitorToken = claudeTokenBox.Text?.Trim() ?? "";
+        Prefs.Save();
+        claudeOverlay.Visibility = Visibility.Collapsed;
+        claudeStatus.Text = "saving...";
+        claudeStatus.Foreground = (Brush)FindResource("DimBrush");
+        _lastClaude = DateTime.MinValue;   // refetch on the next loop tick
+    }
+
+    private bool? _claudeWasOk;
+    private int _claudeAccountCount = -1;
+
+    private void ApplyClaude(ClaudeUsageSnapshot s)
+    {
+        if (_claudeWasOk != s.Ok || (s.Ok && s.Accounts.Count != _claudeAccountCount))
+        {
+            _claudeWasOk = s.Ok;
+            _claudeAccountCount = s.Ok ? s.Accounts.Count : 0;
+            Log.Event("claude", s.Ok
+                ? "reachable: " + s.Accounts.Count + " account(s), source=" + s.Source
+                : "unreachable: " + s.Error);
+        }
+
+        claudeHost.Children.Clear();
+        _claudeAccounts = s.Accounts;
+        FitClaudeCard();
+
+        if (!s.Ok)
+        {
+            claudeStatus.Text = "offline";
+            claudeStatus.Foreground = (Brush)FindResource("RedBrush");
+            claudeHost.Children.Add(Text2("Claude monitor is not reachable.", 10.5, "TextBrush"));
+            claudeHost.Children.Add(Text2(
+                "Tried " + ClaudeHostLabel() + ". Check the URL and token with the gear, or start the server.",
+                9, "DimBrush"));
+            return;
+        }
+
+        claudeStatus.Text = (s.Source == "live" ? "live " : "file ") + s.Updated.ToString("HH:mm", CultureInfo.InvariantCulture);
+        claudeStatus.Foreground = (Brush)FindResource("GreenBrush");
+
+        if (s.Accounts.Count == 0)
+        {
+            claudeHost.Children.Add(Text2("No usage reports yet.", 10.5, "TextBrush"));
+            claudeHost.Children.Add(Text2(
+                "Open claude.ai in a logged-in Chrome tab with the claude-monitor extension installed.",
+                9, "DimBrush"));
+            return;
+        }
+
+        foreach (var a in s.Accounts)
+        {
+            var block = new StackPanel { Margin = new Thickness(0, 0, 0, 9) };
+            block.Children.Add(new TextBlock
+            {
+                Text = a.Label,
+                FontSize = 11.5,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = (Brush)FindResource("TextBrush"),
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            });
+            block.Children.Add(Meter("5h session", a.SessionPct, a.SessionReset));
+            block.Children.Add(Meter("7d weekly", a.WeeklyPct, a.WeeklyReset));
+            if (a.LimitReached == true)
+                block.Children.Add(Text2(
+                    string.IsNullOrWhiteSpace(a.ResetText) ? "free plan limit reached" : a.ResetText,
+                    9, "RedBrush"));
+            else if (a.SessionPct == null && a.WeeklyPct == null)
+                block.Children.Add(Text2("no window reported yet", 9, "DimBrush"));
+            claudeHost.Children.Add(block);
+        }
+    }
+
+    private UIElement Meter(string label, double? pct, DateTimeOffset? reset)
+    {
+        var grid = new Grid { Margin = new Thickness(0, 3, 0, 0) };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        grid.Children.Add(new TextBlock
+        {
+            Text = label,
+            FontSize = 9,
+            Foreground = (Brush)FindResource("DimBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+
+        var track = new Grid { Height = 6, Margin = new Thickness(0, 0, 7, 0), VerticalAlignment = VerticalAlignment.Center };
+        track.Children.Add(new Border { Height = 6, CornerRadius = new CornerRadius(3), Background = (Brush)FindResource("ChipBrush") });
+        double value = Math.Clamp(pct ?? 0, 0, 100);
+        var fill = new Border { Height = 6, CornerRadius = new CornerRadius(3), HorizontalAlignment = HorizontalAlignment.Left, Background = PctBrush(value), Width = 0 };
+        track.Children.Add(fill);
+        track.SizeChanged += (_, e) => fill.Width = Math.Max(0, e.NewSize.Width * value / 100.0);
+        Grid.SetColumn(track, 1);
+        grid.Children.Add(track);
+
+        string right = pct.HasValue ? pct.Value.ToString("0") + "%" : "--";
+        if (reset.HasValue)
+        {
+            var left = reset.Value - DateTimeOffset.Now;
+            right += "  " + (left > TimeSpan.Zero ? FmtSpan(left) : "soon");
+        }
+        var lbl = new TextBlock
+        {
+            Text = right,
+            FontSize = 9,
+            Foreground = PctBrush(value),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(lbl, 2);
+        grid.Children.Add(lbl);
+        return grid;
+    }
+
+    private Brush PctBrush(double pct)
+        => pct >= 90 ? (Brush)FindResource("RedBrush")
+         : pct >= 60 ? (Brush)FindResource("YellowBrush")
+         : (Brush)FindResource("GreenBrush");
+
+    private static string FmtSpan(TimeSpan t)
+        => t.TotalDays >= 1 ? (int)t.TotalDays + "d " + t.Hours + "h" : (int)t.TotalHours + "h " + t.Minutes + "m";
+
+    private ClaudeAccount? MatchClaudeAccount(BrowserProfile p)
+    {
+        // Exact identity only: a generic display name like "Lucifer" must not
+        // inherit another account's usage. Email/local-part is the strongest key.
+        foreach (var a in _claudeAccounts)
+        {
+            var label = a.Label.Trim();
+            if (label.Length < 2) continue;
+            if (p.Email.Length > 0 &&
+                (string.Equals(label, p.Email, StringComparison.OrdinalIgnoreCase) ||
+                 p.Email.StartsWith(label + "@", StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(label, p.Email.Split('@')[0], StringComparison.OrdinalIgnoreCase))) return a;
+            if (!string.IsNullOrWhiteSpace(p.DisplayName) &&
+                string.Equals(label, p.DisplayName, StringComparison.OrdinalIgnoreCase)) return a;
+        }
+        return null;
+    }
+
+// ---------------- pixel cat (roams the card borders) ----------------
+
+    private readonly List<Rect> _catTracks = new();
+    private int _catTrack;
+    private double _catT;
+    private double _catTrackW = -1;
+    private double _catTrackH = -1;
+    private bool _catLogged;
+    private double _catLeapFromX, _catLeapFromY, _catLeapToX, _catLeapToY;
+    private double _catLeap = -1;
+    private int _catLeapTarget;
+    private double _catLeapTargetT;
+    private int _catPause;
+
+    private void InitCat()
+    {
+        _catBody = new Canvas
+        {
+            Width = 9,
+            Height = 7,
+            Opacity = 0.86,
+            RenderTransformOrigin = new Point(0.5, 0.5),
+            RenderTransform = new ScaleTransform(1, 1),
+        };
+        var white = new SolidColorBrush(Color.FromRgb(0xF2, 0xF5, 0xF0));
+        var dark = new SolidColorBrush(Color.FromRgb(0x0B, 0x12, 0x0A));
+
+        void Block(double x, double y, double w, double h, Brush b)
+        {
+            var r = new Rectangle { Width = w, Height = h, Fill = b };
+            Canvas.SetLeft(r, x);
+            Canvas.SetTop(r, y);
+            _catBody.Children.Add(r);
+        }
+
+        Block(1, 2, 5, 4, white);   // body
+        Block(5, 0, 4, 4, white);   // head
+        Block(5, 0, 1, 1, white);   // ear
+        Block(8, 0, 1, 1, white);   // ear
+        Block(7, 2, 1, 1, dark);    // eye
+        Block(0, 1, 1, 3, white);   // tail
+        Block(1, 6, 1, 1, white);   // leg
+        Block(4, 6, 1, 1, white);   // leg
+
+        catCanvas.Children.Add(_catBody);
+        Canvas.SetLeft(_catBody, 30);
+        Canvas.SetTop(_catBody, 6);
+
+        _catTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(300) };
+        _catTimer.Tick += (_, _) => StepCat();
+        _catTimer.Start();
+    }
+
+    private void EnsureCatTracks()
+    {
+        if (catCanvas.ActualWidth < 100) return;
+        if (_catTracks.Count > 0 &&
+            Math.Abs(catCanvas.ActualWidth - _catTrackW) < 4 &&
+            Math.Abs(catCanvas.ActualHeight - _catTrackH) < 4) return;
+
+        _catTrackW = catCanvas.ActualWidth;
+        _catTrackH = catCanvas.ActualHeight;
+        _catTracks.Clear();
+        CollectCards(this);
+
+        // Always walkable: if no card measured yet, use the inner window frame.
+        if (_catTracks.Count == 0)
+        {
+            _catTracks.Add(new Rect(2, 2,
+                Math.Max(60, catCanvas.ActualWidth - 4),
+                Math.Max(40, catCanvas.ActualHeight - 4)));
+        }
+
+        _catTrack = Random.Shared.Next(_catTracks.Count);
+        _catT = Random.Shared.NextDouble() * Peri(_catTracks[_catTrack]);
+
+        if (!_catLogged)
+        {
+            _catLogged = true;
+            Log.Write("cat roaming over " + _catTracks.Count + " borders");
+        }
+    }
+
+    private void CollectCards(DependencyObject parent)
+    {
+        int n = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < n; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is Border b && b.Visibility == Visibility.Visible && b.Style is Style st &&
+                (ReferenceEquals(st, FindResource("Card")) || ReferenceEquals(st, FindResource("InnerCard"))))
+            {
+                try
+                {
+                    var r = b.TransformToVisual(catCanvas).TransformBounds(new Rect(0, 0, b.ActualWidth, b.ActualHeight));
+                    if (r.Width > 40 && r.Height > 26)
+                    {
+                        r.Inflate(3, 3);
+                        bool dup = false;
+                        foreach (var t in _catTracks)
+                            if (Math.Abs(t.Left - r.Left) < 3 && Math.Abs(t.Top - r.Top) < 3 &&
+                                Math.Abs(t.Width - r.Width) < 3 && Math.Abs(t.Height - r.Height) < 3) { dup = true; break; }
+                        if (!dup) _catTracks.Add(r);
+                    }
+                }
+                catch { }
+            }
+            CollectCards(child);
+        }
+    }
+
+    private static double Peri(Rect r) => 2 * (r.Width + r.Height);
+
+    private static Point PointAt(Rect r, double t)
+    {
+        double w = r.Width, h = r.Height, per = 2 * (w + h);
+        t = ((t % per) + per) % per;
+        if (t < w) return new Point(r.Left + t, r.Top);
+        if (t < w + h) return new Point(r.Right, r.Top + (t - w));
+        if (t < 2 * w + h) return new Point(r.Right - (t - (w + h)), r.Bottom);
+        return new Point(r.Left, r.Bottom - (t - (2 * w + h)));
+    }
+
+    private static (double t, double dist) NearestOn(Rect r, Point p)
+    {
+        double w = r.Width, h = r.Height;
+        double topT = Math.Clamp(p.X - r.Left, 0, w);
+        double rightT = Math.Clamp(p.Y - r.Top, 0, h);
+        double bottomT = Math.Clamp(r.Right - p.X, 0, w);
+        double leftT = Math.Clamp(r.Bottom - p.Y, 0, h);
+        var cands = new (double t, Point q)[]
+        {
+            (topT, new Point(r.Left + topT, r.Top)),
+            (w + rightT, new Point(r.Right, r.Top + rightT)),
+            (w + h + bottomT, new Point(r.Right - bottomT, r.Bottom)),
+            (2 * w + h + leftT, new Point(r.Left, r.Bottom - leftT)),
+        };
+        double best = double.MaxValue, bt = 0;
+        foreach (var c in cands)
+        {
+            double dx = c.q.X - p.X, dy = c.q.Y - p.Y;
+            double d = dx * dx + dy * dy;
+            if (d < best) { best = d; bt = c.t; }
+        }
+        return (bt, Math.Sqrt(best));
+    }
+
+    private void StepCat()
+    {
+        if (_catBody == null) return;
+        EnsureCatTracks();
+        if (_catTracks.Count == 0) return;
+
+        if (_catLeap >= 0 && _catLeap < 1)
+        {
+            _catLeap = Math.Min(1, _catLeap + 0.18);
+            double e = _catLeap * _catLeap * (3 - 2 * _catLeap);          // smoothstep
+            double lx = _catLeapFromX + (_catLeapToX - _catLeapFromX) * e;
+            double ly = _catLeapFromY + (_catLeapToY - _catLeapFromY) * e
+                        - Math.Sin(e * Math.PI) * 4;                       // little hop
+            Place(lx, ly, _catLeapToX >= _catLeapFromX);
+            if (_catLeap >= 1) { _catTrack = _catLeapTarget; _catT = _catLeapTargetT; _catLeap = -1; }
+            return;
+        }
+
+        if (_catPause > 0) { _catPause--; return; }
+
+        var rect = _catTracks[Math.Min(_catTrack, _catTracks.Count - 1)];
+        _catT += 5.0;
+        if (_catT >= Peri(rect))
+        {
+            _catT -= Peri(rect);
+            var endPt = PointAt(rect, _catT);
+            JumpToNeighbour(endPt, 48);   // finish lap -> wander to a nearby border
+            if (_catLeap >= 0) return;
+        }
+
+        var pt = PointAt(rect, _catT);
+        var back = PointAt(rect, _catT - 4);
+        Place(pt.X, pt.Y, pt.X >= back.X);
+
+        if (Random.Shared.NextDouble() < 0.03) JumpToNeighbour(pt, 44);
+        if (Random.Shared.NextDouble() < 0.012) _catPause = Random.Shared.Next(2, 6);
+    }
+
+    /// <summary>Hop to the nearest other card border, as long as it is close.</summary>
+    private void JumpToNeighbour(Point from, double maxGap)
+    {
+        double best = maxGap; int target = -1; double tt = 0;
+        for (int i = 0; i < _catTracks.Count; i++)
+        {
+            if (i == _catTrack) continue;
+            var (candT, dist) = NearestOn(_catTracks[i], from);
+            if (dist < best) { best = dist; target = i; tt = candT; }
+        }
+        if (target < 0) return;
+        var to = PointAt(_catTracks[target], tt);
+        _catLeapFromX = from.X; _catLeapFromY = from.Y;
+        _catLeapToX = to.X; _catLeapToY = to.Y;
+        _catLeap = 0; _catLeapTarget = target; _catLeapTargetT = tt;
+    }
+
+    private void Place(double x, double y, bool facingRight)
+    {
+        if (_catBody == null) return;
+        Canvas.SetLeft(_catBody, x - 4.5);
+        Canvas.SetTop(_catBody, y - 3.5);
+        if (_catBody.RenderTransform is ScaleTransform sc) sc.ScaleX = facingRight ? 1 : -1;
+    }
+
+    // ---------------- notification / send handlers ----------------
+
+    private void Expand_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button b && b.Tag is NotificationItem n) n.IsExpanded = !n.IsExpanded;
+    }
+
+    private async void ClearAll_Click(object sender, RoutedEventArgs e)
+    {
+        var fg = ForegroundPhone;
+        if (fg == null || !fg.Online) { SetActStatus("Phone offline - cannot clear notifications."); return; }
+        List<NotificationItem> items;
+        lock (PhoneLock) items = Notifications.ToList();
+        if (items.Count == 0) return;
+
+        int done = 0;
+        foreach (var n in items)
+        {
+            SetActStatus("Clearing " + (done + 1) + " of " + items.Count + "...");
+            var args = new Dictionary<string, object?> { ["device"] = n.DeviceId, ["key"] = n.Key };
+            var r = await Nectar.AgentWithConfirmationAsync("notification.dismiss", args, s => Ui(() => SetActStatus(s)), Cts.Token);
+            if (!r.Ok && r.Code is "SCOPE_DENIED" or "READ_ONLY")
+            {
+                SetActStatus("Cannot clear: " + r.Explain);
+                return;
+            }
+            done++;
+        }
+        SetActStatus("Cleared " + done + " notifications.");
+        Wake();
+    }
+
+    private async void SendText_Click(object sender, RoutedEventArgs e) => await SendTextAsync();
+
+    private async void SendText_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter)
+        {
+            e.Handled = true;
+            await SendTextAsync();
+        }
+    }
+
+    private async Task SendTextAsync()
+    {
+        var fg = ForegroundPhone;
+        var text = sendText.Text?.Trim() ?? "";
+        if (fg == null || !fg.Online) { sendStatus.Text = "No online phone selected."; return; }
+        if (text.Length == 0) return;
+
+        // NectarLink's local API has no "chat note" field: /v1/send puts raw
+        // text on the phone clipboard. Files, however, land in the device chat,
+        // so typed notes travel as a .txt through that same call.
+        string path;
+        try { path = WriteNoteFile(text); }
+        catch (Exception ex) { sendStatus.Text = "Cannot write note: " + ex.Message; return; }
+
+        sendStatus.Text = "Sending to " + fg.Name + "...";
+        var r = await Nectar.LocalSendAsync(fg.Id, null, new[] { path }, Cts.Token);
+        Ui(() =>
+        {
+            if (r.Ok)
+            {
+                sendStatus.Text = "Sent to " + fg.Name + " as " + Path.GetFileName(path);
+                sendText.Text = "";
+                _lastReceived = DateTime.MinValue;
+            }
+            else sendStatus.Text = r.Explain;
+        });
+    }
+
+    /// <summary>Writes the typed note to a .txt named after it, inside the widget's outbox.</summary>
+    private static string WriteNoteFile(string text)
+    {
+        var dir = Path.Combine(UserPrefs.Dir, "outbox");
+        Directory.CreateDirectory(dir);
+        var line = (text.Split('\n').FirstOrDefault() ?? "").Trim();
+        var safe = new string(line.Where(c => !Path.GetInvalidFileNameChars().Contains(c)).ToArray())
+            .Trim().Trim('.', ' ');
+        if (safe.Length > 60) safe = safe[..60].Trim();
+        if (safe.Length == 0) safe = "note";
+        var path = Path.Combine(dir, safe + ".txt");
+        for (int n = 2; File.Exists(path); n++) path = Path.Combine(dir, safe + " (" + n + ").txt");
+        File.WriteAllText(path, text, new UTF8Encoding(false));
+        return path;
+    }
+
+    /// <summary>Drops outbox notes older than a week so the folder never grows forever.</summary>
+    private static void CleanOutbox()
+    {
+        try
+        {
+            var dir = Path.Combine(UserPrefs.Dir, "outbox");
+            if (!Directory.Exists(dir)) return;
+            var cutoff = DateTime.UtcNow.AddDays(-7);
+            foreach (var f in Directory.GetFiles(dir))
+                if (File.GetLastWriteTimeUtc(f) < cutoff) File.Delete(f);
+        }
+        catch (Exception ex) { Log.Write("outbox cleanup: " + ex.Message); }
+    }
+
+    private async void Attach_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Title = "Send files to the phone", Multiselect = true };
+        if (dlg.ShowDialog(this) != true) return;
+        await SendFilesAsync(dlg.FileNames);
+    }
+
+    private void NotifCard_DragOver(object sender, DragEventArgs e)
+    {
+        e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+    }
+
+    private async void NotifCard_Drop(object sender, DragEventArgs e)
+    {
+        if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+        await SendFilesAsync(files);
+    }
+
+    private async Task SendFilesAsync(IEnumerable<string> files)
+    {
+        var fg = ForegroundPhone;
+        if (fg == null || !fg.Online) { sendStatus.Text = "No online phone selected."; return; }
+        var list = files.Where(File.Exists).ToArray();
+        if (list.Length == 0) { sendStatus.Text = "Nothing to send."; return; }
+
+        sendStatus.Text = list.Length == 1
+            ? "Sending " + Path.GetFileName(list[0]) + "..."
+            : "Sending " + list.Length + " files...";
+        var r = await Nectar.LocalSendAsync(fg.Id, null, list, Cts.Token);
+        Ui(() =>
+        {
+            if (r.Ok) sendStatus.Text = list.Length == 1
+                ? "Sent " + Path.GetFileName(list[0])
+                : "Sent " + list.Length + " files";
+            else sendStatus.Text = "Send failed: " + r.Explain;
+        });
+    }
+
+    // ---------------- received from this phone ----------------
+
+    private static readonly string[] ReceivedKinds = { "message", "clip", "file", "photo", "recording", "link" };
+
+    private void RenderReceived()
+    {
+        if (recvPanel == null || recvHost == null) return;
+        var fg = ForegroundPhone;
+        if (fg == null)
+        {
+            recvPanel.Visibility = Visibility.Collapsed;
+            _recvSignature = "";
+            return;
+        }
+
+        var hidden = Prefs.HiddenReceived;
+        var show = _received
+            .Where(i => i.Direction == "incoming")
+            .Where(i => string.Equals(i.DeviceId, fg.Id, StringComparison.OrdinalIgnoreCase))
+            .Where(i => ReceivedKinds.Contains(i.Kind))
+            .Where(i => !hidden.Contains(i.Id))
+            .Take(2)
+            .ToList();
+
+        var sig = fg.Id + "|" + string.Join(",", show.Select(i => i.Id));
+        if (sig == _recvSignature) return;
+        _recvSignature = sig;
+
+        recvHost.Children.Clear();
+        if (show.Count == 0)
+        {
+            recvPanel.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        recvPanel.Visibility = Visibility.Visible;
+        recvNote.Text = show.Count == 1 ? "last item" : "last 2";
+        foreach (var item in show) recvHost.Children.Add(ReceivedRow(item));
+    }
+
+    private UIElement ReceivedRow(ReceivedItem item)
+    {
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        var chip = new Border
+        {
+            Background = (Brush)FindResource("ChipBrush"),
+            CornerRadius = new CornerRadius(5),
+            Padding = new Thickness(5, 1, 5, 1),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 7, 0),
+            Child = Text2(ReceivedKindLabel(item.Kind), 8, "DimBrush"),
+        };
+        grid.Children.Add(chip);
+
+        var body = new TextBlock
+        {
+            Text = ReceivedBody(item),
+            FontSize = 10,
+            Foreground = (Brush)FindResource("TextBrush"),
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        Grid.SetColumn(body, 1);
+        grid.Children.Add(body);
+
+        var time = Text2(item.Timestamp.ToString("HH:mm", CultureInfo.InvariantCulture), 8.5, "DimBrush");
+        time.VerticalAlignment = VerticalAlignment.Center;
+        time.Margin = new Thickness(7, 0, 4, 0);
+        Grid.SetColumn(time, 2);
+        grid.Children.Add(time);
+
+        var close = new Button
+        {
+            Width = 18,
+            Height = 18,
+            Padding = new Thickness(0),
+            Background = Brushes.Transparent,
+            BorderThickness = new Thickness(0),
+            Cursor = Cursors.Hand,
+            ToolTip = "Remove from this list",
+            Content = new TextBlock
+            {
+                Text = "\uE711",
+                FontFamily = (FontFamily)Application.Current.FindResource("IconFont"),
+                FontSize = 8,
+                Foreground = (Brush)FindResource("DimBrush"),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        };
+        System.Windows.Automation.AutomationProperties.SetName(close, "Remove received");
+        close.MouseEnter += (_, _) => close.Background = (Brush)FindResource("ChipBrush");
+        close.MouseLeave += (_, _) => close.Background = Brushes.Transparent;
+        close.Click += (_, _) => HideReceived(item);
+        Grid.SetColumn(close, 3);
+        grid.Children.Add(close);
+
+        var row = new Border
+        {
+            Background = (Brush)FindResource("CardAltBrush"),
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(7, 4, 5, 4),
+            Margin = new Thickness(0, 0, 0, 4),
+            Child = grid,
+        };
+
+        if (item.Kind is "file" or "photo" or "recording" && File.Exists(item.Target))
+        {
+            row.Cursor = Cursors.Hand;
+            row.ToolTip = item.Target;
+            row.MouseLeftButtonUp += (_, _) =>
+            {
+                try { Process.Start(new ProcessStartInfo(item.Target) { UseShellExecute = true }); }
+                catch (Exception ex) { Log.Write("open received: " + ex.Message); }
+            };
+        }
+        return row;
+    }
+
+    private static string ReceivedKindLabel(string kind) => kind switch
+    {
+        "message" => "NOTE",
+        "clip" => "CLIP",
+        "file" => "FILE",
+        "photo" => "PHOTO",
+        "recording" => "REC",
+        "link" => "LINK",
+        _ => "ITEM",
+    };
+
+    private static string ReceivedBody(ReceivedItem item)
+    {
+        if (item.Kind == "message") return string.IsNullOrWhiteSpace(item.Detail) ? "(note)" : item.Detail;
+        if (item.Kind is "file" or "photo" or "recording")
+        {
+            var name = string.IsNullOrWhiteSpace(item.Title) ? Path.GetFileName(item.Target) : item.Title;
+            return item.SizeBytes > 0 ? name + "  " + SizeText(item.SizeBytes) : name;
+        }
+        return string.IsNullOrWhiteSpace(item.Title) ? "(" + item.Kind + ")" : item.Title;
+    }
+
+    private static string SizeText(long bytes)
+    {
+        if (bytes >= 1024L * 1024) return (bytes / 1024.0 / 1024.0).ToString("0.0", CultureInfo.InvariantCulture) + " MB";
+        if (bytes >= 1024) return (bytes / 1024.0).ToString("0", CultureInfo.InvariantCulture) + " KB";
+        return bytes + " B";
+    }
+
+    private void HideReceived(ReceivedItem item)
+    {
+        if (!Prefs.HiddenReceived.Contains(item.Id))
+        {
+            Prefs.HiddenReceived.Add(item.Id);
+            if (Prefs.HiddenReceived.Count > 300)
+                Prefs.HiddenReceived.RemoveRange(0, Prefs.HiddenReceived.Count - 300);
+            Prefs.Save();
+        }
+        _recvSignature = "";
+        RenderReceived();
+    }
+}

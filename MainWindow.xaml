@@ -1,0 +1,799 @@
+<Window x:Class="Amberpane.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Amberpane" Width="1600" Height="828"
+        WindowStyle="None" Background="{DynamicResource BgBrush}"
+        ResizeMode="NoResize" ShowInTaskbar="True" Topmost="True"
+        SnapsToDevicePixels="True" UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
+        Loaded="Window_Loaded" SourceInitialized="Window_SourceInitialized"
+        Deactivated="Window_Deactivated" Closing="Window_Closing">
+  <Border x:Name="rootBorder" Background="{DynamicResource BgBrush}"
+          BorderBrush="{DynamicResource LineBrush}" BorderThickness="1">
+    <Border.RenderTransform>
+      <TranslateTransform x:Name="rootShift" X="0" Y="0"/>
+    </Border.RenderTransform>
+
+    <Grid Margin="18,14,18,16">
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto"/>
+        <RowDefinition Height="*"/>
+      </Grid.RowDefinitions>
+
+      <!-- drifting accent sheen (cards are translucent, so this glows through them) -->
+      <Rectangle x:Name="sheen" Grid.RowSpan="2" IsHitTestVisible="False" Panel.ZIndex="-1"/>
+
+      <!-- ===================== header ===================== -->
+      <Grid Grid.Row="0" Margin="2,0,2,12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+          <Border Width="26" Height="26" CornerRadius="9" Background="{DynamicResource AccentBrush}" Margin="0,0,10,0">
+            <TextBlock Text="&#xE8EA;" FontFamily="{StaticResource IconFont}" FontSize="13"
+                       Foreground="#FF0B120A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock Text="Amberpane" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+          <TextBlock Text="phone + PC + life" FontSize="11" Foreground="{DynamicResource DimBrush}" Margin="9,1,0,0" VerticalAlignment="Center"/>
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+          <TextBlock x:Name="txtToast" Text="" FontSize="10.5" Foreground="{DynamicResource YellowBrush}"
+                     VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="420"
+                     TextTrimming="CharacterEllipsis" Opacity="0"/>
+          <Ellipse x:Name="dotNectar" Width="7" Height="7" Fill="{DynamicResource RedBrush}" Margin="0,0,7,0"/>
+          <TextBlock x:Name="nectarStatus" Text="NectarLink: searching..." Foreground="{DynamicResource DimBrush}" FontSize="11" VerticalAlignment="Center"/>
+        </StackPanel>
+      </Grid>
+
+      <!-- ===================== body ===================== -->
+      <Grid Grid.Row="1">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="420"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="16"/>
+          <ColumnDefinition Width="300"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ============ phones ============ -->
+        <Grid Grid.Column="0">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{StaticResource Card}" Padding="16,12,16,12">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+
+              <Grid Grid.Row="0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                  <TextBlock x:Name="txtPhoneName" Text="Foreground phone" FontSize="19" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+                  <Border x:Name="fgStatusPill" Background="{DynamicResource RedBrush}" CornerRadius="8"
+                          HorizontalAlignment="Left" Margin="0,5,0,0" Padding="9,3">
+                    <TextBlock x:Name="fgStatusText" Text="OFFLINE" FontSize="12" FontWeight="Bold"
+                               Foreground="#FF0B120A"/>
+                  </Border>
+                  <TextBlock x:Name="txtPhoneStatus" Text="waiting" FontSize="10.5" Foreground="{DynamicResource DimBrush}"
+                             Margin="0,4,0,0" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+
+                <Grid Grid.Column="1" Width="84" Height="84" Margin="10,0,0,0">
+                  <Ellipse Width="76" Height="76" Stroke="{DynamicResource LineBrush}" StrokeThickness="6"
+                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  <Path x:Name="batteryArc" Stroke="{DynamicResource AccentBrush}" StrokeThickness="6"
+                        StrokeStartLineCap="Round" StrokeEndLineCap="Round" IsHitTestVisible="False"/>
+                  <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock x:Name="txtBattery" Text="--%" FontSize="16" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="txtCharging" Text="" FontSize="12" Foreground="{DynamicResource YellowBrush}"
+                               VerticalAlignment="Center" Margin="1,0,0,0"/>
+                  </StackPanel>
+                </Grid>
+              </Grid>
+
+              <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,12,0,0">
+                <Button x:Name="btnWifi" Tag="wifi" Content="Wi-Fi" Click="ToggleSetting_Click" Style="{StaticResource TileButton}"/>
+                <Button x:Name="btnBt" Tag="bluetooth" Content="Bluetooth" Click="ToggleSetting_Click" Style="{StaticResource TileButton}"/>
+                <Button x:Name="btnDnd" Tag="dnd" Content="DND" Click="ToggleSetting_Click" Style="{StaticResource TileButton}"/>
+                <Button x:Name="btnRinger" Tag="ringer" Content="Ringer" Click="ToggleSetting_Click" Style="{StaticResource TileButton}"/>
+                <Button x:Name="btnFlash" Tag="flashlight" Content="Torch" Click="ToggleSetting_Click" Style="{StaticResource TileButton}"/>
+              </StackPanel>
+
+              <TextBlock x:Name="txtActStatus" Grid.Row="2" Text="" Foreground="{DynamicResource YellowBrush}"
+                         FontSize="10.5" Margin="1,7,0,0" TextWrapping="Wrap"/>
+            </Grid>
+          </Border>
+
+          <!-- notifications + composer -->
+          <Border x:Name="notifCard" Grid.Row="1" Style="{StaticResource Card}" Padding="14,10,14,10" Margin="0,12,0,12"
+                  AllowDrop="True" DragOver="NotifCard_DragOver" Drop="NotifCard_Drop">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+
+              <Grid Grid.Row="0" Margin="1,0,1,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="NOTIFICATIONS" FontSize="9.5" Foreground="{DynamicResource DimBrush}"
+                           FontWeight="SemiBold" VerticalAlignment="Center"/>
+                <TextBlock x:Name="txtNotifCount" Grid.Column="1" Text="" FontSize="10"
+                           Foreground="{DynamicResource AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                <Button Grid.Column="2" Content="Clear all" Click="ClearAll_Click" Style="{StaticResource MiniButton}"
+                        Tag="clear" Margin="0" Padding="8,2"/>
+              </Grid>
+
+              <Grid Grid.Row="1">
+                <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled"
+                            PanningMode="VerticalOnly" IsDeferredScrollingEnabled="False">
+                  <ItemsControl x:Name="notifList">
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <Border Background="{DynamicResource CardAltBrush}" CornerRadius="11" Margin="0,0,0,7" Padding="0"
+                                BorderThickness="1" BorderBrush="Transparent"
+                                Opacity="0" RenderTransformOrigin="0.5,0.5">
+                          <Border.Style>
+                            <Style TargetType="Border">
+                              <Style.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                  <Setter Property="BorderBrush" Value="{DynamicResource LineBrush}"/>
+                                </Trigger>
+                              </Style.Triggers>
+                            </Style>
+                          </Border.Style>
+                          <Border.RenderTransform>
+                            <TranslateTransform X="-8" Y="0"/>
+                          </Border.RenderTransform>
+                          <Border.Triggers>
+                            <EventTrigger RoutedEvent="Loaded">
+                              <BeginStoryboard>
+                                <Storyboard>
+                                  <DoubleAnimation Storyboard.TargetProperty="Opacity" To="1" Duration="0:0:0.24"/>
+                                  <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                   To="0" Duration="0:0:0.24">
+                                    <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut"/></DoubleAnimation.EasingFunction>
+                                  </DoubleAnimation>
+                                </Storyboard>
+                              </BeginStoryboard>
+                            </EventTrigger>
+                          </Border.Triggers>
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="3"/>
+                              <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Border Background="{DynamicResource AccentBrush}" CornerRadius="2" Margin="0,10,0,10" Opacity="0.75"/>
+                            <StackPanel Grid.Column="1" Margin="11,8,11,8">
+                              <Grid>
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="*"/>
+                                  <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding AppLabel}" FontSize="10.5" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource AccentBrush}" TextTrimming="CharacterEllipsis"/>
+                                <TextBlock Grid.Column="1" Text="{Binding TimeLabel}" FontSize="9.5"
+                                           Foreground="{DynamicResource DimBrush}" Margin="8,0,0,0"/>
+                              </Grid>
+                              <TextBlock Text="{Binding TitleLabel}" FontSize="12" FontWeight="SemiBold"
+                                         Foreground="{DynamicResource TextBrush}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                              <!-- truncated preview (hidden when expanded) -->
+                              <TextBlock Text="{Binding Body}" FontSize="10.5" Foreground="{DynamicResource DimBrush}"
+                                         TextWrapping="Wrap" MaxHeight="34" Margin="0,1,0,0" TextTrimming="CharacterEllipsis">
+                                <TextBlock.Style>
+                                  <Style TargetType="TextBlock">
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                      </DataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </TextBlock.Style>
+                              </TextBlock>
+                              <!-- full text (shown when expanded) -->
+                              <TextBlock Text="{Binding Body}" FontSize="10.5" Foreground="{DynamicResource TextBrush}"
+                                         TextWrapping="Wrap" Margin="0,1,0,0"
+                                         Visibility="{Binding IsExpanded, Converter={StaticResource B2V}}"/>
+                              <Button Tag="{Binding}" Click="Expand_Click"
+                                      Visibility="{Binding HasLongBody, Converter={StaticResource B2V}}"
+                                      Margin="0,6,0,0" HorizontalAlignment="Left">
+                                <Button.Style>
+                                  <Style TargetType="Button" BasedOn="{StaticResource MiniButton}">
+                                    <Setter Property="Content" Value="Show more"/>
+                                    <Style.Triggers>
+                                      <DataTrigger Binding="{Binding IsExpanded}" Value="True">
+                                        <Setter Property="Content" Value="Show less"/>
+                                      </DataTrigger>
+                                    </Style.Triggers>
+                                  </Style>
+                                </Button.Style>
+                              </Button>
+                              <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                                <Button Content="Reply" Tag="{Binding}" Click="Reply_Click"
+                                        Visibility="{Binding HasReply, Converter={StaticResource B2V}}" Style="{StaticResource MiniButton}"/>
+                                <Button Content="Dismiss" Tag="{Binding}" Click="Dismiss_Click" Style="{StaticResource MiniButton}"/>
+                                <ItemsControl ItemsSource="{Binding PlainActions}">
+                                  <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                  </ItemsControl.ItemsPanel>
+                                  <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                      <Button Content="{Binding Label}" Style="{StaticResource MiniButton}"
+                                              Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                              CommandParameter="{Binding}" Click="NotifAction_Click"/>
+                                    </DataTemplate>
+                                  </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                              </StackPanel>
+                              <StackPanel Visibility="{Binding IsReplying, Converter={StaticResource B2V}}" Margin="0,7,0,0">
+                                <TextBox Text="{Binding ReplyText, UpdateSourceTrigger=PropertyChanged}"
+                                         Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+                                         BorderBrush="{DynamicResource LineBrush}" BorderThickness="1"
+                                         Padding="7,5" FontSize="11.5" CaretBrush="{DynamicResource AccentBrush}"/>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                  <Button Content="Send" Tag="{Binding}" Click="ReplySend_Click" Style="{StaticResource MiniButton}"/>
+                                  <Button Content="Cancel" Tag="{Binding}" Click="ReplyCancel_Click" Style="{StaticResource MiniButton}"/>
+                                  <TextBlock Text="{Binding BusyText}" FontSize="9.5" Foreground="{DynamicResource YellowBrush}"
+                                             VerticalAlignment="Center" Margin="4,0,0,0"/>
+                                </StackPanel>
+                              </StackPanel>
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+                <TextBlock x:Name="notifEmpty" Text="No notifications" FontSize="11.5" Foreground="{DynamicResource DimBrush}"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap"
+                           TextAlignment="Center" MaxWidth="260" IsHitTestVisible="False"/>
+              </Grid>
+
+              <!-- chat + files to the foreground phone (Nectar device chat, not SMS) -->
+              <Border Grid.Row="2" Margin="0,8,0,0" Background="{DynamicResource SurfaceBrush}" CornerRadius="10"
+                      BorderBrush="{DynamicResource LineSoftBrush}" BorderThickness="1" Padding="9,8">
+                <StackPanel>
+                  <TextBlock x:Name="sendTarget" Text="Chat with the foreground phone" FontSize="9.5"
+                             Foreground="{DynamicResource DimBrush}" Margin="1,0,0,5"/>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*"/>
+                      <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="sendText" Style="{StaticResource InputBox}"
+                             KeyDown="SendText_KeyDown" Text=""/>
+                    <Button Grid.Column="1" Content="Send" Click="SendText_Click" Style="{StaticResource MiniButton}"
+                            Margin="6,0,0,0" Padding="10,4"/>
+                  </Grid>
+                  <Grid Margin="0,7,0,0">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto"/>
+                      <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <Button Content="Send files" Click="Attach_Click" Style="{StaticResource MiniButton}"
+                            Margin="0" Padding="9,3"/>
+                    <TextBlock Grid.Column="1" Text="Browse, or drop files on this card"
+                               FontSize="9" Foreground="{DynamicResource DimBrush}" Opacity="0.75"
+                               VerticalAlignment="Center" Margin="8,0,0,0"/>
+                  </Grid>
+                  <TextBlock x:Name="sendStatus" Text="" FontSize="9" Foreground="{DynamicResource DimBrush}"
+                             Opacity="0.8" Margin="1,6,0,0" TextWrapping="Wrap"/>
+                  <!-- last two things this phone sent to the PC (timeline) -->
+                  <StackPanel x:Name="recvPanel" Margin="1,8,0,0" Visibility="Collapsed">
+                    <Grid Margin="0,0,0,4">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Text="RECEIVED FROM THIS PHONE" FontSize="8.5" FontWeight="SemiBold"
+                                 Foreground="{DynamicResource DimBrush}"/>
+                      <TextBlock x:Name="recvNote" Grid.Column="1" Text="" FontSize="8.5"
+                                 Foreground="{DynamicResource DimBrush}" Opacity="0.7"/>
+                    </Grid>
+                    <StackPanel x:Name="recvHost"/>
+                  </StackPanel>
+                </StackPanel>
+              </Border>
+            </Grid>
+          </Border>
+
+          <!-- second phone -->
+          <Border x:Name="bgCard" Grid.Row="2" Style="{StaticResource Card}" Padding="13,10"
+                  MouseLeftButtonUp="BgCard_Click" Cursor="Hand"
+                  ToolTip="Click to make this the foreground phone">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="bgName" Text="Background phone" FontSize="12.5" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+                  <Border x:Name="bgStatusPill" Background="{DynamicResource RedBrush}" CornerRadius="6"
+                          Margin="8,0,0,0" Padding="6,1" VerticalAlignment="Center">
+                    <TextBlock x:Name="bgStatusText" Text="OFFLINE" FontSize="9" FontWeight="Bold" Foreground="#FF0B120A"/>
+                  </Border>
+                </StackPanel>
+                <TextBlock x:Name="bgDetail" Text="offline - no notifications" FontSize="10.5"
+                           Foreground="{DynamicResource DimBrush}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="bgWifi" Text="&#xE701;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                           Foreground="{DynamicResource DimBrush}" Margin="0,0,8,0" ToolTip="Wi-Fi"/>
+                <TextBlock x:Name="bgBt" Text="&#xE702;" FontFamily="{StaticResource IconFont}" FontSize="12"
+                           Foreground="{DynamicResource DimBrush}" Margin="0,0,10,0" ToolTip="Bluetooth"/>
+                <TextBlock x:Name="bgBattery" Text="--%" FontSize="14" FontWeight="SemiBold"
+                           Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+
+        <!-- ============ middle: clock+music, info, metrics, tables ============ -->
+        <Grid Grid.Column="2">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="208"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="122"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <!-- clock + music -->
+          <Border Grid.Row="0" Style="{StaticResource Card}" Padding="14,10">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="168"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="372"/>
+              </Grid.ColumnDefinitions>
+              <Canvas x:Name="clockCanvas" Width="164" Height="164" ClipToBounds="True"/>
+              <StackPanel Grid.Column="1" Margin="16,0,10,0" VerticalAlignment="Center">
+                <TextBlock x:Name="timeText" Text="--:--:--" FontSize="48" FontWeight="Bold"
+                           Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+                <TextBlock x:Name="dateText" Text="" FontSize="14" Foreground="{DynamicResource DimBrush}" Margin="2,1,0,0"/>
+                <TextBlock x:Name="jalaliText" Text="" FontSize="12" Foreground="{DynamicResource DimBrush}" Opacity="0.75" Margin="2,1,0,0"/>
+                <Border Background="{DynamicResource ChipBrush}" CornerRadius="7" HorizontalAlignment="Left" Margin="2,8,0,0" Padding="8,3">
+                  <TextBlock x:Name="dayText" Text="" FontSize="10" Foreground="{DynamicResource AccentBrush}"/>
+                </Border>
+              </StackPanel>
+
+              <!-- music -->
+              <Grid Grid.Column="2" Margin="4,0,0,0">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid Grid.Row="0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Margin="2,0,8,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="musicTitle" Text="Nothing playing" FontSize="13" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="musicArtist" Text="" FontSize="11" Foreground="{DynamicResource DimBrush}"
+                               TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                    <TextBlock x:Name="musicApp" Text="" FontSize="9" Foreground="{DynamicResource DimBrush}"
+                               Opacity="0.7" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                  </StackPanel>
+                  <Button x:Name="btnMusicMode" Grid.Column="1" Content="Queue" Click="MusicMode_Click"
+                          Style="{StaticResource MiniButton}" VerticalAlignment="Top" Padding="8,2"/>
+                </Grid>
+                <Grid Grid.Row="1" Margin="0,8,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Content="&#xE892;" FontFamily="{StaticResource IconFont}" Click="MusicPrev_Click" Style="{StaticResource MiniButton}"/>
+                    <Button x:Name="btnMusicPlay" Content="&#xE768;" FontFamily="{StaticResource IconFont}" Click="MusicPlay_Click" Style="{StaticResource MiniButton}"/>
+                    <Button Content="&#xE893;" FontFamily="{StaticResource IconFont}" Click="MusicNext_Click" Style="{StaticResource MiniButton}"/>
+                  </StackPanel>
+                  <!-- the bar and the album art share this grid: the art sits centred on the bar -->
+                  <Grid x:Name="musicTrack" Grid.Column="1" Margin="9,0" VerticalAlignment="Center" MinHeight="38">
+                    <Border Height="6" CornerRadius="3" Background="{DynamicResource ChipBrush}" VerticalAlignment="Center"/>
+                    <Border x:Name="musicProgress" Height="6" CornerRadius="3" Background="{DynamicResource AccentBrush}"
+                            HorizontalAlignment="Left" Width="0" VerticalAlignment="Center"/>
+                    <Border x:Name="musicArtHost" Width="38" Height="38" CornerRadius="9"
+                            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}"
+                            BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            ClipToBounds="True" Visibility="Collapsed"
+                            ToolTip="Album art">
+                      <Image x:Name="musicArt" Stretch="UniformToFill"/>
+                    </Border>
+                  </Grid>
+                  <TextBlock x:Name="musicTime" Grid.Column="2" Text="--:--" FontSize="9.5"
+                             Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                </Grid>
+                <ScrollViewer Grid.Row="2" Margin="0,7,0,0" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                  <StackPanel x:Name="musicList"/>
+                </ScrollViewer>
+              </Grid>
+            </Grid>
+          </Border>
+
+          <!-- calendar / weather / currency -->
+          <Border Grid.Row="1" Style="{StaticResource Card}" Padding="14,9" Margin="0,12,0,12">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="200"/>
+                <ColumnDefinition Width="230"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock x:Name="calMonth" Text="" FontSize="10" FontWeight="SemiBold"
+                           Foreground="{DynamicResource DimBrush}" Margin="2,0,0,5"/>
+                <StackPanel x:Name="calStrip" Orientation="Horizontal"/>
+              </StackPanel>
+              <StackPanel Grid.Column="1" x:Name="weatherHost" VerticalAlignment="Center" Margin="10,0,0,0"/>
+              <StackPanel Grid.Column="2" x:Name="rateHost" VerticalAlignment="Center" Margin="14,0,0,0"/>
+            </Grid>
+          </Border>
+
+          <!-- metrics -->
+          <Grid Grid.Row="2">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="11,8">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock Text="CPU" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                <TextBlock x:Name="vCpu" Grid.Row="1" Text="--" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource AccentBrush}"/>
+                <TextBlock Grid.Row="2" Text=" " FontSize="8" Foreground="{DynamicResource DimBrush}"/>
+                <Canvas x:Name="hostCpu" Grid.Row="3" Height="30" ClipToBounds="True" Margin="0,2,0,0">
+                  <Polyline x:Name="spCpu" Stroke="{DynamicResource AccentBrush}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                </Canvas>
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="11,8">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock Text="RAM" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                <TextBlock x:Name="vRam" Grid.Row="1" Text="--" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource PurpleBrush}"/>
+                <TextBlock x:Name="vRamAmt" Grid.Row="2" Text="" FontSize="8.5" Foreground="{DynamicResource DimBrush}" TextTrimming="CharacterEllipsis"/>
+                <Canvas x:Name="hostRam" Grid.Row="3" Height="30" ClipToBounds="True" Margin="0,2,0,0">
+                  <Polyline x:Name="spRam" Stroke="{DynamicResource PurpleBrush}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                </Canvas>
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="4" Style="{StaticResource Card}" Padding="11,8">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock x:Name="gpuLabel" Text="GPU" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" TextTrimming="CharacterEllipsis"/>
+                <TextBlock x:Name="vGpu" Grid.Row="1" Text="--" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource MintBrush}"/>
+                <TextBlock x:Name="vGpuAmt" Grid.Row="2" Text="" FontSize="8.5" Foreground="{DynamicResource DimBrush}" TextTrimming="CharacterEllipsis"/>
+                <Canvas x:Name="hostGpu" Grid.Row="3" Height="30" ClipToBounds="True" Margin="0,2,0,0">
+                  <Polyline x:Name="spGpu" Stroke="{DynamicResource MintBrush}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                </Canvas>
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="6" Style="{StaticResource Card}" Padding="11,8">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock Text="TEMP °C" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                <StackPanel Grid.Row="1" Margin="0,2,0,0">
+                  <StackPanel Orientation="Horizontal">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource RedBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="tempCpuText" Text="CPU --" FontSize="10.5" Foreground="{DynamicResource TextBrush}" Margin="5,0,0,0"/>
+                  </StackPanel>
+                  <StackPanel Orientation="Horizontal" Margin="0,2,0,0">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource CyanBrush}" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="tempGpuText" Text="GPU --" FontSize="10.5" Foreground="{DynamicResource TextBrush}" Margin="5,0,0,0"/>
+                  </StackPanel>
+                </StackPanel>
+                <Canvas x:Name="hostTemp" Grid.Row="2" Height="24" ClipToBounds="True" Margin="0,2,0,0">
+                  <Polyline x:Name="spCpuTemp" Stroke="{DynamicResource RedBrush}" StrokeThickness="1.6" StrokeLineJoin="Round"/>
+                  <Polyline x:Name="spGpuTemp" Stroke="{DynamicResource CyanBrush}" StrokeThickness="1.6" StrokeLineJoin="Round"/>
+                </Canvas>
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="8" Style="{StaticResource Card}" Padding="11,8">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <TextBlock Text="DISK" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                <TextBlock x:Name="vDisk" Grid.Row="1" Text="--" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource YellowBrush}"/>
+                <TextBlock Grid.Row="2" Text=" " FontSize="8" Foreground="{DynamicResource DimBrush}"/>
+                <Canvas x:Name="hostDisk" Grid.Row="3" Height="30" ClipToBounds="True" Margin="0,2,0,0">
+                  <Polyline x:Name="spDisk" Stroke="{DynamicResource YellowBrush}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                </Canvas>
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="10" Style="{StaticResource Card}" Padding="11,8">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="NET" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                  <TextBlock x:Name="netIface" Text="" FontSize="8" Foreground="{DynamicResource CyanBrush}"
+                             Margin="5,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+                <TextBlock x:Name="vNet" Grid.Row="1" Text="--" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource CyanBrush}"/>
+                <TextBlock Text="MB/s" Grid.Row="2" FontSize="8" Foreground="{DynamicResource DimBrush}"/>
+                <Canvas x:Name="hostNet" Grid.Row="3" Height="30" ClipToBounds="True" Margin="0,2,0,0">
+                  <Polyline x:Name="spNet" Stroke="{DynamicResource CyanBrush}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
+                </Canvas>
+              </Grid>
+            </Border>
+          </Grid>
+
+          <!-- process tables -->
+          <Grid Grid.Row="3" Margin="0,12,0,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="12"/>
+              <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource Card}" Padding="14,11">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid Margin="1,0,1,7">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="PROCESSES BY RAM" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Text="right-click to end" FontSize="9" Foreground="{DynamicResource DimBrush}" Opacity="0.65" VerticalAlignment="Center"/>
+                </Grid>
+                <ListView x:Name="lvRam" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                          Foreground="{DynamicResource TextBrush}" FontSize="11.5"
+                          ItemContainerStyle="{StaticResource RowStyle}" SelectionMode="Single"
+                          PreviewMouseRightButtonDown="Table_RightClick"
+                          ContextMenuOpening="Table_ContextMenuOpening"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                  <ListView.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="End task" Click="EndTask_Click"/>
+                    </ContextMenu>
+                  </ListView.ContextMenu>
+                  <ListView.View>
+                    <GridView ColumnHeaderContainerStyle="{StaticResource TableHeader}">
+                      <GridViewColumn Header="PROCESS" Width="200">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate>
+                            <Grid>
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                              </Grid.ColumnDefinitions>
+                              <Image Source="{Binding Icon}" Width="16" Height="16" VerticalAlignment="Center"
+                                     RenderOptions.BitmapScalingMode="HighQuality"/>
+                              <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="7,0,0,0"
+                                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Header="RAM" Width="66" DisplayMemberBinding="{Binding RamLabel}"/>
+                      <GridViewColumn Header="CPU" Width="58" DisplayMemberBinding="{Binding CpuLabel}"/>
+                    </GridView>
+                  </ListView.View>
+                </ListView>
+              </Grid>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,11">
+              <Grid>
+                <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+                <Grid Margin="1,0,1,7">
+                  <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                  <TextBlock Text="PROCESSES BY CPU" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Text="right-click to end" FontSize="9" Foreground="{DynamicResource DimBrush}" Opacity="0.65" VerticalAlignment="Center"/>
+                </Grid>
+                <ListView x:Name="lvCpu" Grid.Row="1" Background="Transparent" BorderThickness="0"
+                          Foreground="{DynamicResource TextBrush}" FontSize="11.5"
+                          ItemContainerStyle="{StaticResource RowStyle}" SelectionMode="Single"
+                          PreviewMouseRightButtonDown="Table_RightClick"
+                          ContextMenuOpening="Table_ContextMenuOpening"
+                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                          ScrollViewer.VerticalScrollBarVisibility="Hidden">
+                  <ListView.ContextMenu>
+                    <ContextMenu>
+                      <MenuItem Header="End task" Click="EndTask_Click"/>
+                    </ContextMenu>
+                  </ListView.ContextMenu>
+                  <ListView.View>
+                    <GridView ColumnHeaderContainerStyle="{StaticResource TableHeader}">
+                      <GridViewColumn Header="PROCESS" Width="200">
+                        <GridViewColumn.CellTemplate>
+                          <DataTemplate>
+                            <Grid>
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                              </Grid.ColumnDefinitions>
+                              <Image Source="{Binding Icon}" Width="16" Height="16" VerticalAlignment="Center"
+                                     RenderOptions.BitmapScalingMode="HighQuality"/>
+                              <TextBlock Grid.Column="1" Text="{Binding Name}" Margin="7,0,0,0"
+                                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </Grid>
+                          </DataTemplate>
+                        </GridViewColumn.CellTemplate>
+                      </GridViewColumn>
+                      <GridViewColumn Header="CPU" Width="58" DisplayMemberBinding="{Binding CpuLabel}"/>
+                      <GridViewColumn Header="RAM" Width="66" DisplayMemberBinding="{Binding RamLabel}"/>
+                    </GridView>
+                  </ListView.View>
+                </ListView>
+              </Grid>
+            </Border>
+          </Grid>
+        </Grid>
+
+        <!-- ============ right column: launcher, pins, claude usage ============ -->
+        <Grid x:Name="rightCol" Grid.Column="4">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Style="{StaticResource Card}" Padding="13,11">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <Grid Margin="1,0,1,6">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="OPEN IN PROFILE" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Content="+ Add" Click="SiteAdd_Click" Style="{StaticResource MiniButton}" Padding="7,1" Margin="0"/>
+              </Grid>
+              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="siteHost" Orientation="Vertical"/>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+
+          <Border Grid.Row="1" Style="{StaticResource Card}" Padding="13,11" Margin="0,12,0,12">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <Grid Margin="1,0,1,6">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="PINNED APPS" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                <Button Grid.Column="1" Content="+ Add" Click="PinAdd_Click" Style="{StaticResource MiniButton}" Padding="7,1" Margin="0"/>
+              </Grid>
+              <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <WrapPanel x:Name="pinsHost"/>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+
+          <Border x:Name="claudeCard" Grid.Row="2" Style="{StaticResource Card}" Padding="13,11">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+              </Grid.RowDefinitions>
+              <Grid Margin="1,0,1,6">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock Text="CLAUDE USAGE" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                <TextBlock x:Name="claudeStatus" Grid.Column="1" Text="" FontSize="9"
+                           Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
+                <Button x:Name="btnClaudeRefresh" Grid.Column="2" Content="&#xE72C;" FontFamily="{StaticResource IconFont}"
+                        Click="ClaudeRefresh_Click" Style="{StaticResource MiniButton}" Padding="6,1" Margin="6,0,0,0"
+                        AutomationProperties.Name="Refresh claude usage"
+                        ToolTip="Refetch the usage numbers from the claude-monitor server now"/>
+                <Button Grid.Column="3" Content="&#xE713;" FontFamily="{StaticResource IconFont}"
+                        Click="ClaudeSettings_Click" Style="{StaticResource MiniButton}" Padding="6,1" Margin="4,0,0,0"
+                        AutomationProperties.Name="Claude server settings"
+                        ToolTip="claude-monitor server URL and token"/>
+              </Grid>
+              <ScrollViewer x:Name="claudeScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel x:Name="claudeHost"/>
+              </ScrollViewer>
+            </Grid>
+          </Border>
+
+          <!-- in-panel add-site dialog -->
+          <Grid x:Name="addSiteOverlay" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="21">
+            <Border VerticalAlignment="Center" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="14,12">
+              <StackPanel>
+                <TextBlock Text="Add a site" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,9"/>
+                <TextBlock Text="NAME" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                <TextBox x:Name="siteNameBox" Style="{StaticResource InputBox}" Margin="0,3,0,9"/>
+                <TextBlock Text="URL" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                <TextBox x:Name="siteUrlBox" Style="{StaticResource InputBox}" Margin="0,3,0,4"/>
+                <TextBlock Text="e.g. https://example.com" FontSize="8.5" Foreground="{DynamicResource DimBrush}" Opacity="0.65" Margin="1,0,0,8"/>
+                <TextBlock x:Name="siteAddStatus" FontSize="9" Foreground="{DynamicResource YellowBrush}"
+                           TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                  <Button Content="Cancel" Click="SiteAddCancel_Click" Style="{StaticResource MiniButton}" Padding="9,3"/>
+                  <Button Content="Add" Click="SiteAddConfirm_Click" Style="{StaticResource MiniButton}"
+                          Padding="12,3" Margin="6,0,0,0" Background="{DynamicResource AccentBrush}"
+                          Foreground="#FF0B120A" BorderBrush="Transparent"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- in-panel claude-monitor settings -->
+          <Grid x:Name="claudeOverlay" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="22">
+            <Border VerticalAlignment="Center" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="14,12">
+              <StackPanel>
+                <TextBlock Text="Claude monitor server" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,9"/>
+                <TextBlock Text="URL" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                <TextBox x:Name="claudeUrlBox" Style="{StaticResource InputBox}" Margin="0,3,0,9"/>
+                <TextBlock Text="TOKEN" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
+                <TextBox x:Name="claudeTokenBox" Style="{StaticResource InputBox}" Margin="0,3,0,4"/>
+                <TextBlock Text="https://you.pythonanywhere.com/export/all — leave the token empty for a local server"
+                           FontSize="8.5" Foreground="{DynamicResource DimBrush}" Opacity="0.65" TextWrapping="Wrap" Margin="1,0,0,8"/>
+                <TextBlock x:Name="claudeSaveStatus" FontSize="9" Foreground="{DynamicResource YellowBrush}"
+                           TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                  <Button Content="Cancel" Click="ClaudeSettingsCancel_Click" Style="{StaticResource MiniButton}" Padding="9,3"/>
+                  <Button Content="Save" Click="ClaudeSettingsSave_Click" Style="{StaticResource MiniButton}"
+                          Padding="12,3" Margin="6,0,0,0" Background="{DynamicResource AccentBrush}"
+                          Foreground="#FF0B120A" BorderBrush="Transparent"/>
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </Grid>
+
+          <!-- in-panel profile menu (no separate window / popup) -->
+          <Grid x:Name="profileOverlay" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="20">
+            <Border VerticalAlignment="Top" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
+                    BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="12,10">
+              <Grid>
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto"/>
+                  <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <TextBlock x:Name="profileTitle" Text="Open in profile" FontSize="11" FontWeight="SemiBold"
+                             Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
+                  <Button Grid.Column="1" Content="&#xE711;" FontFamily="{StaticResource IconFont}" Click="ProfileClose_Click"
+                          Style="{StaticResource MiniButton}" Padding="7,2" Margin="0"/>
+                </Grid>
+                <ScrollViewer Grid.Row="1" MaxHeight="560" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
+                  <StackPanel x:Name="profileList"/>
+                </ScrollViewer>
+              </Grid>
+            </Border>
+          </Grid>
+        </Grid>
+      </Grid>
+
+      <!-- decorative pixel cat, never hit-testable -->
+      <Canvas x:Name="catCanvas" Grid.RowSpan="2" IsHitTestVisible="False" Panel.ZIndex="50" Margin="-16,-12,-16,-14"/>
+    </Grid>
+  </Border>
+</Window>

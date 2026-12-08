@@ -1,0 +1,21 @@
+# build output
+bin/
+obj/
+dist/
+*.pdb
+*.user
+.vs/
+
+# publish artefacts
+*.zip
+
+# runtime logs and user data
+*.log
+
+# owner's private reference material (project notes, plans, screenshots) - never published
+private/
+
+# OS noise
+Thumbs.db
+.DS_Store
+desktop.ini
