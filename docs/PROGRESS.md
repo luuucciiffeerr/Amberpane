@@ -3,6 +3,62 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - Phase 4: four form factors, one placement calculation
+
+- **`WindowPlacement.cs`** does every placement as a pure function of the settings (no
+  Win32, no screens, no WPF): four modes, nine anchors, three size modes, offsets, margin,
+  keep-clear zones, per-monitor remembered rectangles and DPI scaling in one place. Four
+  ad-hoc placement routines would have disagreed with each other and with the work area.
+- **Wallpaper** is unchanged - a settings file with no `Mode` resolves through its own
+  `FillMonitor` switch and computes exactly the old rectangle (test + real dump:
+  `-1600,0 1600x828` before and after).
+- **Floating**: a normal window that is dragged by a 48 px header band and resized from a
+  6 px edge band, answered through `WM_NCHITTEST` (a borderless window has no built-in
+  chrome). The header band refuses to swallow a click on anything interactive, and the
+  rectangle is remembered **per monitor** when the drag ends.
+- **Dock bar**: a bar along the top or bottom edge showing the Strip row. The canvas now sits
+  in a host the size of the visible band, so a 209 px bar shows the 209 px row at its own
+  proportions instead of squashing the whole panel into a strip; the panel header is hidden
+  in this mode because a squeezed header is not a bar.
+- **Island**: a pill clipped with `SetWindowRgn` (pixels *and* hit testing, no layered
+  window - decision D6), parked with `WS_EX_NOACTIVATE` so hovering never steals focus, that
+  opens on a deliberate 250 ms hover and closes 600 ms after a real departure, with an 8 px
+  hysteresis band. It opens at the panel's own aspect so nothing stretches, and clicking the
+  pill pins it open (Esc closes). The hover rules live in `IslandHover`, a pure state
+  machine, so they are tested without a window.
+- **Keep-clear rectangles** shrink the window by the cheapest side and never move it; a zone
+  that cannot be satisfied is left alone rather than making the panel vanish.
+
+**Verification**
+
+- **67/67 tests** (placement math, keep-clear trimming, anchors/margins at 100 % and 150 %,
+  island hover timing, plus everything from Phase 3); the build without LibertyDesk.Core is
+  green too (**49 tests**), 0 warnings both ways.
+- **Placement dumps on the real machine** (two monitors): legacy, wallpaper, floating, dock,
+  island and percentage size all land on the exact expected rectangle on the secondary
+  monitor at 100 %; wallpaper, floating, dock and island also verified on the primary at
+  **150 % DPI** (e.g. floating 900x600 DIP -> 1350x900 px at 15,15 with a 10 px margin).
+- **Click safety**: `e2e-chat.ps1` **PASS in floating mode** (new `-PreSettings` argument
+  seeds the profile's placement), proving the custom hit-test does not swallow the Send
+  button or the composer; chat and fallback still PASS in wallpaper mode.
+- **Island, live**: a real cursor moved onto the pill opened it (`260x44` -> `1120x580`,
+  the panel's own aspect) and moving away collapsed it back, with `island expanded` /
+  `island collapsed` in `events.log`.
+- **Layout unchanged**: classic 17/17 and compact 17/17 against the preset tables; strip
+  8/8 visible plus 9/9 once enabled (they are hidden by design in that preset).
+- **Idle**: **0.85 %** CPU over the documented 30 s warmup + 60 s window (baseline
+  **0.94 %**), 261 MB, GDI 54, and **no layout flapping** in a passive soak - the island's
+  100 ms hover watch runs only in island mode, so wallpaper mode pays nothing for it.
+- **Screenshots**: wallpaper, floating, dock bar (phone, clock, music and all six metric
+  cards in the bar) and the island pill (dot, time, phone battery).
+
+**Left for the owner (handing to `docs/MANUAL_QA.md`)**: the 10-minute soak with the
+taskbar auto-hide toggled (it changes the shell's work area, which is the owner's machine to
+touch), and the island's click-to-pin and Esc on real hardware.
+
+**Next:** Phase 5 (the full settings matrix with schema-parity tests), then the motion
+catalogue, QA and the release package.
+
 ## 2026-12-08 - Phase 3: widget framework, layout presets, earbuds widget
 
 - **Widget framework.** `Widgets.cs` defines a catalog entry (id, title, glyph, category,
