@@ -34,16 +34,26 @@ Amberpane.exe --demo --screenshot shot.png           # sample data, no personal 
 
 ## Documentation
 
+- [Getting started](docs/GETTING-STARTED.md) - from the zip to a panel that shows your phone
 - [Configuration](docs/CONFIGURATION.md) - every setting, file and command-line flag
+- [Layout and form factors](docs/LAYOUT-AND-FORM-FACTORS.md) - wallpaper, floating, island,
+  dock bar, presets, keep-clear zones
+- [Motion](docs/MOTION.md) - levels, tokens, and the rules animations follow
+- [Privacy](docs/PRIVACY.md) - everything stored, everything that leaves the PC
+- [Troubleshooting](docs/TROUBLESHOOTING.md) - the three commands that answer most questions
+- [Compatibility](docs/COMPATIBILITY.md) - Windows, NectarLink versions, deliberate limits
+- [Adding a widget](docs/ADDING-A-WIDGET.md) - the ten-step recipe, for people and agents
 - [Architecture](docs/ARCHITECTURE.md) - threads, data sources, performance rules
+- [Decisions](docs/DECISIONS.md) - why each choice was made, and what it costs
 - [Manual QA](docs/MANUAL_QA.md) - what a release must be checked against by hand
 - [Contributing](CONTRIBUTING.md) - build, test, hard rules
+- [Code of Conduct](CODE_OF_CONDUCT.md)
 - [Security](SECURITY.md) - what is stored and where
 - [Changelog](CHANGELOG.md)
 
 ## Requirements
 
-- Windows 10 1809+ or Windows 11, x64
+- Windows 10 build 19041 (version 2004) or later, or Windows 11, x64
 - [NectarLink](https://github.com/thtbee/nectarlink) installed and running, with its **local
   automation API** enabled and an agent token for this app (some panels need it; everything
   else degrades honestly when it is missing)

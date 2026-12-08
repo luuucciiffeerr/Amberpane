@@ -1,0 +1,56 @@
+name: Bug report
+description: Something does not work the way it should
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "Amberpane.exe --version"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: Windows build
+      description: "e.g. Windows 11 23H2 (22631), or winver"
+    validations:
+      required: true
+  - type: input
+    id: nectarlink
+    attributes:
+      label: NectarLink version
+      description: Leave empty if the phone features are not used.
+  - type: input
+    id: monitors
+    attributes:
+      label: Monitors and scaling
+      description: "e.g. 2 monitors, 100% and 150%"
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Include the status line or the log line if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics (redacted)
+      description: Settings -> General -> Copy diagnostics, then paste. It already leaves
+        notification text and tokens out.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I have searched the existing issues for this
+        - label: It still happens with --safe-mode
+        - label: I have not pasted notification text or tokens

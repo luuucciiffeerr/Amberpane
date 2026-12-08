@@ -29,6 +29,9 @@ jobs:
       - name: Scrub check (no personal or machine paths in tracked files)
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/scrub-check.ps1
 
+      - name: Documentation links resolve
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/check-links.ps1
+
       - name: Composer end-to-end (stand-in NectarLink, no phone)
         run: |
           powershell -NoProfile -ExecutionPolicy Bypass -File tools/e2e-chat.ps1 -Mode chat

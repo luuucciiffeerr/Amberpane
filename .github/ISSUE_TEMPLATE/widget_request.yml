@@ -1,0 +1,31 @@
+name: Widget request
+description: A card you would like to see on the panel
+title: "[widget] "
+labels: ["widget"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: What should it show?
+      description: One line, e.g. "the NAS free space" or "today's calendar in Hijri"
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Where would the data come from?
+      description: A Windows API, a local file, NectarLink, or a web endpoint (say which).
+    validations:
+      required: true
+  - type: textarea
+    id: refresh
+    attributes:
+      label: How often does it need to update?
+      description: Every second, every minute, only when asked - this decides whether it
+        costs anything at idle.
+  - type: checkboxes
+    id: guide
+    attributes:
+      label: Before requesting
+      options:
+        - label: I have read docs/ADDING-A-WIDGET.md - a widget like this may be ten steps
