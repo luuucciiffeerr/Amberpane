@@ -7,16 +7,15 @@
 #   Amberpane-<version>-win-x64.zip   the app plus LICENSE, README, install notes
 #   SHA256SUMS.txt                    hashes for the zip
 #
-# The earbuds widget is built on LibertyDesk.Core, which has no licence file yet
-# (docs/DECISIONS.md D13). A package that contains it must not be distributed, so this
-# script refuses to make one unless you say so:
+# The earbuds widget is built on LibertyDesk.Core, the owner's own library
+# (docs/DECISIONS.md D13). It is included by default; the script says so on every run so a
+# package that carries it is never mistaken for one that does not.
 #
-#   powershell -File tools/package-release.ps1 -AllowEarbuds    # private package only
-#   powershell -File tools/package-release.ps1                  # refuses while the
-#                                                                # dependency is present
+#   powershell -File tools/package-release.ps1                   # includes LibertyDesk.Core
+#   powershell -File tools/package-release.ps1 -NoEarbuds        # builds without it
 param(
     [string]$Version = '',
-    [switch]$AllowEarbuds
+    [switch]$NoEarbuds
 )
 
 $ErrorActionPreference = 'Stop'
@@ -32,14 +31,17 @@ if (-not $Version) {
 $dirty = git status --porcelain
 if ($dirty) { Write-Warning 'The working tree has uncommitted changes; the package is not reproducible from a commit.' }
 
-# The build includes LibertyDesk.Core whenever that sibling project exists, which it does
-# on the machine this runs on. Publishing it is a licence question, not a build question.
+# LibertyDesk.Core is the owner's own library (docs/DECISIONS.md D13): it is part of this
+# build unless -NoEarbuds says otherwise, and every package says which one it is.
 $libertyDesk = Join-Path (Split-Path $repo -Parent) 'anker\LibertyDesk\src\LibertyDesk.Core\LibertyDesk.Core.csproj'
-if ((Test-Path $libertyDesk) -and -not $AllowEarbuds) {
-    throw ('This package would contain LibertyDesk.Core, whose licence is unknown ' +
-           '(docs/DECISIONS.md D13), so it must not be distributed. Build a private ' +
-           'package with -AllowEarbuds, or build without the dependency with ' +
-           'dotnet publish -p:AmberpaneNoEarbuds=true.')
+$buildArgs = @()
+if ($NoEarbuds) {
+    if (Test-Path $libertyDesk) { $buildArgs += '-p:AmberpaneNoEarbuds=true' }
+    Write-Output 'Earbuds: excluded from this package (-NoEarbuds).'
+} elseif (Test-Path $libertyDesk) {
+    Write-Output 'Earbuds: included - LibertyDesk.Core, the owner''s own library (DECISIONS D13).'
+} else {
+    Write-Output 'Earbuds: not built - LibertyDesk.Core is not present next to this checkout.'
 }
 
 $out = Join-Path $repo 'dist'
@@ -50,7 +52,7 @@ New-Item -ItemType Directory -Force -Path $release | Out-Null
 Write-Output "Publishing Amberpane $Version ..."
 dotnet publish Amberpane.csproj -c Release -r win-x64 --self-contained true `
     -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
-    -p:EnableCompressionInSingleFile=true -p:Version=$Version -o $out 2>&1 | Select-Object -Last 3
+    -p:EnableCompressionInSingleFile=true -p:Version=$Version -o $out @buildArgs 2>&1 | Select-Object -Last 3
 
 $stage = Join-Path $release ("Amberpane-" + $Version + "-win-x64")
 New-Item -ItemType Directory -Force -Path $stage | Out-Null

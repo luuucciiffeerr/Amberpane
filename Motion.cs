@@ -24,7 +24,32 @@ public static class Motion
         public static readonly TimeSpan Settle = TimeSpan.FromMilliseconds(320);
     }
 
-    public static bool Enabled => SystemParameters.ClientAreaAnimation;
+    private static Func<MotionPrefs>? _source;
+    private static readonly MotionPrefs _fallback = new();
+
+    /// <summary>Points the token layer at the live preferences; called once at startup.</summary>
+    public static void Bind(Func<MotionPrefs> source) => _source = source;
+
+    /// <summary>Read fresh every time: a settings change applies to the very next frame.</summary>
+    private static MotionPrefs Prefs
+    {
+        get
+        {
+            if (_source is null) return _fallback;
+            try { return _source() ?? _fallback; }
+            catch { return _fallback; }
+        }
+    }
+
+    private static MotionGate.Decision Decision =>
+        MotionGate.Resolve(Prefs.Level, SystemParameters.ClientAreaAnimation);
+
+    public static bool Enabled => Decision.Animate;
+
+    /// <summary>True when movement is allowed but translation and scale are not.</summary>
+    public static bool Reduced => Decision.Reduced;
+
+    private static TimeSpan Scaled(TimeSpan d) => MotionGate.Scale(d, Prefs.EffectiveSpeed);
 
     public static IEasingFunction Decelerate { get; } =
         Freeze(new CubicEase { EasingMode = EasingMode.EaseOut });
@@ -40,12 +65,18 @@ public static class Motion
     /// <summary>Fades an element in and lifts it a few pixels into place.</summary>
     public static void FadeSlideIn(UIElement element, TimeSpan? duration = null, double offset = 8)
     {
-        var d = duration ?? Durations.Normal;
+        var d = Scaled(duration ?? Durations.Normal);
         if (!Enabled)
         {
             element.Opacity = 1;
             element.RenderTransform = null;
             return;
+        }
+        if (Reduced)
+        {
+            // Reduced: opacity only, and brief enough that nothing travels.
+            d = Scaled(TimeSpan.FromMilliseconds(83));
+            offset = 0;
         }
 
         var slide = new TranslateTransform(offset, 0);
@@ -68,7 +99,7 @@ public static class Motion
     /// <summary>Fades an element out. The caller may remove or hide it in `done`.</summary>
     public static void FadeOut(UIElement element, TimeSpan? duration = null, Action? done = null)
     {
-        var d = duration ?? Durations.Fast;
+        var d = Scaled(duration ?? Durations.Fast);
         if (!Enabled)
         {
             element.Opacity = 0;

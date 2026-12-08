@@ -61,6 +61,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Motion.Bind(() => Prefs.Motion);
         notifList.ItemsSource = Notifications;
         BuildClock();
         _ = Task.Run(NectarLoopAsync);
@@ -105,8 +106,59 @@ public partial class MainWindow : Window
         t.Start();
     }
 
+    private const int ShowHotkeyId = 0x4111;
+    private bool _showHotkeyRegistered;
+
+    /// <summary>
+    /// Registers the show/hide hotkey the settings chose. A combination some other program
+    /// already owns simply fails to register and says so - never a crash, never a steal.
+    /// </summary>
+    internal void ApplyShowHotkey()
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+
+        if (_showHotkeyRegistered)
+        {
+            Win32.UnregisterHotkey(hwnd, ShowHotkeyId);
+            _showHotkeyRegistered = false;
+        }
+
+        if (!Hotkey.TryParse(Config.ShowHotkey, out uint modifiers, out uint key))
+        {
+            if (!string.IsNullOrWhiteSpace(Config.ShowHotkey))
+            {
+                Log.Event("settings", "hotkey not understood: " + Config.ShowHotkey);
+                SetStatusFromPanel("That hotkey could not be read; pick another.");
+            }
+            return;
+        }
+
+        if (!Win32.RegisterHotkey(hwnd, ShowHotkeyId, modifiers, key))
+        {
+            Log.Event("settings", "hotkey in use elsewhere: " + Config.ShowHotkey);
+            SetStatusFromPanel(Config.ShowHotkey + " is already used by another program.");
+            return;
+        }
+
+        _showHotkeyRegistered = true;
+        Log.Event("settings", "hotkey registered: " + Hotkey.Describe(modifiers, key));
+    }
+
+    /// <summary>A status line from code that lives outside the settings window.</summary>
+    private void SetStatusFromPanel(string message) => Toast(message);
+
     private IntPtr WorkAreaHook(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // WM_HOTKEY: the global show/hide combination.
+        if (msg == 0x0312 && wParam.ToInt32() == ShowHotkeyId)
+        {
+            handled = true;
+            Dispatcher.BeginInvoke(DispatcherPriority.Normal, new Action(() =>
+                (System.Windows.Application.Current as App)?.ToggleFromHotkey()));
+            return IntPtr.Zero;
+        }
+
         // WM_DISPLAYCHANGE, WM_SETTINGCHANGE, WM_DPICHANGED, WM_THEMECHANGED
         if (msg is 0x007E or 0x001A or 0x02E0 or 0x031A) QueueAreaCheck(hwnd);
 
@@ -506,6 +558,7 @@ public partial class MainWindow : Window
         var hwnd = new WindowInteropHelper(this).Handle;
         PlaceOnMonitor(hwnd);
         UpdateIslandMode();
+        ApplyShowHotkey();
         WatchWorkArea(hwnd);
         WatchShell();
         ApplyTopmost(hwnd, WantTopmost);
@@ -601,6 +654,12 @@ public partial class MainWindow : Window
             MetricsSys.Dispose();
             Nectar.Dispose();
             CloseEarbuds();
+            try
+            {
+                var h = new WindowInteropHelper(this).Handle;
+                if (h != IntPtr.Zero && _showHotkeyRegistered) Win32.UnregisterHotkey(h, ShowHotkeyId);
+            }
+            catch { /* the handle may already be gone */ }
         }
         catch { }
     }

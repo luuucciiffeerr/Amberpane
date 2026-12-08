@@ -311,6 +311,79 @@ public partial class SettingsWindow : Window
 
         _pages.Add(new Page
         {
+            Title = "Motion",
+            Glyph = "\uE70E",
+            Fields =
+            {
+                Choice("Animation level",
+                    "Full plays everything. Reduced keeps the fades and drops the movement. Off makes every change instant. Follow Windows does what the system's animation setting says.",
+                    new[] { "Full", "Reduced", "Off", "Follow Windows" },
+                    () => _panel.Prefs.Motion.Level switch
+                    {
+                        MotionGate.Full => "Full",
+                        MotionGate.Reduced => "Reduced",
+                        MotionGate.Off => "Off",
+                        _ => "Follow Windows",
+                    },
+                    v => _panel.Prefs.Motion.Level = v switch
+                    {
+                        "Full" => MotionGate.Full,
+                        "Reduced" => MotionGate.Reduced,
+                        "Off" => MotionGate.Off,
+                        _ => MotionGate.FollowWindows,
+                    }),
+                Number("Speed", "0.5 to 2. Half is deliberate, double is brisk, 1 is normal.",
+                    () => _panel.Prefs.Motion.EffectiveSpeed,
+                    v => _panel.Prefs.Motion.Speed = Math.Clamp(v, 0.5, 2)),
+                Action("Preview", "Fades the panel once so you can see the level and speed you just set.",
+                    _panel.PreviewMotion, "Play"),
+            },
+        });
+
+        _pages.Add(new Page
+        {
+            Title = "Shortcuts",
+            Glyph = "\uE736",
+            Fields =
+            {
+                Choice("Show or hide the panel",
+                    "A global combination, working while another program has the focus. None by default. Ctrl+Alt+Space is not offered: that belongs to NectarLink's command palette.",
+                    new[] { "None", "Ctrl+Alt+A", "Ctrl+Alt+P", "Ctrl+Alt+W", "Ctrl+Alt+M", "Ctrl+Alt+I" },
+                    () => string.IsNullOrWhiteSpace(_panel.Config.ShowHotkey) ? "None" : _panel.Config.ShowHotkey,
+                    v =>
+                    {
+                        _panel.Config.ShowHotkey = v == "None" ? "" : v;
+                        _panel.ApplyShowHotkey();
+                    }),
+                Action("What is already taken",
+                    "Windows and other programs keep their own combinations; if the one you pick is taken, the status line says so and the panel keeps working without it.",
+                    () => SetStatus("If a combination is refused it is because another program has it - pick a different one."), "Explain"),
+            },
+        });
+
+        _pages.Add(new Page
+        {
+            Title = "Advanced",
+            Glyph = "\uE9F5",
+            Fields =
+            {
+                Action("Reset everything",
+                    "Moves prefs.json, settings.json and the secret store aside (kept as .bak files, nothing is deleted) so the next start is factory defaults.",
+                    () =>
+                    {
+                        App.ResetAllSettings();
+                        SetStatus("Moved aside. Restart the panel to come back on defaults; the old files are kept as .bak.");
+                    }, "Reset"),
+                Action("Open the logs", "widget.log for the running detail, events.log for the notable moments.",
+                    () => OpenFolder(AppData.Dir), "Open folder"),
+                Action("Safe mode",
+                    "Start with --safe-mode for no integrations, no animation and defaults - the way to see whether a problem follows your settings or the app.",
+                    () => { }),
+            },
+        });
+
+        _pages.Add(new Page
+        {
             Title = "Privacy",
             Glyph = "\uE72E",
             Fields =

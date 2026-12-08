@@ -115,8 +115,24 @@ public class EarbudsPrefs
 /// user's profile (never next to the exe and never in source control) because
 /// account names and app paths are personal.
 /// </summary>
+/// <summary>
+/// How much the panel moves. The level is a choice between the Windows setting and the
+/// user's own intent; the speed scales every duration in <see cref="Motion"/>.
+/// </summary>
+public class MotionPrefs
+{
+    /// <summary>full | reduced | off | followWindows (the default: do what Windows says).</summary>
+    public string Level { get; set; } = MotionGate.FollowWindows;
+
+    /// <summary>0.5 to 2: half speed to double speed, applied to every duration.</summary>
+    public double Speed { get; set; } = 1.0;
+
+    public double EffectiveSpeed => Math.Clamp(Speed, 0.5, 2.0);
+}
+
 public class UserPrefs
 {
+    public MotionPrefs Motion { get; set; } = new();
     public List<LauncherSite> Sites { get; set; } = DefaultSites();
     public List<PinnedApp> Pins { get; set; } = new();
 

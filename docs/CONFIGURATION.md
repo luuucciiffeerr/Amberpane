@@ -45,11 +45,23 @@ from. The old folder is left untouched.
 
   "Calendar": { "Secondary": "none" },
 
+  "Motion": { "Level": "followWindows", "Speed": 1.0 },
+
+  "Earbuds": {
+    "DeviceName": "",
+    "PollSeconds": 30,
+    "ShowCase": true,
+    "ShowDetail": true
+  },
+
   "ClaudeMonitorUrl": "",
-  "ClaudeMonitorToken": "",
   "ClaudeStatusPath": ""
 }
 ```
+
+`ClaudeMonitorToken` is **not** in this file: it lives in `secrets.dat`, encrypted for your
+Windows user with DPAPI, and an older plaintext copy is moved there the first time the file
+is read.
 
 ### Weather (off by default)
 
@@ -89,6 +101,17 @@ request. The gear button on the card edits URL and token in place.
 
 `ClaudeMonitorToken` is stored with DPAPI for your Windows user in `secrets.dat`, never in
 `prefs.json`; a plaintext token found in an older `prefs.json` is moved on load.
+
+### Motion
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `Motion.Level` | `followWindows` | `full` plays everything, `reduced` keeps fades and drops movement, `off` is instant, `followWindows` does what the system's animation setting says. |
+| `Motion.Speed` | `1.0` | Multiplier on every duration, 0.5 (half speed) to 2 (double). |
+
+The level and speed are read on every animation, so a change in Settings applies to the next
+frame without a restart. Reduced motion is opacity-only and capped at 83 ms; nothing
+translates or scales in that level.
 
 ### Earbuds (off until you turn the widget on)
 
@@ -139,6 +162,7 @@ Optional, read once at startup from the data folder (then from next to the exe):
   "islandExpandPercent": 70,
   "keepClear": [ { "x": 0, "y": 700, "w": 1600, "h": 128 } ],
   "floatingRects": { "\\.\\DISPLAY2": { "x": -1350, "y": 64, "w": 1100, "h": 700 } },
+  "showHotkey": "",
   "topmost": false
 }
 ```
@@ -162,6 +186,11 @@ Optional, read once at startup from the data folder (then from next to the exe):
   when a drag ends, so a restart puts it back.
 - `topmost`: `false` = behind normal windows (the wallpaper behaviour). The island is always
   topmost so it can be hovered; the tray menu toggles this for the other modes.
+- `showHotkey`: a global combination that shows or hides the panel while another program
+  has the focus, e.g. `"Ctrl+Alt+A"`. Empty means none (the default). Letters, digits and
+  `F1`-`F24` with `Ctrl`/`Alt`/`Shift`/`Win`; if another program already owns it, the
+  registration fails and the status line says so. `Ctrl+Alt+Space` is deliberately not
+  offered - that is NectarLink's command palette.
 
 ## Command line
 

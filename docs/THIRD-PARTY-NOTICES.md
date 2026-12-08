@@ -14,11 +14,11 @@ library from the owner's companion app `LibertyDesk`. It is referenced as a **pr
 reference** (source, built with the app), not as a NuGet package, so no package asset is
 redistributed on its own.
 
-> **License: unknown.** The LibertyDesk repository contains no LICENSE file as of
-> 2026-12-08, so no terms can be stated here. Until the owner supplies them, Amberpane must
-> not be published in any form that includes this dependency (release binary or source
-> copy). Local development, testing and the owner's own use are unaffected. This is tracked
-> as decision D13 in `DECISIONS.md`.
+> **The owner's own component.** LibertyDesk is written by the owner of this project for his
+> personal use, and he has authorised its use here (decision D13), so it is not a
+> third-party dependency and carries no third-party terms. Whether LibertyDesk itself is
+> ever published with a LICENSE file is his separate decision; Amberpane simply uses the
+> library he wrote.
 >
 > **The dependency is optional at build time.** `Directory.Build.props` looks for the
 > sibling `LibertyDesk.Core` project and defines `LIBERTYDESK` only when it is there; a
