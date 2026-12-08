@@ -399,11 +399,33 @@ public partial class MainWindow
     private void NectarOpen_Click(object sender, System.Windows.RoutedEventArgs e) => OpenNectar();
 
     /// <summary>
+    /// The tooltip tells the truth at the moment it is asked for. A button that says
+    /// "Open NectarLink" on a machine that has never had it is a promise the click cannot
+    /// keep, so it says what will actually happen instead.
+    /// </summary>
+    private void BtnOpenNectar_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        btnOpenNectar.ToolTip = NectarLocator.FindExecutable() is null
+            ? "NectarLink is not installed on this PC. Click to open the download page."
+            : "Open NectarLink, or bring it forward if it is already running.";
+    }
+
+    /// <summary>
     /// The one way this panel opens NectarLink - button, tray and hotkey all end here, so
     /// "nothing happened" is impossible: the status line and the log always say.
     /// </summary>
     internal void OpenNectar()
     {
+        // Not installed: the honest action is the download page rather than a click that
+        // only says so. The tray and the hotkey end here too, so all three behave alike.
+        if (NectarLocator.FindExecutable() is null)
+        {
+            Log.Event("nectar", "not installed: opening the download page instead");
+            Toast("NectarLink is not installed - opening the download page.");
+            OpenNectarReleases();
+            return;
+        }
+
         bool ok = NectarLocator.Open(out var message);
         Log.Event("nectar", message);
         Toast(message);

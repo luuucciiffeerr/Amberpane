@@ -53,6 +53,28 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The settings tables are generated, and the button tells the truth
+
+**Generated-from-schema docs (plan 13.5).** `SettingsDocs` reflects over `UserPrefs` and
+``WidgetConfig` and writes every key, its type and its shipped default into marked blocks
+in `CONFIGURATION.md` - 40 keys for `prefs.json`, 22 for `settings.json`. The test that
+checks them fails when a key is added, renamed or given a new default, and names the keys
+that changed; `AMBERPANE_WRITE_DOCS=1 dotnet test` rewrites the blocks. The prose around
+them stays hand-written, because a generator cannot explain *why* a value exists.
+
+Two bugs fell out of writing it: the walker was reading nested sections' defaults off the
+wrong root object (a `TargetException` the moment it reached `BatteryPrefs`), and the
+table emitted a CLR artefact (`Dictionary\`2`) and a trailing space on every row.
+
+**The NectarLink button now tells the truth before you click it.** Hovering says whether
+NectarLink is installed and what will happen; when it is not, the click opens the
+download page rather than failing with a message. The tray and the hotkey end at the same
+method, so all three behave alike.
+
+**Deliverables closed as stale:** `private/DRAFTS.md` already held both drafts - the
+Discussion post and the issue - so the gap on the checklist was out of date.
+
+Verified: 0 warnings, 175/175 tests (4 new), scrub clean, 23/23 links.
 ## 2026-12-09 - The cat's speed and temperament are settings, and they are tested
 
 Closes the last gap on the pixel-cat line: `Cat.Speed` (0.5 to 2) changes the stepper's
