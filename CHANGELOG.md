@@ -20,4 +20,5 @@ uses Semantic Versioning once it ships.
 - Automated composer test (`tools/e2e-chat.ps1`) and an xunit test project.
 - CI workflow: build, tests, scrub check, demo screenshot artifact.
 - Privacy page; notification titles are redacted from the log by default.
+- General page: start with Windows (per-user shortcut) and copy diagnostics.
 - One motion system (`Motion.cs`) with reduced-motion support.

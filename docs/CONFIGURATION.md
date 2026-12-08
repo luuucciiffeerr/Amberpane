@@ -138,3 +138,9 @@ taskbar can always come back.
 - No telemetry. The app talks to NectarLink on this PC and to integrations you explicitly
   enable.
 
+## Start with Windows
+
+The Settings > General switch adds or removes a shortcut in your per-user Startup folder.
+No admin rights, no service, no registry. It always points at the exe you are running.
+The same thing from a shell: `install-autostart.ps1` and `install-autostart.ps1 -Remove`.
+
