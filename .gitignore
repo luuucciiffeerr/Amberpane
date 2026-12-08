@@ -7,6 +7,7 @@ dist/
 .vs/
 
 # publish artefacts
+artifacts/
 *.zip
 
 # runtime logs and user data
