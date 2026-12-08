@@ -11,6 +11,52 @@ namespace Amberpane;
 /// </summary>
 public partial class MainWindow
 {
+    /// <summary>The form factor as the settings window says it.</summary>
+    internal string ModeTitle() => Mode switch
+    {
+        WindowPlacement.Island => "Island",
+        WindowPlacement.Dock => "Dock bar",
+        WindowPlacement.Floating => "Floating window",
+        _ => "Wallpaper",
+    };
+
+    /// <summary>
+    /// Switches form factor. A bar or an island only makes sense drawn on the canvas,
+    /// because the Classic grid is fixed at its own size and cannot scale down to a pill;
+    /// so entering one moves off Classic - and only off Classic, never off a preset the
+    /// user chose themselves.
+    /// </summary>
+    internal void SetMode(string title)
+    {
+        string mode = title switch
+        {
+            "Island" => WindowPlacement.Island,
+            "Dock bar" => WindowPlacement.Dock,
+            "Floating window" => WindowPlacement.Floating,
+            _ => WindowPlacement.Wallpaper,
+        };
+
+        Config.Mode = mode;
+        Config.FillMonitor = mode == WindowPlacement.Wallpaper;
+
+        if ((mode is WindowPlacement.Dock or WindowPlacement.Island) &&
+            string.Equals(Prefs.Layout.Preset, LayoutPresets.Classic, StringComparison.Ordinal))
+        {
+            Prefs.Layout.Preset = mode == WindowPlacement.Dock ? LayoutPresets.Strip : LayoutPresets.Compact;
+            Prefs.Save();
+            ApplyLayout();
+        }
+
+        if (mode != WindowPlacement.Island)
+        {
+            _island.Reset();
+            _islandExpanded = false;
+            islandPill.Visibility = System.Windows.Visibility.Collapsed;
+        }
+
+        ApplyPlacement();
+    }
+
     /// <summary>Writes the placement overrides to the data folder. Returns an error, or null.</summary>
     internal string? SaveConfig()
     {

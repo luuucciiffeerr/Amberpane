@@ -129,6 +129,28 @@ public class EventsResult
     public bool MissedSome;
 }
 
+/// <summary>A rectangle the panel must never cover, in DIPs from the work area's top left.</summary>
+public class KeepClearZone
+{
+    public double X { get; set; }
+    public double Y { get; set; }
+    public double W { get; set; }
+    public double H { get; set; }
+
+    public WindowPlacement.KeepClear ToZone() => new(X, Y, W, H);
+}
+
+/// <summary>A window rectangle remembered per monitor, in pixels.</summary>
+public class SavedRect
+{
+    public int X { get; set; }
+    public int Y { get; set; }
+    public int W { get; set; }
+    public int H { get; set; }
+
+    public WindowPlacement.Box ToBox() => new(X, Y, W, H);
+}
+
 /// <summary>Optional overrides, read from settings.json next to the exe.</summary>
 public class WidgetConfig
 {
@@ -141,6 +163,40 @@ public class WidgetConfig
     // false = a normal window that sits behind whatever you open on its monitor.
     // The tray menu can still turn "Always on top" on.
     public bool Topmost { get; set; } = false;
+
+    // ---- form factor (phase 4) ----
+    // "" = a settings file from before modes existed: FillMonitor decides, so an existing
+    // setup keeps behaving exactly as it did. See WindowPlacement.ResolveMode.
+    public string Mode { get; set; } = "";
+    // Centred by default because that is what a fixed-size window did before modes
+    // existed; wallpaper ignores it (it fills) and dock/island use the edge instead.
+    public string Anchor { get; set; } = "center";
+    // "" = the mode's own default (wallpaper fills, anything else keeps Width/Height).
+    public string SizeType { get; set; } = "";               // fillworkarea | fixed | percent
+    public double Percent { get; set; } = 100;
+    public double OffsetX { get; set; }
+    public double OffsetY { get; set; }
+    // Dock bar and island edge: top | bottom | left | right.
+    public string Edge { get; set; } = "top";
+    // The strip row is 209 DIP tall, so that is what a bar ships as: the row fits at its
+    // own height and the window aspect matches the canvas, which keeps the viewbox from
+    // stretching the cards.
+    public double BarThickness { get; set; } = 209;
+    // The collapsed island pill, and how much of the area it opens into.
+    public double PillWidth { get; set; } = 260;
+    public double PillHeight { get; set; } = 44;
+    public double IslandExpandPercent { get; set; } = 70;
+    // Zones the panel shrinks away from instead of covering (drag-free for now: written
+    // in settings.json, listed in Settings > Layout).
+    public List<KeepClearZone> KeepClear { get; set; } = new();
+    // Where the user last left a floating window, per monitor device name.
+    public Dictionary<string, SavedRect> FloatingRects { get; set; } = new();
+
+    // A key this build does not know (written by a newer one) is carried through a save
+    // instead of being dropped, so upgrading and then downgrading loses nothing - the
+    // same promise prefs.json makes.
+    [System.Text.Json.Serialization.JsonExtensionData]
+    public Dictionary<string, System.Text.Json.JsonElement> Extra { get; set; } = new();
 
     /// <summary>
     /// Placement overrides. Read from the data folder first (the install folder may be

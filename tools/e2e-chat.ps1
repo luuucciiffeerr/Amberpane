@@ -12,7 +12,11 @@ param(
     [ValidateSet('chat', 'fallback')]
     [string]$Mode = 'chat',
     [int]$Port = 0,
-    [string]$Exe = ''
+    [string]$Exe = '',
+    # Placement written into the fresh profile before the app starts, so the same
+    # end-to-end run can prove that a form factor (floating, dock, island) does not
+    # break the click path.
+    [string]$PreSettings = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -56,6 +60,10 @@ if (Test-Path $run) { Remove-Item $run -Recurse -Force }
 $nectarDir = Join-Path $run 'nectar'
 $profile = Join-Path $run 'profile'
 New-Item -ItemType Directory -Force -Path $nectarDir, $profile | Out-Null
+if ($PreSettings) {
+    Set-Content -Path (Join-Path $profile 'settings.json') -Value $PreSettings -Encoding UTF8
+    Write-Output "placement: $PreSettings"
+}
 
 $token = 'fake-nectarlink-token'
 Set-Content (Join-Path $nectarDir 'api-token.json') $token -Encoding ASCII -NoNewline
