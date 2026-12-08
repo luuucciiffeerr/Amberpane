@@ -51,7 +51,7 @@ from. The old folder is left untouched.
   "PrivacyMode": "off",
   "HideOnLock": true,
 
-  "Cat": { "Enabled": true, "Size": 1 },
+  "Cat": { "Enabled": true, "Size": 1, "Speed": 1.0, "Behaviour": "full" },
 
   "Earbuds": {
     "DeviceName": "",
@@ -135,6 +135,11 @@ a multiplier on top of what the monitor scale asks for: the art is 24x24 and is 
 drawn as whole pixels, so a percentage would blur the edges where a multiplier cannot. The
 cat also stands down on its own in full-screen apps and in the island and dock form
 factors, where there is no card border to walk on.
+
+`Cat.Speed` (0.5 to 2) is how fast a tick runs: half is a slow stroll, double is brisk,
+and the clamp means a hand-edited value cannot spin the stepper. `Cat.Behaviour` is
+`full` (walk, sit and nap - the shipped rhythm), `patrol` (never stops walking) or
+`quiet` (spends most of its time dozing). An unknown value reads as `full`.
 
 ### Motion
 

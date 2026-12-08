@@ -34,6 +34,38 @@ public class CatAnimationTests
         Assert.Equal(CatAnimation.FrameFor(CatState.Sleep, 2), CatAnimation.FrameFor(CatState.Sleep, 3));
     }
 
+    [Theory]
+    [InlineData(CatAnimation.BehaviourPatrol, 0.0)]
+    [InlineData(null, 0.012)]
+    [InlineData("nonsense", 0.012)]
+    [InlineData(CatAnimation.BehaviourFull, 0.012)]
+    [InlineData(CatAnimation.BehaviourQuiet, 0.25)]
+    public void Each_behaviour_sits_at_its_own_rate(string? behaviour, double expected) =>
+        Assert.Equal(expected, CatAnimation.SitChance(behaviour));
+
+    [Fact]
+    public void Patrol_never_stops_and_never_naps()
+    {
+        Assert.Equal(0.0, CatAnimation.SitChance(CatAnimation.BehaviourPatrol));
+        Assert.Equal(0.0, CatAnimation.NapChance(CatAnimation.BehaviourPatrol));
+        Assert.True(CatAnimation.NapChance(CatAnimation.BehaviourFull) > 0);
+    }
+
+    [Fact]
+    public void Quiet_sits_more_than_full_and_full_sits_sometimes()
+    {
+        Assert.True(CatAnimation.SitChance(CatAnimation.BehaviourQuiet) >
+                    CatAnimation.SitChance(CatAnimation.BehaviourFull));
+    }
+
+    [Fact]
+    public void The_behaviours_the_settings_offer_all_exist()
+    {
+        Assert.Equal(CatAnimation.Behaviours.Length, CatAnimation.Behaviours.Distinct().Count());
+        foreach (var behaviour in CatAnimation.Behaviours)
+            Assert.Equal(behaviour, CatAnimation.NormaliseBehaviour(behaviour));
+    }
+
     [Fact]
     public void The_frame_index_never_leaves_the_sheet()
     {
