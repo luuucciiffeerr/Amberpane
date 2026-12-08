@@ -26,6 +26,15 @@ forbids names that suggest endorsement. Tagline: "a second-screen dashboard comp
 NectarLink". The Microsoft Store listing check is still outstanding (only needed before any
 Store publication).
 
+## D9 - Chat contract: send through NectarLink, fall back honestly (2026-12-08)
+
+The composer's goal is a message bubble on the phone, not a `.txt` file. NectarLink 0.1.6
+has no route that writes a note into the phone's chat, so the public build asks for
+`POST /v1/chat` (patch drafted on `feat/local-api-chat`), and when the route is absent it
+falls back to the existing file route with the status line saying which one it used. The
+widget never claims a bubble it did not deliver. Cost: until a NectarLink release carries the
+route, installs without the patch get files, clearly labelled.
+
 ## D2 - Delivery: standalone repository, optional addon (2026-12-08)
 
 No PR into `thtbee/nectarlink`. The widget is C#/WPF, their app is Rust/Qt; a foreign-stack

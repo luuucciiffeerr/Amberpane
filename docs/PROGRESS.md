@@ -3,6 +3,27 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - M1: NectarLink chat patch verified, "Open NectarLink" affordance
+
+- The upstream patch on `feat/local-api-chat` (`POST /v1/chat`, API level 3) builds and its
+  tests pass: `cargo test -p nectarlink-desktop local_api` -> **24 passed, 0 failed** after a
+  5m31s cold build of the Qt/cxx-qt desktop crate (MSVC 18 BuildTools + Qt 6.12.0 msvc2022_64).
+  The four chat assertions (blank text, oversized text, no paired phone -> `no_device`,
+  malformed JSON, named-phone isolation) are folded into the existing auth/route test and all
+  pass. Nothing is pushed; the branch is local until the owner says go.
+- The panel now offers to open NectarLink instead of leaving a dead end. `NectarLocator.cs`
+  finds the exe without hard-coding a path (running process -> uninstall registry ->
+  Start Menu shortcut -> usual install folders), focuses the running window or starts it, and
+  returns a message the header button and the tray item both surface through a toast and the
+  log. Verified by driving the header button through UI Automation with the fresh profile:
+
+  ```
+  [nectar] NectarLink is running, but it has no window to show (it may be in the tray).
+  ```
+
+  which is the honest answer here (NectarLink was running tray-only), so no process was
+  started behind the owner's back.
+
 ## 2026-12-08 - M1: real chat text (send path)
 
 - The composer now sends through `POST /v1/chat` when the NectarLink build has it, so the
