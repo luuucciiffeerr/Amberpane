@@ -1,0 +1,14 @@
+# Personal data that must never appear in tracked files. Plain text, one per line,
+# matched case-insensitively. Lines starting with # are comments.
+#
+# This file is excluded from its own scan. Private-only patterns belong in
+# private/scrub-extra.txt, which is gitignored.
+C:\Users\
+Default Project
+pythonanywhere
+luuucciiffeerr
+vahidseyyedi
+Location
+Owner's
+1600x828
+-1600,0

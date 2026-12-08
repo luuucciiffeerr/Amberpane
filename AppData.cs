@@ -1,0 +1,62 @@
+using System;
+using System.IO;
+
+namespace Amberpane;
+
+/// <summary>
+/// Where the app keeps its data. Nothing personal ever lives next to the exe: the
+/// publish folder may be read-only (Program Files) and must stay disposable.
+///
+/// The legacy folder name is honoured once, by copying - never moving or deleting -
+/// so a build of this app that follows an older installation starts with the same
+/// preferences, pins, launcher sites and hidden items.
+/// </summary>
+public static class AppData
+{
+    public const string ProductName = "Amberpane";
+
+    /// <summary>Folder name used by the app this one grew out of, if it exists.</summary>
+    public const string LegacyProductName = "NectarWidget";
+
+    private static string LocalAppData =>
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+    public static string Dir => Path.Combine(LocalAppData, ProductName);
+    public static string LegacyDir => Path.Combine(LocalAppData, LegacyProductName);
+
+    public static string PathOf(string fileName) => Path.Combine(Dir, fileName);
+
+    /// <summary>
+    /// First run only: if this app has no data folder yet but an older installation
+    /// left one, copy its files across. The source is left untouched so the user can
+    /// go back, and a marker file records where the data came from and when.
+    /// </summary>
+    public static bool MigrateLegacy()
+    {
+        try
+        {
+            if (Directory.Exists(Dir) || !Directory.Exists(LegacyDir)) return false;
+
+            Directory.CreateDirectory(Dir);
+            foreach (var file in Directory.GetFiles(LegacyDir, "*", SearchOption.AllDirectories))
+            {
+                var relative = Path.GetRelativePath(LegacyDir, file);
+                var target = Path.Combine(Dir, relative);
+                var parent = Path.GetDirectoryName(target);
+                if (!string.IsNullOrEmpty(parent)) Directory.CreateDirectory(parent);
+                try { File.Copy(file, target, overwrite: false); } catch { }
+            }
+
+            File.WriteAllText(PathOf("migrated-from.txt"),
+                "Copied from " + LegacyDir + " on " + DateTime.Now.ToString("yyyy-MM-dd HH:mm") + "." +
+                Environment.NewLine +
+                "The original folder was left untouched. It can be deleted once this build looks right." +
+                Environment.NewLine);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+}

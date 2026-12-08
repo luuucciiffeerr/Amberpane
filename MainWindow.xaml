@@ -750,7 +750,7 @@
                 <TextBox x:Name="claudeUrlBox" Style="{StaticResource InputBox}" Margin="0,3,0,9"/>
                 <TextBlock Text="TOKEN" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
                 <TextBox x:Name="claudeTokenBox" Style="{StaticResource InputBox}" Margin="0,3,0,4"/>
-                <TextBlock Text="https://you.pythonanywhere.com/export/all — leave the token empty for a local server"
+                <TextBlock Text="https://monitor.example.com/export/all - leave the token empty for a local server"
                            FontSize="8.5" Foreground="{DynamicResource DimBrush}" Opacity="0.65" TextWrapping="Wrap" Margin="1,0,0,8"/>
                 <TextBlock x:Name="claudeSaveStatus" FontSize="9" Foreground="{DynamicResource YellowBrush}"
                            TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>

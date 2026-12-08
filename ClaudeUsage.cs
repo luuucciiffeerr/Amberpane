@@ -30,7 +30,7 @@ public sealed class ClaudeUsageSnapshot
 }
 
 /// <summary>
-/// Reads usage from the claude-monitor project (vahidseyyedi/claude-monitor).
+/// Reads usage from a claude-monitor compatible endpoint (see README > Credits).
 /// It stores per-account 5-hour and weekly utilization in server/status.json and
 /// serves GET /export/all. We try the HTTP endpoint first, then the status file,
 /// and report an explicit unavailable state otherwise.

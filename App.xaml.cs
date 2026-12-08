@@ -14,6 +14,12 @@ public partial class App : System.Windows.Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+
+        // First run only: adopt the data of the app this one replaced, by copying.
+        // This runs before the first log line so the copied data folder already exists.
+        if (AppData.MigrateLegacy())
+            Log.Write("migrated data from " + AppData.LegacyDir + " (source left untouched)");
+
         Log.Write("=== Amberpane starting ===");
         Log.Event("app", "start pid=" + Environment.ProcessId + "  " +
                           (Environment.OSVersion.VersionString ?? "") + "  monitors=" +
