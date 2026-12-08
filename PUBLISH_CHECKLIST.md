@@ -15,7 +15,7 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       a token is in neither `prefs.json` nor an export. *(The full-history secret scan still
       has to run before the first push - see Open.)*
 - [x] **net10.0-windows, warnings as errors, tests green** - 0 warnings and 93/93 tests in
-      both build variants (with and without LibertyDesk.Core).
+      both build variants (with and without SoundcoreDesk.Core).
 - [x] **Classic reproduces the original layout** - 17/17 rectangles match the preset table
       from the real dump, and a settings file from before modes existed computes the exact
       rectangle the old code did (test + dump on the machine).

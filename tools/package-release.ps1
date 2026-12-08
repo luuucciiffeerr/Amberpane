@@ -7,11 +7,11 @@
 #   Amberpane-<version>-win-x64.zip   the app plus LICENSE, README, install notes
 #   SHA256SUMS.txt                    hashes for the zip
 #
-# The earbuds widget is built on LibertyDesk.Core, the owner's own library
-# (docs/DECISIONS.md D13). It is included by default; the script says so on every run so a
-# package that carries it is never mistaken for one that does not.
+# The earbuds widget is built on SoundcoreDesk.Core (MIT, github.com/luuucciiffeerr/
+# SoundcoreDesk - see docs/THIRD-PARTY-NOTICES.md). It is included by default; the script
+# says so on every run so a package that carries it is never mistaken for one that does not.
 #
-#   powershell -File tools/package-release.ps1                   # includes LibertyDesk.Core
+#   powershell -File tools/package-release.ps1                   # includes SoundcoreDesk.Core
 #   powershell -File tools/package-release.ps1 -NoEarbuds        # builds without it
 param(
     [string]$Version = '',
@@ -31,17 +31,23 @@ if (-not $Version) {
 $dirty = git status --porcelain
 if ($dirty) { Write-Warning 'The working tree has uncommitted changes; the package is not reproducible from a commit.' }
 
-# LibertyDesk.Core is the owner's own library (docs/DECISIONS.md D13): it is part of this
-# build unless -NoEarbuds says otherwise, and every package says which one it is.
-$libertyDesk = Join-Path (Split-Path $repo -Parent) 'anker\LibertyDesk\src\LibertyDesk.Core\LibertyDesk.Core.csproj'
+# SoundcoreDesk.Core (MIT) is part of this build unless -NoEarbuds says otherwise, and
+# every package says which one it is. The build decides the real answer; this only reports
+# the same candidates Directory.Build.props looks for.
+$soundcore = @(
+    (Join-Path (Split-Path $repo -Parent) 'SoundcoreDesk\src\SoundcoreDesk.Core\SoundcoreDesk.Core.csproj'),
+    (Join-Path (Split-Path $repo -Parent) 'anker\SoundcoreDesk\src\SoundcoreDesk.Core\SoundcoreDesk.Core.csproj'),
+    (Join-Path (Split-Path $repo -Parent) 'anker\LibertyDesk\src\LibertyDesk.Core\LibertyDesk.Core.csproj')
+) | Where-Object { Test-Path $_ } | Select-Object -First 1
+
 $buildArgs = @()
 if ($NoEarbuds) {
-    if (Test-Path $libertyDesk) { $buildArgs += '-p:AmberpaneNoEarbuds=true' }
+    $buildArgs += '-p:AmberpaneNoEarbuds=true'
     Write-Output 'Earbuds: excluded from this package (-NoEarbuds).'
-} elseif (Test-Path $libertyDesk) {
-    Write-Output 'Earbuds: included - LibertyDesk.Core, the owner''s own library (DECISIONS D13).'
+} elseif ($soundcore) {
+    Write-Output 'Earbuds: included - SoundcoreDesk.Core (MIT, github.com/luuucciiffeerr/SoundcoreDesk).'
 } else {
-    Write-Output 'Earbuds: not built - LibertyDesk.Core is not present next to this checkout.'
+    Write-Output 'Earbuds: not built - SoundcoreDesk.Core is not present next to this checkout.'
 }
 
 $out = Join-Path $repo 'dist'

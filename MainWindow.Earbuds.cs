@@ -3,8 +3,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
-#if LIBERTYDESK
-using LibertyDesk.Core.Protocol;
+#if SOUNDCOREDESK
+using SoundcoreDesk.Core.Protocol;
 #endif
 
 namespace Amberpane;
@@ -13,7 +13,7 @@ namespace Amberpane;
 /// The earbuds card: what the pair is doing and a one-tap way to change the noise mode.
 /// Everything here is display only - the radio work lives in <see cref="EarbudsService"/>,
 /// which is the single owner of the connection. That service is compiled only when
-/// LibertyDesk.Core is present (see D13); without it the card says so rather than
+/// SoundcoreDesk.Core is present (see D13); without it the card says so rather than
 /// pretending to work.
 /// </summary>
 public partial class MainWindow
@@ -25,7 +25,7 @@ public partial class MainWindow
         return widget is not null && Prefs.Layout.PlacementFor(widget).Enabled;
     }
 
-#if LIBERTYDESK
+#if SOUNDCOREDESK
     private readonly EarbudsService _earbuds = new();
     private DateTime _lastEarbuds = DateTime.MinValue;
 
@@ -101,7 +101,7 @@ public partial class MainWindow
         vEarbudsState.Text = snapshot.State switch
         {
             EarbudsState.Connected => snapshot.Detail,
-            EarbudsState.LibertyDeskBusy => "Controlled by LibertyDesk",
+            EarbudsState.SoundcoreDeskBusy => "Controlled by SoundcoreDesk",
             EarbudsState.Unknown => "Not read yet.",
             _ => snapshot.Detail,
         };
@@ -186,7 +186,7 @@ public partial class MainWindow
         catch (Exception ex) { Log.Write("earbuds: close failed: " + ex.Message); }
     }
 #else
-    // Built without LibertyDesk.Core (a stranger's clone, or CI): the radio code is not
+    // Built without SoundcoreDesk.Core (a stranger's clone, or CI): the radio code is not
     // compiled at all. The card stays exactly where the layout puts it and says so - a
     // hole in the right rail, or buttons that silently do nothing, would be worse than
     // one honest sentence. Everything below is display only; no Bluetooth work happens.

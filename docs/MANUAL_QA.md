@@ -83,9 +83,9 @@ above are still required for a release.
 
 ## 7. Earbuds (needs the real pair)
 
-Needs: Soundcore earbuds paired in Windows, and `LibertyDesk` either closed or open.
+Needs: Soundcore earbuds paired in Windows, and `SoundcoreDesk` either closed or open.
 
-1. Close LibertyDesk, put the earbuds in your ears, open the panel.
+1. Close SoundcoreDesk, put the earbuds in your ears, open the panel.
 2. Expected within one poll: the card shows the device name, `L`/`R` percentages, the case
    level if the model reports one, and the active mode.
 3. Press **Noise cancelling**, then **Transparency**, then **Normal**.
@@ -93,10 +93,10 @@ Needs: Soundcore earbuds paired in Windows, and `LibertyDesk` either closed or o
    and full-opacity (never colour alone), and the detail line says `Adaptive`, `Manual 1-5`
    or `Transport: ...` as appropriate.
 4. Put one earbud in the case: the card reports `One earbud connected` rather than a 0 %.
-5. Start LibertyDesk: within one poll the card reads **Controlled by LibertyDesk**, the mode
+5. Start SoundcoreDesk: within one poll the card reads **Controlled by SoundcoreDesk**, the mode
    buttons disable, and nothing is sent to the earbuds. Settings > Integrations > **Open
-   LibertyDesk** brings its window forward.
-6. Close LibertyDesk again: the reading comes back without restarting the panel.
+   SoundcoreDesk** brings its window forward.
+6. Close SoundcoreDesk again: the reading comes back without restarting the panel.
 7. Switch the widget off in Settings > Widgets: the card hides and `widget.log` shows no
    further earbuds lines (no radio work at all).
 

@@ -1,12 +1,12 @@
-#if LIBERTYDESK
+#if SOUNDCOREDESK
 using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using LibertyDesk.Core;
-using LibertyDesk.Core.Bluetooth;
-using LibertyDesk.Core.Protocol;
+using SoundcoreDesk.Core;
+using SoundcoreDesk.Core.Bluetooth;
+using SoundcoreDesk.Core.Protocol;
 
 namespace Amberpane;
 
@@ -18,8 +18,8 @@ public enum EarbudsState
     Disabled,
     SafeMode,
     BluetoothOff,
-    /// <summary>LibertyDesk owns the single control channel the earbuds allow.</summary>
-    LibertyDeskBusy,
+    /// <summary>SoundcoreDesk owns the single control channel the earbuds allow.</summary>
+    SoundcoreDeskBusy,
     NoDevice,
     NotConnected,
     Connected,
@@ -142,7 +142,7 @@ public static class EarbudsPresentation
 
 /// <summary>
 /// Holds the one RFCOMM connection to the earbuds. The earbuds accept a single control
-/// client, so this class deliberately stands down while LibertyDesk is running rather than
+/// client, so this class deliberately stands down while SoundcoreDesk is running rather than
 /// fighting it for the channel; the card says so instead of showing a stale reading.
 /// </summary>
 public sealed class EarbudsService : IAsyncDisposable
@@ -156,11 +156,21 @@ public sealed class EarbudsService : IAsyncDisposable
 
     public event Action<EarbudsSnapshot>? Updated;
 
-    /// <summary>True while the companion app that normally owns the earbuds is running.</summary>
-    public static bool LibertyDeskRunning()
+    /// <summary>
+    /// The companion app that normally owns the earbuds, if it is running: SoundcoreDesk
+    /// (the public build) or LibertyDesk (the older local name it was published under).
+    /// Both are checked because the earbuds allow one control client and standing down for
+    /// the wrong name would mean fighting the user's own app for the radio.
+    /// </summary>
+    public static string? CompanionRunning()
     {
-        try { return Process.GetProcessesByName("LibertyDesk").Length > 0; }
-        catch { return false; }
+        try
+        {
+            foreach (var name in new[] { "SoundcoreDesk", "LibertyDesk" })
+                if (Process.GetProcessesByName(name).Length > 0) return name;
+        }
+        catch { /* not our business to enumerate */ }
+        return null;
     }
 
     public async Task PollAsync(CancellationToken ct)
@@ -174,11 +184,12 @@ public sealed class EarbudsService : IAsyncDisposable
         await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
-            if (LibertyDeskRunning())
+            var companion = CompanionRunning();
+            if (companion is not null)
             {
                 await DropAsync().ConfigureAwait(false);
-                Publish(EarbudsSnapshot.Of(EarbudsState.LibertyDeskBusy,
-                    "LibertyDesk is controlling the earbuds. Close it to read them here."));
+                Publish(EarbudsSnapshot.Of(EarbudsState.SoundcoreDeskBusy,
+                    companion + " is controlling the earbuds. Close it to read them here."));
                 return;
             }
 

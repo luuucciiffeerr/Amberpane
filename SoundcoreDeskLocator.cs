@@ -7,20 +7,24 @@ using System.Runtime.InteropServices;
 namespace Amberpane;
 
 /// <summary>
-/// Finds and opens LibertyDesk, the companion app that also controls the earbuds. The
+/// Finds and opens SoundcoreDesk, the companion app that also controls the earbuds. The
 /// earbuds accept one control client, so the panel needs a way to hand over cleanly instead
-/// of leaving the user to hunt for the other program.
+/// of leaving the user to hunt for the other program. Both names are searched: the app was
+/// published as SoundcoreDesk and existed locally as LibertyDesk, and either one may be
+/// what is installed on this machine.
 /// </summary>
-internal static class LibertyDeskLocator
+internal static class SoundcoreDeskLocator
 {
     private static string? _cached;
-    private const string ProcessName = "LibertyDesk";
+
+    /// <summary>Process names, newest first.</summary>
+    private static readonly string[] AppNames = { "SoundcoreDesk", "LibertyDesk" };
 
     public static bool IsRunning
     {
         get
         {
-            try { return Process.GetProcessesByName(ProcessName).Length > 0; }
+            try { return AppNames.Any(name => Process.GetProcessesByName(name).Length > 0); }
             catch { return false; }
         }
     }
@@ -30,15 +34,18 @@ internal static class LibertyDeskLocator
     {
         if (_cached is { Length: > 0 } && File.Exists(_cached)) return _cached;
 
-        foreach (var process in Process.GetProcessesByName(ProcessName))
+        foreach (var name in AppNames)
         {
-            try
+            foreach (var process in Process.GetProcessesByName(name))
             {
-                var path = process.MainModule?.FileName;
-                if (!string.IsNullOrWhiteSpace(path) && File.Exists(path)) return _cached = path;
+                try
+                {
+                    var path = process.MainModule?.FileName;
+                    if (!string.IsNullOrWhiteSpace(path) && File.Exists(path)) return _cached = path;
+                }
+                catch { /* not our process to inspect */ }
+                finally { process.Dispose(); }
             }
-            catch { /* not our process to inspect */ }
-            finally { process.Dispose(); }
         }
 
         foreach (var folder in new[]
@@ -51,7 +58,8 @@ internal static class LibertyDeskLocator
             {
                 if (!Directory.Exists(folder)) continue;
                 var shortcut = Directory.GetFiles(folder, "*.lnk", SearchOption.AllDirectories)
-                    .FirstOrDefault(f => Path.GetFileName(f).Contains("libertydesk", StringComparison.OrdinalIgnoreCase));
+                    .FirstOrDefault(f => AppNames.Any(name =>
+                        Path.GetFileName(f).Contains(name, StringComparison.OrdinalIgnoreCase)));
                 var target = shortcut is null ? null : ResolveShortcut(shortcut);
                 if (target is { Length: > 0 } && File.Exists(target)) return _cached = target;
             }
@@ -63,38 +71,46 @@ internal static class LibertyDeskLocator
         return null;
     }
 
+    /// <summary>
+    /// Where a checkout or an installer puts it: the release folders the public build
+    /// produces, the old local layout, and the usual install locations.
+    /// </summary>
     private static System.Collections.Generic.IEnumerable<string> Candidates()
     {
         var found = new System.Collections.Generic.List<string>();
 
-        foreach (var folder in new[]
-                 {
-                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "LibertyDesk"),
-                     Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "LibertyDesk"),
-                 })
+        foreach (var name in AppNames)
         {
-            var path = Path.Combine(folder, "LibertyDesk.exe");
-            if (File.Exists(path)) found.Add(path);
+            foreach (var folder in new[]
+                     {
+                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), name),
+                         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", name),
+                     })
+            {
+                var path = Path.Combine(folder, name + ".exe");
+                if (File.Exists(path)) found.Add(path);
+            }
         }
+        if (found.Count > 0) return found;
 
-        // Development runs: walk up from the exe looking for a sibling LibertyDesk checkout,
-        // one directory deep (C:\github\anker\LibertyDesk\dist\LibertyDesk.exe). Collected
-        // first because a directory we may not read has to be skipped, not thrown past.
+        // Development runs: walk up from the exe looking for a sibling checkout, one
+        // directory deep (C:\github\anker\SoundcoreDesk\build\portable\SoundcoreDesk.exe).
+        // Collected first because a directory we may not read has to be skipped, not thrown past.
+        var release = new[] { Path.Combine("build", "portable"), Path.Combine("build", "selfcontained"),
+                              Path.Combine("build", "stage"), "dist" };
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
         for (int depth = 0; dir is not null && depth < 8 && found.Count == 0; depth++, dir = dir.Parent)
         {
             try
             {
-                var direct = Path.Combine(dir.FullName, "LibertyDesk", "dist", "LibertyDesk.exe");
-                if (File.Exists(direct)) { found.Add(direct); break; }
-
-                if (!dir.Exists) continue;
-                foreach (var child in dir.EnumerateDirectories())
+                foreach (var name in AppNames)
                 {
-                    var nested = Path.Combine(child.FullName, "dist", "LibertyDesk.exe");
-                    if (!File.Exists(nested)) continue;
-                    found.Add(nested);
-                    break;
+                    foreach (var sub in release)
+                    {
+                        var path = Path.Combine(dir.FullName, name, sub, name + ".exe");
+                        if (File.Exists(path)) { found.Add(path); break; }
+                    }
+                    if (found.Count > 0) break;
                 }
             }
             catch { /* a directory we may not read: keep walking */ }
@@ -119,10 +135,12 @@ internal static class LibertyDeskLocator
         catch { return null; }
     }
 
-    /// <summary>Opens LibertyDesk, or brings its window to the front.</summary>
+    /// <summary>Opens SoundcoreDesk, or brings its window to the front.</summary>
     public static bool Open(out string message)
     {
-        var running = Process.GetProcessesByName(ProcessName).FirstOrDefault();
+        var running = AppNames
+            .SelectMany(name => Process.GetProcessesByName(name))
+            .FirstOrDefault();
         if (running is not null)
         {
             try
@@ -132,18 +150,18 @@ internal static class LibertyDeskLocator
                 {
                     if (IsIconic(handle)) ShowWindow(handle, SW_RESTORE);
                     SetForegroundWindow(handle);
-                    message = "LibertyDesk is in front.";
+                    message = "SoundcoreDesk is in front.";
                     running.Dispose();
                     return true;
                 }
-                message = "LibertyDesk is running in the notification area.";
+                message = "SoundcoreDesk is running in the notification area.";
                 running.Dispose();
                 return false;
             }
             catch (Exception ex)
             {
                 running.Dispose();
-                message = "Could not focus LibertyDesk: " + ex.Message;
+                message = "Could not focus SoundcoreDesk: " + ex.Message;
                 return false;
             }
         }
@@ -151,19 +169,19 @@ internal static class LibertyDeskLocator
         var exe = FindExecutable();
         if (exe is null)
         {
-            message = "LibertyDesk was not found on this PC.";
+            message = "SoundcoreDesk was not found on this PC.";
             return false;
         }
 
         try
         {
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true });
-            message = "Starting LibertyDesk...";
+            message = "Starting SoundcoreDesk...";
             return true;
         }
         catch (Exception ex)
         {
-            message = "Could not start LibertyDesk: " + ex.Message;
+            message = "Could not start SoundcoreDesk: " + ex.Message;
             return false;
         }
     }

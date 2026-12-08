@@ -48,10 +48,10 @@ bug report.
 
 | Symptom | What it means | What to do |
 | --- | --- | --- |
-| `Controlled by LibertyDesk` | LibertyDesk has the connection - the earbuds allow one client | Close LibertyDesk, or use it and leave the panel showing the status |
+| `Controlled by SoundcoreDesk` | SoundcoreDesk has the connection - the earbuds allow one client | Close SoundcoreDesk, or use it and leave the panel showing the status |
 | `No paired Soundcore earbuds` | Windows does not know them | Pair them in Windows Settings → Bluetooth first |
 | `Could not reach the earbuds` | Sleeping in the case | Put them in your ears; the next poll retries |
-| The card says `Not built into this copy` | That build has no LibertyDesk.Core next to it | Build from a checkout with the library, or ignore the card |
+| The card says `Not built into this copy` | That build has no SoundcoreDesk.Core next to it | Build from a checkout with the library, or ignore the card |
 
 ## Reporting
 

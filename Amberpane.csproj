@@ -36,13 +36,12 @@
   </ItemGroup>
   <!-- No PackageReference for System.Diagnostics.PerformanceCounter on .NET 10:
        the SDK ships it in the shared framework and NU1510 fails the build otherwise. -->
-  <!-- Soundcore earbud control (ANC panel + battery). LibertyDesk is the owner's own
-       companion app for the same earbuds and owns the packet protocol; see
-       docs/THIRD-PARTY-NOTICES.md and the open licence question in docs/DECISIONS.md.
-       Referenced only when that project is present (Directory.Build.props sets
-       LIBERTYDESK), so a clone without it still builds - see D13. -->
-  <ItemGroup Condition="'$(HasLibertyDesk)' == 'true'">
-    <ProjectReference Include="$(LibertyDeskProject)" />
+  <!-- Soundcore earbud control (ANC panel + battery). The protocol lives in
+       SoundcoreDesk.Core, the owner's public MIT library; see docs/THIRD-PARTY-NOTICES.md
+       and decision D13. Referenced only when that project is present (Directory.Build.props
+       sets SOUNDCOREDESK), so a clone without it still builds. -->
+  <ItemGroup Condition="'$(HasSoundcore)' == 'true'">
+    <ProjectReference Include="$(SoundcoreProject)" />
   </ItemGroup>
   <!-- The tests exercise internals (the import copier, the layout dump) the same way the
        window does; without this they would only ever see the public surface. -->

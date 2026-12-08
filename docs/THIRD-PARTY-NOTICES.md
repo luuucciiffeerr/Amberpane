@@ -7,24 +7,52 @@ Amberpane is MIT-licensed (see `LICENSE`). It links only against the platform:
 | .NET 10 / WPF / Windows Forms (Microsoft) | MIT | Runtime and UI framework |
 | Windows APIs (PDH, DWM, user32, NVML when present) | OS / vendor | Metrics, window behaviour, GPU |
 
-## Source dependency: LibertyDesk.Core
+## Source dependency: SoundcoreDesk.Core
 
-The earbuds widget is built on **LibertyDesk.Core**, the Soundcore Bluetooth protocol
-library from the owner's companion app `LibertyDesk`. It is referenced as a **project
-reference** (source, built with the app), not as a NuGet package, so no package asset is
-redistributed on its own.
+The earbuds widget is built on **SoundcoreDesk.Core**, the Soundcore Bluetooth protocol
+library from [SoundcoreDesk](https://github.com/luuucciiffeerr/SoundcoreDesk) - an
+unofficial Windows client for Soundcore earbuds, written by the same author as this
+project. It is referenced as a **project reference** (source, built with the app), not as a
+NuGet package, so no package asset is redistributed on its own.
 
-> **The owner's own component.** LibertyDesk is written by the owner of this project for his
-> personal use, and he has authorised its use here (decision D13), so it is not a
-> third-party dependency and carries no third-party terms. Whether LibertyDesk itself is
-> ever published with a LICENSE file is his separate decision; Amberpane simply uses the
-> library he wrote.
+| Component | License | Use |
+| --- | --- | --- |
+| [SoundcoreDesk](https://github.com/luuucciiffeerr/SoundcoreDesk) - `SoundcoreDesk.Core` | MIT | Bluetooth discovery and the Soundcore packet protocol for the earbuds widget |
+
+> **MIT, by the author of this project.** Copyright (c) 2026 Ali Abroudoust. The full
+> permission notice is in that repository's `LICENSE` and is reproduced below, as MIT
+> requires when a copy is distributed.
+
+```text
+MIT License
+
+Copyright (c) 2026 Ali Abroudoust
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
 >
 > **The dependency is optional at build time.** `Directory.Build.props` looks for the
-> sibling `LibertyDesk.Core` project and defines `LIBERTYDESK` only when it is there; a
-> clone without it (and CI) builds without the earbuds radio code, and the card reads
-> "Not built into this copy." Amberpane itself can therefore be published; shipping the
-> earbuds feature is what waits on the license above.
+> project in three places - a sibling `SoundcoreDesk` checkout, the author's own layout,
+> and the older `LibertyDesk` checkout it was renamed from - and defines `SOUNDCOREDESK`
+> only when it finds one. A clone without it (and CI) builds without the earbuds radio code
+> and the card reads "Not built into this copy." MIT is satisfied either way: with the
+> dependency, this file carries the permission notice above; without it, no copy is made.
 
 The test project uses:
 

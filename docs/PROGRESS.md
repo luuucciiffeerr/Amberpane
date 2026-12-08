@@ -3,6 +3,44 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-08 - SoundcoreDesk: the dependency is now the public MIT library
+
+The owner published the Soundcore client as
+[SoundcoreDesk](https://github.com/luuucciiffeerr/SoundcoreDesk) under **MIT**, which
+settles decision D13 completely: the earbuds widget is built on a normal open-source
+dependency with a normal obligation (reproduce the permission notice where a copy is
+distributed), and `THIRD-PARTY-NOTICES.md` now carries the full MIT text with the
+copyright line.
+
+**Amberpane was switched over to it:**
+
+- **Build.** The project reference, the namespaces (`SoundcoreDesk.Core.*`) and the
+  compile define (`SOUNDCOREDESK`) all moved. `Directory.Build.props` looks in three
+  places, in order: a sibling `SoundcoreDesk` checkout (what a contributor clones),
+  the author's own layout, and the older `LibertyDesk` checkout the project was renamed
+  from - so every machine that could build before can still build, and a stranger's clone
+  now has a documented `git clone` line in the README. The API turned out to be
+  compatible: no code changes beyond names were needed.
+- **Runtime.** This was the real compatibility work: the panel stood down by looking for a
+  process called `LibertyDesk`, and the public app is `SoundcoreDesk.exe` - so it would
+  have missed it and fought the user's own app for the single control channel. Detection
+  now checks **both** process names, the locator searches **both** install layouts and
+  **both** checkout names, and the card names whichever one is actually holding the
+  earbuds instead of guessing. User-facing strings and the settings action say
+  SoundcoreDesk.
+- **Proven live**, with the owner's SoundcoreDesk running: the panel logged
+  `earbuds: SoundcoreDeskBusy - SoundcoreDesk is controlling the earbuds. Close it to read
+  them here.` and disabled the mode buttons - exactly the intended stand-down, against the
+  published app.
+- **Scrub allowlist.** The repository URL now appears in the README, the notices, the
+  decisions and the packager, so `scrub-check` gained `tools/scrub-allow.txt`: a line
+  matching a pattern is still reported unless it contains one of a few deliberate, public
+  references (currently `github.com/luuucciiffeerr/`). The allowlist file itself is
+  excluded from its own scan, and anything else that matches is still a leak.
+
+**Verification:** 0 warnings in both variants; **105/105 tests** with the dependency,
+**87/87** without; scrub clean; 23/23 links; e2e chat PASS.
+
 ## 2026-12-08 - Phases 5, 9 and 10 closed out; the publish checklist written
 
 **LibertyDesk (owner's clarification).** It is his own software, written for personal use

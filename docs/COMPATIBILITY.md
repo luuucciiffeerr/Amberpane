@@ -35,8 +35,8 @@ the words "this NectarLink has no chat route", not a lie about a bubble.
 - **DisplayFusion / docks / taskbars** - they reserve work area, and the panel re-fits
   itself with hysteresis so an auto-hiding taskbar is never fought with. Nothing reserves
   space in turn: the panel is a normal window, not an appbar.
-- **LibertyDesk** - the companion app for the same earbuds. The earbuds accept one control
-  client, so while LibertyDesk is running the panel stands down and says so.
+- **SoundcoreDesk** - the companion app for the same earbuds. The earbuds accept one control
+  client, so while SoundcoreDesk is running the panel stands down and says so.
 - **VPN, routes, DNS, adapters** - never touched, by rule. This app has no networking
   opinions beyond its own outbound HTTP.
 

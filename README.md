@@ -61,7 +61,12 @@ Amberpane.exe --demo --screenshot shot.png           # sample data, no personal 
 
 ## Build
 
+The earbuds widget is built on [SoundcoreDesk](https://github.com/luuucciiffeerr/SoundcoreDesk)
+(MIT), which is **optional**: clone it next to this repository and the build picks it up;
+without it everything else builds and the earbuds card says so.
+
 ```powershell
+git clone https://github.com/luuucciiffeerr/SoundcoreDesk   # optional, for the earbuds
 dotnet build -c Release
 dotnet publish Amberpane.csproj -c Release -r win-x64 --self-contained true `
   -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `

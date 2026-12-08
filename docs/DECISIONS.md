@@ -55,32 +55,36 @@ The event log records that a notification arrived, from which app and when, but 
 title or body. `logNotificationTitles` opts in for debugging. A log shared for support must
 not leak message text without the user choosing to.
 
-## D13 - Earbuds control stands down for LibertyDesk (2026-12-08)
+## D13 - Earbuds control stands down for SoundcoreDesk (2026-12-08)
 
-The Soundcore packet protocol lives in the owner's own `LibertyDesk.Core` library, so the
-earbuds widget references it as a **project reference** rather than re-implementing a
-proprietary protocol. The earbuds accept one control client at a time, so while
-`LibertyDesk.exe` is running the panel does not open a socket at all: the card reads
-"Controlled by LibertyDesk" with the mode buttons disabled, and Settings offers to open
-LibertyDesk for full control. Fighting the companion app for the radio would produce
-dropped connections on both sides for no benefit. Cost: reading the earbuds requires closing
-LibertyDesk; the panel never claims a reading it did not get.
+The Soundcore packet protocol lives in **SoundcoreDesk.Core**, the owner's own library, so
+the earbuds widget references it as a **project reference** rather than re-implementing a
+proprietary protocol. The earbuds accept one control client at a time, so while the
+companion app is running the panel does not open a socket at all: the card reads
+"Controlled by SoundcoreDesk" with the mode buttons disabled, and Settings offers to open it
+for full control. Fighting the companion app for the radio would produce dropped connections
+on both sides for no benefit. Cost: reading the earbuds requires closing it; the panel never
+claims a reading it did not get.
 
-**Resolved by the owner (2026-12-08):** LibertyDesk is his own software, written for his
-personal use, and he has authorised its use here. So the dependency is cleared for this
-project: it builds in, packages in, and is not a third-party licence question. What remains
-is his call alone, and only when he decides to publish: whether LibertyDesk itself gets a
-LICENSE file and goes public, or stays personal with Amberpane carrying the library as a
-component he owns. Nothing is published without his explicit "go" either way (rule 11).
-Recorded in `THIRD-PARTY-NOTICES.md`.
+**Licence: settled, MIT, in public.** The library was published as
+[SoundcoreDesk](https://github.com/luuucciiffeerr/SoundcoreDesk) under the MIT licence
+(copyright 2026 Ali Abroudoust), so it is a normal open-source dependency with a normal
+obligation: reproduce the permission notice where a copy is distributed.
+`THIRD-PARTY-NOTICES.md` does that. Nothing about it blocks publishing Amberpane.
 
-**How the code carries it:** `Directory.Build.props` detects the sibling project and defines
-`LIBERTYDESK` when it exists. With it, the build is byte-for-byte the same feature set as
-before; without it (a stranger's clone, CI) the radio code is not compiled and the card says
-"Not built into this copy." So the license question gates **the earbuds widget**, not the
-whole application - the public project stays buildable and honest either way. Verified both
-ways: `-p:AmberpaneNoEarbuds=true` builds with 0 warnings and 19/19 tests; the normal build
-gives 37/37.
+**Both names are honoured.** The app existed locally as `LibertyDesk` before it was
+published as `SoundcoreDesk`, and either may be what is installed on a given machine - so
+detection checks both process names, both install layouts and both checkouts, and the card
+names whichever one is actually holding the earbuds rather than guessing.
+
+**How the code carries it:** `Directory.Build.props` looks for the project in three places
+(a sibling `SoundcoreDesk` checkout, which is what a contributor clones; the owner's own
+layout; and the older `LibertyDesk` checkout it was renamed from) and defines
+`SOUNDCOREDESK` when it finds it. With it, the build is the full feature set; without it
+(a stranger's clone, CI) the radio code is not compiled and the card says "Not built into
+this copy." So the dependency gates **the earbuds widget**, not the application - the public
+project stays buildable and honest either way. Verified both ways: `-p:AmberpaneNoEarbuds=true`
+builds with 0 warnings and 75/75 tests; the normal build gives 105/105.
 
 ## D14 - Four form factors, one calculation (2026-12-08)
 

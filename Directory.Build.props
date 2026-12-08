@@ -9,17 +9,21 @@
     <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
-  <!-- The earbuds widget is built on LibertyDesk.Core, which lives in the owner's own
-       sibling checkout (..\anker\LibertyDesk) and carries no license file yet (D13).
-       A stranger's clone and CI do not have it, so the feature is detected here and
-       compiled with one define instead of forking the source: with the library present
-       the build is identical to today's, without it the earbuds radio code is absent
-       and the card says so. -p:AmberpaneNoEarbuds=true forces the smaller build. -->
+  <!-- The earbuds widget is built on SoundcoreDesk.Core, the owner's public MIT library
+       (github.com/luuucciiffeerr/SoundcoreDesk). A stranger's clone and CI do not have it
+       next to this repository, so the feature is detected here and compiled with one
+       define instead of forking the source: with the library present the build is
+       identical, without it the earbuds radio code is absent and the card says so.
+       Candidates, in order: a sibling SoundcoreDesk checkout (what a contributor clones),
+       the owner's own layout, and the older LibertyDesk checkout it was renamed from.
+       -p:AmberpaneNoEarbuds=true forces the smaller build. -->
   <PropertyGroup>
-    <LibertyDeskProject>$(MSBuildThisFileDirectory)..\anker\LibertyDesk\src\LibertyDesk.Core\LibertyDesk.Core.csproj</LibertyDeskProject>
-    <HasLibertyDesk Condition="'$(AmberpaneNoEarbuds)' == 'true'">false</HasLibertyDesk>
-    <HasLibertyDesk Condition="'$(HasLibertyDesk)' == '' And Exists('$(LibertyDeskProject)')">true</HasLibertyDesk>
-    <HasLibertyDesk Condition="'$(HasLibertyDesk)' == ''">false</HasLibertyDesk>
-    <DefineConstants Condition="'$(HasLibertyDesk)' == 'true'">$(DefineConstants);LIBERTYDESK</DefineConstants>
+    <SoundcoreProject></SoundcoreProject>
+    <SoundcoreProject Condition="'$(SoundcoreProject)' == '' And Exists('$(MSBuildThisFileDirectory)..\SoundcoreDesk\src\SoundcoreDesk.Core\SoundcoreDesk.Core.csproj')">$(MSBuildThisFileDirectory)..\SoundcoreDesk\src\SoundcoreDesk.Core\SoundcoreDesk.Core.csproj</SoundcoreProject>
+    <SoundcoreProject Condition="'$(SoundcoreProject)' == '' And Exists('$(MSBuildThisFileDirectory)..\anker\SoundcoreDesk\src\SoundcoreDesk.Core\SoundcoreDesk.Core.csproj')">$(MSBuildThisFileDirectory)..\anker\SoundcoreDesk\src\SoundcoreDesk.Core\SoundcoreDesk.Core.csproj</SoundcoreProject>
+    <SoundcoreProject Condition="'$(SoundcoreProject)' == '' And Exists('$(MSBuildThisFileDirectory)..\anker\LibertyDesk\src\LibertyDesk.Core\LibertyDesk.Core.csproj')">$(MSBuildThisFileDirectory)..\anker\LibertyDesk\src\LibertyDesk.Core\LibertyDesk.Core.csproj</SoundcoreProject>
+    <HasSoundcore>false</HasSoundcore>
+    <HasSoundcore Condition="'$(AmberpaneNoEarbuds)' != 'true' And '$(SoundcoreProject)' != ''">true</HasSoundcore>
+    <DefineConstants Condition="'$(HasSoundcore)' == 'true'">$(DefineConstants);SOUNDCOREDESK</DefineConstants>
   </PropertyGroup>
 </Project>
