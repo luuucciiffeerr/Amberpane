@@ -1,0 +1,9 @@
+# Pixel cat palette: one character per colour, one character per pixel.
+. transparent
+O #17110D   outline (1 px, every shape)
+F #C98A4B   fur base
+S #A96A34   fur shade (haunch and tail underside)
+L #E3B078   fur light (top of head and back)
+W #F6EFE6   white: chest, paws, muzzle
+E #8BD45E   eye
+N #E58B92   nose and inner ear
