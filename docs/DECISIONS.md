@@ -304,3 +304,38 @@ against the preset table with the new card at 1282,52,300,104. **Cost:** the lau
 is 226 tall instead of 330, and Strip's only free space is the 154-wide column down the
 right edge, so the battery ships hidden there with a rectangle already drawn for it - the
 same deal every other Strip widget outside the bar row got.
+
+## D22 - Light and dark are one palette, rendered twice (2026-12-09)
+
+A dashboard that is indistinguishable from a black hole is fine at night and wrong at noon,
+and "just invert the colours" produces grey-on-white text that reads as broken. The panel's
+palette was already computed from one hue, so the theme is the *ramp* that hue is rendered
+through, not a second set of hard-coded brushes.
+
+**Chosen:** `Theme` holds two ramps (saturation and lightness per palette step) and returns
+the one the preference names; `ApplyThemeColors` walks the ramp exactly as it did the inline
+constants. `Theme` may be `dark`, `light` or `system`, and `system` follows
+`HKCU\...\Themes\Personalize\AppsUseLightTheme` live - `WM_SETTINGCHANGE` and
+`WM_THEMECHANGED` re-apply it, so changing Windows' mode changes the panel in place.
+
+- **Dark stays the default.** A stranger gets exactly the panel that existed before, and the
+  owner's own panel is unchanged: his preference file has no `Theme` key, which reads as
+  `system` only when he asks for it - the shipped default is `dark`.
+- **The accent has two jobs, so it is two colours.** Text and edges want a saturated accent;
+  fills (the logo tile, the selected calendar day, the ONLINE pill, an enabled toggle) carry
+  the panel's *dark* ink in both themes, so they need a fill accent that stays light. `AccentBrush`
+  is the text accent and `AccentFillBrush` the fill one, with `AccentLive` - the animated
+  second accent - following the fill.
+- **The ramps are data, and a test measures them.** `Theme.Ramp` is a record so `ThemeTests`
+  can hold both ramps to WCAG: body text >= 7:1 and secondary text >= 4.5:1 against the card,
+  at red, green, blue and violet hues. The test earned its keep immediately: the light ramp's
+  `Dim` at L 0.42 measured **4.34:1** on a green card - under AA - and was darkened to 0.38.
+- **A theme switch repaints what the palette cannot reach.** Most of the panel reads its
+  colours through `DynamicResource` and repaints itself, but the phone pills are tinted from
+  code and would keep the old palette until the next poll, so `ApplyThemeSetting` repaints
+  them explicitly.
+
+**Cost:** one more attribute to keep honest - a new palette key has to be added to
+`ApplyThemeColors` *and* to the mutable-brush list, or it will silently stay dark in light
+mode. `ThemeTests` cannot see a key that was never wired up; the light screenshot is the
+check for that.

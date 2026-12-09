@@ -313,6 +313,46 @@ public partial class MainWindow
                           (hue < 0 ? " follows the accent" : " hue " + hue));
     }
 
+    /// <summary>True when the panel is drawing itself light. Set by <see cref="ApplyThemeSetting"/>.</summary>
+    private bool _lightTheme;
+
+    /// <summary>
+    /// Applies the theme choice (dark, light, or follow Windows) and repaints the palette.
+    /// Called at startup, whenever the setting changes, and when Windows announces a theme
+    /// change - which is what makes "system" live rather than a reading taken at startup.
+    /// </summary>
+    internal void ApplyThemeSetting()
+    {
+        bool light = Theme.IsLight(Prefs.Theme);
+        if (light == _lightTheme && _themedOnce) return;
+        _lightTheme = light;
+        _themedOnce = true;
+        ApplyThemeColors(_themeHue);
+
+        // Most of the panel reads the palette through DynamicResource and repaints itself.
+        // The phone pills do not: they are tinted from code, so they are repainted here,
+        // on the first pass too - the demo state is already on screen by then and would
+        // otherwise keep the dark palette until the next poll.
+        RepaintCodePaintedColours();
+
+        Log.Event("app", "theme: " + Theme.Normalise(Prefs.Theme) + " (" + (light ? "light" : "dark") + " palette)");
+    }
+
+    /// <summary>Re-runs the bits of the panel that hold palette colours in fields, not resources.</summary>
+    private void RepaintCodePaintedColours()
+    {
+        try
+        {
+            var fg = ForegroundPhone;
+            var bg = Phones.FirstOrDefault(x => x.Id != fg?.Id);
+            if (fg is not null || bg is not null) ApplyPhoneCards(fg, bg, Nectar.LocalReady);
+            PaintSecondPhoneAccent();
+        }
+        catch (Exception ex) { Log.Write("theme repaint: " + ex.Message); }
+    }
+
+    private bool _themedOnce;
+
     private void ApplyPhoneAccent(PhoneState fg)
     {
         _accentPhoneId = fg.Id ?? "";
@@ -337,14 +377,22 @@ public partial class MainWindow
         _themeHue = ((hue % 360) + 360) % 360;
         double h = _themeHue;
 
-        var bg = FromHsl(h, 0.42, 0.050);
-        var surface = FromHsl(h, 0.42, 0.090, 236);
-        var card = FromHsl(h, 0.40, 0.120, 224);
-        var cardAlt = FromHsl(h, 0.42, 0.175, 232);
-        var chip = FromHsl(h, 0.44, 0.215, 240);
-        var line = FromHsl(h, 0.46, 0.270, 175);
-        var lineSoft = FromHsl(h, 0.40, 0.165, 165);
-        var accent = FromHsl(h, 0.62, 0.630);
+        // Two ramps from one hue. The dark one is the panel as it has always looked; the
+        // light one is the same hue barely tinting near-white surfaces, with the accent
+        // taken down far enough to be readable as text.
+        bool light = _lightTheme;
+        var ramp = light ? Theme.LightRamp : Theme.DarkRamp;
+        var bg = FromHsl(h, ramp.BgS, ramp.BgL);
+        var surface = FromHsl(h, ramp.SurfaceS, ramp.SurfaceL, 236);
+        var card = FromHsl(h, ramp.CardS, ramp.CardL, 224);
+        var cardAlt = FromHsl(h, ramp.CardAltS, ramp.CardAltL, 232);
+        var chip = FromHsl(h, ramp.ChipS, ramp.ChipL, 240);
+        var line = FromHsl(h, ramp.LineS, ramp.LineL, 175);
+        var lineSoft = FromHsl(h, ramp.LineSoftS, ramp.LineSoftL, 165);
+        var accent = FromHsl(h, ramp.AccentS, ramp.AccentL);
+        var accentFill = FromHsl(h, ramp.AccentFillS, ramp.AccentFillL);
+        var text = FromHsl(h, ramp.TextS, ramp.TextL);
+        var dim = FromHsl(h, ramp.DimS, ramp.DimL);
 
         SetPalette("BgBrush", bg);
         SetPalette("SurfaceBrush", surface);
@@ -354,8 +402,22 @@ public partial class MainWindow
         SetPalette("LineBrush", line);
         SetPalette("LineSoftBrush", lineSoft);
         SetPalette("AccentBrush", accent);
+        SetPalette("AccentFillBrush", accentFill);
+        SetPalette("TextBrush", text);
+        SetPalette("DimBrush", dim);
 
-        if (!AccentLive.IsFrozen) AccentLive.Color = accent;
+        // The three states, as fills (pills) and as words (status lines). On a light panel
+        // the fill keeps its colour and the word has to be darkened to stay readable.
+        SetPalette("GreenBrush", light ? FromHsl(140, 0.55, 0.560) : FromHsl(140, 0.55, 0.680));
+        SetPalette("RedBrush", light ? FromHsl(6, 0.62, 0.550) : FromHsl(6, 0.58, 0.640));
+        SetPalette("YellowBrush", light ? FromHsl(43, 0.70, 0.620) : FromHsl(43, 0.62, 0.610));
+        SetPalette("GoodTextBrush", FromHsl(140, 0.62, light ? 0.300 : 0.680));
+        SetPalette("WarnTextBrush", FromHsl(43, 0.80, light ? 0.330 : 0.610));
+        SetPalette("BadTextBrush", FromHsl(6, 0.70, light ? 0.400 : 0.640));
+
+        // Every accent *fill* carries dark ink (the selected day, the ONLINE pill, the
+        // logo tile), so the live accent is the fill colour, not the text colour.
+        if (!AccentLive.IsFrozen) AccentLive.Color = accentFill;
 
         var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
         brush.GradientStops.Add(new GradientStop(bg, 0));
@@ -366,17 +428,20 @@ public partial class MainWindow
         // The sheen band is white in the XAML gradient; tint it from the accent, and the
         // second band from the second accent.
         if (_sheenStop != null)
-            _sheenStop.Color = Color.FromArgb(44, accent.R, accent.G, accent.B);
+            _sheenStop.Color = Color.FromArgb(light ? (byte)30 : (byte)44, accent.R, accent.G, accent.B);
         if (_sheenSecondStop != null)
         {
             var second = FromHsl((h + SecondAccentShift + 360) % 360, 0.68, 0.58);
             _sheenSecondStop.Color = Color.FromArgb(52, second.R, second.G, second.B);
         }
 
+        // A glow is light added to the background: on a near-white panel that has to be a
+        // whisper, or the background looks dirty rather than lit.
+        double orbScale = _lightTheme ? 0.45 : 1.0;
         foreach (var orb in _orbs)
         {
-            var c = FromHsl((h + orb.HueOffset + 360) % 360, 0.72, 0.56);
-            orb.Shape.Fill = RadialGlow(c, orb.Alpha);
+            var c = FromHsl((h + orb.HueOffset + 360) % 360, 0.72, light ? 0.72 : 0.56);
+            orb.Shape.Fill = RadialGlow(c, orb.Alpha * orbScale);
         }
     }
 
@@ -397,25 +462,8 @@ public partial class MainWindow
         res[key] = new SolidColorBrush(c);
     }
 
-    private static Color FromHsl(double h, double s, double l, byte a = 255)
-    {
-        double c = (1 - Math.Abs(2 * l - 1)) * s;
-        double x = c * (1 - Math.Abs((h / 60.0) % 2 - 1));
-        double m = l - c / 2;
-        (double r, double g, double b) = h switch
-        {
-            < 60 => (c, x, 0.0),
-            < 120 => (x, c, 0.0),
-            < 180 => (0.0, c, x),
-            < 240 => (0.0, x, c),
-            < 300 => (x, 0.0, c),
-            _ => (c, 0.0, x),
-        };
-        return Color.FromArgb(a,
-            (byte)Math.Clamp((r + m) * 255, 0, 255),
-            (byte)Math.Clamp((g + m) * 255, 0, 255),
-            (byte)Math.Clamp((b + m) * 255, 0, 255));
-    }
+    private static Color FromHsl(double h, double s, double l, byte a = 255) =>
+        Hsl.FromHsl(h, s, l, a);
 
     private static Color Mix(Color a, Color b, double t)
         => Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
@@ -423,7 +471,10 @@ public partial class MainWindow
     private static readonly string[] AnimatedPalette =
     {
         "BgBrush", "SurfaceBrush", "CardBrush", "CardAltBrush", "ChipBrush",
-        "LineBrush", "LineSoftBrush", "AccentBrush",
+        "LineBrush", "LineSoftBrush", "AccentBrush", "AccentFillBrush",
+        // Text and state colours move with the theme, so they have to be mutable too.
+        "TextBrush", "DimBrush", "GreenBrush", "RedBrush", "YellowBrush",
+        "GoodTextBrush", "WarnTextBrush", "BadTextBrush",
     };
 
     // XAML freezes resource brushes; replace them once with mutable copies so a
@@ -481,7 +532,9 @@ public partial class MainWindow
 
         BuildLiquidAccent();
 
-        ApplyThemeColors(_themeHue);
+        // The theme decision comes before the first palette pass: ApplyThemeSetting sets
+        // _lightTheme and then paints. See Theme.cs for why dark is the default.
+        ApplyThemeSetting();
     }
 
     /// <summary>
@@ -912,7 +965,7 @@ public partial class MainWindow
                 var w7 = acct.WeeklyPct.HasValue ? acct.WeeklyPct.Value.ToString("0") + "%" : "--";
                 text = "5h " + s5 + " \u00B7 7d " + w7;
                 tip = "Claude usage from claude-monitor";
-                fg = (Brush)FindResource("GreenBrush");
+                fg = (Brush)FindResource("GoodTextBrush");
             }
             var usage = new TextBlock
             {
@@ -1167,7 +1220,7 @@ public partial class MainWindow
         {
             Text = w.Glyph,
             FontSize = 22,
-            Foreground = (Brush)FindResource("YellowBrush"),
+            Foreground = (Brush)FindResource("WarnTextBrush"),
             VerticalAlignment = VerticalAlignment.Center,
         });
         var text = new StackPanel { Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
@@ -1280,7 +1333,7 @@ public partial class MainWindow
         if (moves)
         {
             bool up = r.Change!.Value > 0;
-            var color = up ? (Brush)FindResource("RedBrush") : (Brush)FindResource("GreenBrush");
+            var color = up ? (Brush)FindResource("BadTextBrush") : (Brush)FindResource("GoodTextBrush");
             change.Children.Add(new TextBlock
             {
                 Text = up ? "\u25B2" : "\u25BC",
@@ -1586,7 +1639,7 @@ public partial class MainWindow
         if (!s.Ok)
         {
             claudeStatus.Text = "offline";
-            claudeStatus.Foreground = (Brush)FindResource("RedBrush");
+            claudeStatus.Foreground = (Brush)FindResource("BadTextBrush");
             claudeHost.Children.Add(Text2("Claude monitor is not reachable.", 10.5, "TextBrush"));
             claudeHost.Children.Add(Text2(
                 "Tried " + ClaudeHostLabel() + ". Check the URL and token with the gear, or start the server.",
@@ -1595,7 +1648,7 @@ public partial class MainWindow
         }
 
         claudeStatus.Text = (s.Source == "live" ? "live " : "file ") + s.Updated.ToString("HH:mm", CultureInfo.InvariantCulture);
-        claudeStatus.Foreground = (Brush)FindResource("GreenBrush");
+        claudeStatus.Foreground = (Brush)FindResource("GoodTextBrush");
 
         if (s.Accounts.Count == 0)
         {
@@ -1671,10 +1724,11 @@ public partial class MainWindow
         return grid;
     }
 
+    /// <summary>A percentage as a word: the text variants, not the pill fills.</summary>
     private Brush PctBrush(double pct)
-        => pct >= 90 ? (Brush)FindResource("RedBrush")
-         : pct >= 60 ? (Brush)FindResource("YellowBrush")
-         : (Brush)FindResource("GreenBrush");
+        => pct >= 90 ? (Brush)FindResource("BadTextBrush")
+         : pct >= 60 ? (Brush)FindResource("WarnTextBrush")
+         : (Brush)FindResource("GoodTextBrush");
 
     private static string FmtSpan(TimeSpan t)
         => t.TotalDays >= 1 ? (int)t.TotalDays + "d " + t.Hours + "h" : (int)t.TotalHours + "h " + t.Minutes + "m";

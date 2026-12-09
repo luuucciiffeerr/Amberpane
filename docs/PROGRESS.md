@@ -3,6 +3,30 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The panel learns to be light
+
+An Appearance row called **Theme** (dark, light, follow the desktop) turns the palette the
+wrong way up. It is not an inversion: `Theme` keeps one ramp per theme and `ApplyThemeColors`
+renders the accent hue through it, so a light panel is the same panel with near-white
+surfaces and dark ink rather than a photograph negative. `system` reads Windows' own
+light/dark flag and re-applies on `WM_SETTINGCHANGE`/`WM_THEMECHANGED`, so flipping the OS
+theme moves the panel with it. Dark remains the shipped default, so anyone who never opens
+settings sees exactly the panel that shipped before.
+
+The accent needed splitting in two: text and edges want it saturated, but fills - the logo
+tile, the selected day, the ONLINE pill, an enabled toggle - carry dark ink in both themes
+and so need a fill that stays light (`AccentFillBrush`, with the animated accent following
+it). Two follow-ups fell out of the work: the object-initialiser formatting `dotnet format`
+had been carrying unaddressed (three demo snapshots, whitespace only), and a **privacy fix** -
+`PhoneHueTests` had been committed with the owner's device name in its fixtures, which
+`tools/scrub-check.ps1` caught; the fixtures are now brand names.
+
+**Verification:** **234 tests** (7 new in `ThemeTests`: spelling, `system` agreeing with the
+registry, and both ramps held to >= 7:1 body / >= 4.5:1 secondary contrast at four hues - the
+assertion that caught the light ramp's dim being 4.34:1 and got it darkened); build and
+`dotnet format --verify-no-changes` clean; `tools/scrub-check.ps1` clean; light and dark
+demo screenshots captured with the new fill accent landing correctly on every tile and pill.
+
 ## 2026-12-09 - The accent follows the phone in front, per device
 
 The owner taps the small phone card to bring the other phone forward and expects the whole

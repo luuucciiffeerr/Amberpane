@@ -5,8 +5,8 @@ namespace Amberpane.Tests;
 
 /// <summary>
 /// Which hue a phone gets: its own entry, else the panel accent, else a stable hash. The
-/// order is what lets the owner run blue on the A55 and green on the A21s and switch
-/// between them by tapping a card.
+/// order is what lets someone run one colour on one handset and another on a second, and
+/// switch between them by tapping a card.
 /// </summary>
 public class PhoneHueTests
 {
@@ -20,48 +20,48 @@ public class PhoneHueTests
     [Fact]
     public void A_phones_own_hue_wins_over_the_accent()
     {
-        var hues = Hues(("a21", 108));
-        Assert.Equal(108, PhoneHue.Resolve(hues, "a21", "SM-A217F", accentHue: 228));
+        var hues = Hues(("galaxy-s24", 108));
+        Assert.Equal(108, PhoneHue.Resolve(hues, "galaxy-s24", "Galaxy S24", accentHue: 228));
     }
 
     [Fact]
     public void A_phone_without_an_entry_follows_the_accent()
     {
-        var hues = Hues(("a21", 108));
-        Assert.Equal(228, PhoneHue.Resolve(hues, "a55", "Ali's A55", accentHue: 228));
+        var hues = Hues(("galaxy-s24", 108));
+        Assert.Equal(228, PhoneHue.Resolve(hues, "pixel-7a", "Pixel 7a", accentHue: 228));
     }
 
     [Fact]
     public void A_name_is_enough_when_the_id_is_not_what_the_file_knew()
     {
         // A hand-edited prefs file (or another build) may only know the device name.
-        var hues = Hues(("SM-A217F", 108));
-        Assert.Equal(108, PhoneHue.Resolve(hues, "some-uuid-1234", "SM-A217F", accentHue: 228));
+        var hues = Hues(("Galaxy S24", 108));
+        Assert.Equal(108, PhoneHue.Resolve(hues, "some-uuid-1234", "Galaxy S24", accentHue: 228));
     }
 
     [Fact]
     public void The_id_wins_when_both_are_present()
     {
-        var hues = Hues(("a21", 108), ("SM-A217F", 10));
-        Assert.Equal(108, PhoneHue.Resolve(hues, "a21", "SM-A217F", accentHue: 228));
+        var hues = Hues(("galaxy-s24", 108), ("Galaxy S24", 10));
+        Assert.Equal(108, PhoneHue.Resolve(hues, "galaxy-s24", "Galaxy S24", accentHue: 228));
     }
 
     [Fact]
     public void Minus_one_means_it_has_no_hue_of_its_own()
     {
-        var hues = Hues(("a21", -1));
-        Assert.Null(PhoneHue.Override(hues, "a21", "A21s"));
-        Assert.Equal(228, PhoneHue.Resolve(hues, "a21", "A21s", accentHue: 228));
+        var hues = Hues(("galaxy-s24", -1));
+        Assert.Null(PhoneHue.Override(hues, "galaxy-s24", "Galaxy S24"));
+        Assert.Equal(228, PhoneHue.Resolve(hues, "galaxy-s24", "Galaxy S24", accentHue: 228));
     }
 
     [Fact]
     public void With_no_entry_and_no_accent_the_device_still_gets_a_colour()
     {
-        double first = PhoneHue.Resolve(null, "a55", "Ali's A55", accentHue: -1);
-        double again = PhoneHue.Resolve(null, "a55", "Ali's A55", accentHue: -1);
+        double first = PhoneHue.Resolve(null, "pixel-7a", "Pixel 7a", accentHue: -1);
+        double again = PhoneHue.Resolve(null, "pixel-7a", "Pixel 7a", accentHue: -1);
         Assert.InRange(first, 0, 360);
         Assert.Equal(first, again);                        // stable across launches
-        Assert.NotEqual(first, PhoneHue.Resolve(null, "a21", "SM-A217F", accentHue: -1));
+        Assert.NotEqual(first, PhoneHue.Resolve(null, "galaxy-s24", "Galaxy S24", accentHue: -1));
     }
 
     [Fact]

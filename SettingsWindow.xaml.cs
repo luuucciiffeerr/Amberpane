@@ -348,6 +348,11 @@ public partial class SettingsWindow : Window
             Glyph = "\uE790",
             Fields =
             {
+                Choice("Theme",
+                    "Dark is what the panel has always looked like. Light suits a bright room or a light desktop. System follows the Windows light/dark setting, and changes with it while the panel is running.",
+                    new[] { "dark", "light", "system" },
+                    () => Theme.Normalise(_panel.Prefs.Theme),
+                    v => { _panel.Prefs.Theme = v; _panel.ApplyThemeSetting(); }),
                 Choice("Secondary calendar", "Gregorian and ISO week are always shown; Persian adds the Solar Hijri date and strip.",
                     new[] { "none", "persian" },
                     () => _panel.Prefs.Calendar.Secondary,

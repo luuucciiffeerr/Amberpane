@@ -250,6 +250,7 @@ test` rewrites it.
 | `Sites` | List | (empty) |
 | `Tables.RefreshSeconds` | int | 2 |
 | `Tables.ShowIcons` | bool | true |
+| `Theme` | string | "dark" |
 | `Weather.Enabled` | bool | false |
 | `Weather.Latitude` | double | 0.0 |
 | `Weather.Longitude` | double | 0.0 |

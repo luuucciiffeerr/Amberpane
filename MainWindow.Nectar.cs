@@ -354,7 +354,7 @@ public partial class MainWindow
         SetPill(btnDnd, p.Dnd, "DND");
         btnRinger.Content = "Ringer: " + (string.IsNullOrEmpty(p.Ringer) ? "?" : p.Ringer);
         bool ring = p.Ringer == "ring";
-        TintPill(btnRinger, FindColor(ring ? "AccentBrush" : "CardAltBrush"),
+        TintPill(btnRinger, FindColor(ring ? "AccentFillBrush" : "CardAltBrush"),
                   ring ? Color.FromRgb(0x0B, 0x12, 0x0A) : FindColor("TextBrush"));
         SetPill(btnFlash, p.Flashlight, "Torch");
     }

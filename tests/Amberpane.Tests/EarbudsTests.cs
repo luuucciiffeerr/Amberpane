@@ -72,7 +72,9 @@ public class EarbudsTests
         var state = new DeviceState
         {
             TwsConnected = true,
-            LeftBattery = 92, RightBattery = 88, CaseBattery = 76,
+            LeftBattery = 92,
+            RightBattery = 88,
+            CaseBattery = 76,
             RightCharging = true,
             FirmwareLeft = "1.2.3",
             GamingMode = true,
@@ -111,7 +113,9 @@ public class EarbudsTests
         var live = new EarbudsSnapshot
         {
             State = EarbudsState.Connected,
-            Left = 92, Right = 88, Case = 76,
+            Left = 92,
+            Right = 88,
+            Case = 76,
             LeftCharging = true,
         };
 
@@ -133,8 +137,11 @@ public class EarbudsTests
         var live = new EarbudsSnapshot
         {
             State = EarbudsState.Connected,
-            Left = 50, Right = 49, Case = -1,
-            LeftCharging = true, RightCharging = true,
+            Left = 50,
+            Right = 49,
+            Case = -1,
+            LeftCharging = true,
+            RightCharging = true,
         };
 
         Assert.Equal("L 50%  R 49%  -  both charging", EarbudsPresentation.BatteryStatus(live));

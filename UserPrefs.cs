@@ -249,6 +249,12 @@ public class UserPrefs
     public int AccentHue { get; set; } = -1;
 
     /// <summary>
+    /// "dark" (the default, and what the panel has always looked like), "light", or
+    /// "system" to follow the desktop's own light/dark setting. See <see cref="Theme"/>.
+    /// </summary>
+    public string Theme { get; set; } = global::Amberpane.Theme.Dark;
+
+    /// <summary>
     /// Per-phone accent hues, keyed by device id (name is accepted too). The panel takes its
     /// colour from whichever phone is in front, so switching phones recolours the page and
     /// switching back restores the other one. A phone with no entry follows

@@ -234,7 +234,14 @@ public partial class MainWindow : Window
         }
 
         // WM_DISPLAYCHANGE, WM_SETTINGCHANGE, WM_DPICHANGED, WM_THEMECHANGED
-        if (msg is 0x007E or 0x001A or 0x02E0 or 0x031A) QueueAreaCheck(hwnd);
+        if (msg is 0x007E or 0x001A or 0x02E0 or 0x031A)
+        {
+            QueueAreaCheck(hwnd);
+            // The same two messages are how Windows says the light/dark preference changed,
+            // which is what makes "follow system" live rather than read once at startup.
+            if (msg is 0x001A or 0x031A)
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(ApplyThemeSetting));
+        }
 
         // A borderless window has no built-in drag or resize, so floating mode answers
         // the hit test itself: a thin band on each edge resizes, the header drags.
@@ -1300,7 +1307,9 @@ public partial class MainWindow : Window
     private void SetPill(Button b, bool on, string label)
     {
         b.Content = label;
-        TintPill(b, FindColor(on ? "AccentBrush" : "CardAltBrush"),
+        // A pill is a fill with the panel's dark ink on it, so it takes the fill accent
+        // (light enough for that ink) rather than the accent used for text and edges.
+        TintPill(b, FindColor(on ? "AccentFillBrush" : "CardAltBrush"),
                     on ? Color.FromRgb(0x0B, 0x12, 0x0A) : FindColor("TextBrush"));
         b.ToolTip = null;
     }

@@ -50,7 +50,7 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-          <Border Width="26" Height="26" CornerRadius="9" Background="{DynamicResource AccentBrush}" Margin="0,0,10,0">
+          <Border Width="26" Height="26" CornerRadius="9" Background="{DynamicResource AccentFillBrush}" Margin="0,0,10,0">
             <TextBlock Text="&#xE8EA;" FontFamily="{StaticResource IconFont}" FontSize="13"
                        Foreground="#FF0B120A" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
@@ -63,7 +63,7 @@
           </Border>
         </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-          <TextBlock x:Name="txtToast" Text="" FontSize="10.5" Foreground="{DynamicResource YellowBrush}"
+          <TextBlock x:Name="txtToast" Text="" FontSize="10.5" Foreground="{DynamicResource WarnTextBrush}"
                      VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="420"
                      TextTrimming="CharacterEllipsis" Opacity="0"/>
           <Ellipse x:Name="dotNectar" Width="7" Height="7" Fill="{DynamicResource RedBrush}" Margin="0,0,7,0"/>
@@ -143,7 +143,7 @@
                   <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock x:Name="txtBattery" Text="--%" FontSize="16" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
-                    <TextBlock x:Name="txtCharging" Text="" FontSize="12" Foreground="{DynamicResource YellowBrush}"
+                    <TextBlock x:Name="txtCharging" Text="" FontSize="12" Foreground="{DynamicResource WarnTextBrush}"
                                VerticalAlignment="Center" Margin="1,0,0,0"/>
                   </StackPanel>
                 </Grid>
@@ -157,7 +157,7 @@
                 <Button x:Name="btnFlash" Tag="flashlight" Content="Torch" Click="ToggleSetting_Click" Style="{StaticResource TileButton}"/>
               </StackPanel>
 
-              <TextBlock x:Name="txtActStatus" Grid.Row="2" Text="" Foreground="{DynamicResource YellowBrush}"
+              <TextBlock x:Name="txtActStatus" Grid.Row="2" Text="" Foreground="{DynamicResource WarnTextBrush}"
                          FontSize="10.5" Margin="1,7,0,0" TextWrapping="Wrap"/>
             </Grid>
           </Border>
@@ -225,7 +225,7 @@
                               <ColumnDefinition Width="3"/>
                               <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
-                            <Border Background="{DynamicResource AccentBrush}" CornerRadius="2" Margin="0,10,0,10" Opacity="0.75"/>
+                            <Border Background="{DynamicResource AccentFillBrush}" CornerRadius="2" Margin="0,10,0,10" Opacity="0.75"/>
                             <StackPanel Grid.Column="1" Margin="11,8,11,8">
                               <Grid>
                                 <Grid.ColumnDefinitions>
@@ -295,7 +295,7 @@
                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                   <Button Content="Send" Tag="{Binding}" Click="ReplySend_Click" Style="{StaticResource MiniButton}"/>
                                   <Button Content="Cancel" Tag="{Binding}" Click="ReplyCancel_Click" Style="{StaticResource MiniButton}"/>
-                                  <TextBlock Text="{Binding BusyText}" FontSize="9.5" Foreground="{DynamicResource YellowBrush}"
+                                  <TextBlock Text="{Binding BusyText}" FontSize="9.5" Foreground="{DynamicResource WarnTextBrush}"
                                              VerticalAlignment="Center" Margin="4,0,0,0"/>
                                 </StackPanel>
                               </StackPanel>
@@ -457,7 +457,7 @@
                   <!-- the bar and the album art share this grid: the art sits centred on the bar -->
                   <Grid x:Name="musicTrack" Grid.Column="1" Margin="9,0" VerticalAlignment="Center" MinHeight="38">
                     <Border Height="6" CornerRadius="3" Background="{DynamicResource ChipBrush}" VerticalAlignment="Center"/>
-                    <Border x:Name="musicProgress" Height="6" CornerRadius="3" Background="{DynamicResource AccentBrush}"
+                    <Border x:Name="musicProgress" Height="6" CornerRadius="3" Background="{DynamicResource AccentFillBrush}"
                             HorizontalAlignment="Left" Width="0" VerticalAlignment="Center"/>
                     <Border x:Name="musicArtHost" Width="38" Height="38" CornerRadius="9"
                             Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}"
@@ -567,7 +567,7 @@
               <Grid>
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="DISK" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
-                <TextBlock x:Name="vDisk" Grid.Row="1" Text="--" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource YellowBrush}"/>
+                <TextBlock x:Name="vDisk" Grid.Row="1" Text="--" FontSize="23" FontWeight="Bold" Foreground="{DynamicResource WarnTextBrush}"/>
                 <TextBlock Grid.Row="2" Text=" " FontSize="8" Foreground="{DynamicResource DimBrush}"/>
                 <Canvas x:Name="hostDisk" Grid.Row="3" Height="30" ClipToBounds="True" Margin="0,2,0,0">
                   <Polyline x:Name="spDisk" Stroke="{DynamicResource YellowBrush}" StrokeThickness="1.8" StrokeLineJoin="Round"/>
@@ -738,7 +738,7 @@
                   <ColumnDefinition x:Name="batteryFillColumn" Width="0"/>
                   <ColumnDefinition x:Name="batteryEmptyColumn" Width="*"/>
                 </Grid.ColumnDefinitions>
-                <Border x:Name="batteryFill" Grid.Column="0" Background="{DynamicResource AccentBrush}" CornerRadius="3"/>
+                <Border x:Name="batteryFill" Grid.Column="0" Background="{DynamicResource AccentFillBrush}" CornerRadius="3"/>
                 <Border Grid.Column="1" Background="{DynamicResource ChipBrush}" CornerRadius="3"/>
               </Grid>
             </Grid>
@@ -879,12 +879,12 @@
                 <TextBlock Text="URL" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
                 <TextBox x:Name="siteUrlBox" Style="{StaticResource InputBox}" Margin="0,3,0,4"/>
                 <TextBlock Text="e.g. https://example.com" FontSize="8.5" Foreground="{DynamicResource DimBrush}" Opacity="0.65" Margin="1,0,0,8"/>
-                <TextBlock x:Name="siteAddStatus" FontSize="9" Foreground="{DynamicResource YellowBrush}"
+                <TextBlock x:Name="siteAddStatus" FontSize="9" Foreground="{DynamicResource WarnTextBrush}"
                            TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                   <Button Content="Cancel" Click="SiteAddCancel_Click" Style="{StaticResource MiniButton}" Padding="9,3"/>
                   <Button Content="Add" Click="SiteAddConfirm_Click" Style="{StaticResource MiniButton}"
-                          Padding="12,3" Margin="6,0,0,0" Background="{DynamicResource AccentBrush}"
+                          Padding="12,3" Margin="6,0,0,0" Background="{DynamicResource AccentFillBrush}"
                           Foreground="#FF0B120A" BorderBrush="Transparent"/>
                 </StackPanel>
               </StackPanel>
@@ -902,12 +902,12 @@
                 <TextBox x:Name="claudeTokenBox" Style="{StaticResource InputBox}" Margin="0,3,0,4"/>
                 <TextBlock Text="https://monitor.example.com/export/all - leave the token empty for a local server"
                            FontSize="8.5" Foreground="{DynamicResource DimBrush}" Opacity="0.65" TextWrapping="Wrap" Margin="1,0,0,8"/>
-                <TextBlock x:Name="claudeSaveStatus" FontSize="9" Foreground="{DynamicResource YellowBrush}"
+                <TextBlock x:Name="claudeSaveStatus" FontSize="9" Foreground="{DynamicResource WarnTextBrush}"
                            TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                   <Button Content="Cancel" Click="ClaudeSettingsCancel_Click" Style="{StaticResource MiniButton}" Padding="9,3"/>
                   <Button Content="Save" Click="ClaudeSettingsSave_Click" Style="{StaticResource MiniButton}"
-                          Padding="12,3" Margin="6,0,0,0" Background="{DynamicResource AccentBrush}"
+                          Padding="12,3" Margin="6,0,0,0" Background="{DynamicResource AccentFillBrush}"
                           Foreground="#FF0B120A" BorderBrush="Transparent"/>
                 </StackPanel>
               </StackPanel>

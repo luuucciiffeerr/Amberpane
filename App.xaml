@@ -16,9 +16,18 @@
     <SolidColorBrush x:Key="TextBrush" Color="#FFE9F2E6"/>
     <SolidColorBrush x:Key="DimBrush" Color="#FF8B9A85"/>
     <SolidColorBrush x:Key="AccentBrush" Color="#FF83DB72"/>
+    <!-- The accent as a *fill* (a pill, the selected day, the logo tile) - the same hue
+         kept light enough to carry the panel's dark ink. Set per theme. -->
+    <SolidColorBrush x:Key="AccentFillBrush" Color="#FF83DB72"/>
     <SolidColorBrush x:Key="GreenBrush" Color="#FF83DB72"/>
     <SolidColorBrush x:Key="YellowBrush" Color="#FFE0B457"/>
     <SolidColorBrush x:Key="RedBrush" Color="#FFE06A5E"/>
+    <!-- The same three states as *text*. A fill and a word need different colours: a mid
+         green reads on a dark panel and disappears on a light one. Set per theme in
+         ApplyThemeColors; these are the dark values. -->
+    <SolidColorBrush x:Key="GoodTextBrush" Color="#FF83DB72"/>
+    <SolidColorBrush x:Key="WarnTextBrush" Color="#FFE0B457"/>
+    <SolidColorBrush x:Key="BadTextBrush" Color="#FFE06A5E"/>
     <SolidColorBrush x:Key="PurpleBrush" Color="#FFA9B6FF"/>
     <SolidColorBrush x:Key="CyanBrush" Color="#FF6FB6E8"/>
     <SolidColorBrush x:Key="MintBrush" Color="#FF5FC9A8"/>
