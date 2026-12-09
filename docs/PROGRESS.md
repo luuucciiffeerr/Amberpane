@@ -39,8 +39,15 @@ both limits, including that the harness needs the owner's panel stopped: `--fres
 not take the single-instance mutex away, so a second copy makes the smoke test report
 `0 passed` and the behind-the-window test click the wrong panel.
 
+`tools/e2e-behind.ps1` now asserts the header itself: it finds each header button, checks the
+window under its centre is the panel, and clicks for real, so the regression cannot come back
+unnoticed. That is 12 checks, all passing. (Getting there cost two of my own bugs: a Unicode
+window title read through an ANSI marshaller, which returns one letter and never matches, and
+a probe whose coordinates were half physical and half virtualised - hence the single DPI
+awareness pinned at the top of the script.)
+
 Verified: 285 tests, 0 warnings, format/scrub/notices/links clean, ui-smoke 0 failed / 1
-skipped / 86 passed and e2e-behind 10/10 (both with the owner's panel stopped, as above), plus
+skipped / 86 passed and e2e-behind 12/12 (both with the owner's panel stopped, as above), plus
 a real mouse click on the header opening Settings and To-do on his own panel.
 
 One measurement trap worth writing down, because it cost an hour: a DPI-unaware probe on this

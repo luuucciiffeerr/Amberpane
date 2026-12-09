@@ -11,6 +11,7 @@ uses Semantic Versioning once it ships.
   background, and in WPF a transparent brush still paints a hit-test surface, so Settings,
   To-do and NectarLink were covered by something invisible that answered the mouse instead of
   them. The cards carry their own backgrounds, so the surface between them needs none.
+  `tools/e2e-behind.ps1` now clicks the header for real, so this cannot come back unseen.
 - The panel no longer opens on its built-in hue when no phone has reported yet. The first
   paint wears the accent set in Settings - and the built-in hue only when none was ever set -
   so a panel whose accent is blue no longer opens green until a phone connects, which read as

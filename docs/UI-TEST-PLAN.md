@@ -180,7 +180,7 @@ These are exercised, but with the side effect neutralised:
 the panel on any failure, and a final summary line:
 
 ```
-RESULT: 0 failed, 1 skipped, 82 passed
+RESULT: 0 failed, 1 skipped, 86 passed
 ```
 
 A non-zero exit code means at least one failure. CI and the release checklist run it.
@@ -193,11 +193,17 @@ preset and every run stayed green):
 - **It drives controls through UIA `Invoke`, which bypasses hit testing.** An element covered
   by an invisible surface still answers the pattern, so "the button works" and "a person can
   press the button" are different claims. A click that has to travel through the visual tree
-  belongs in `e2e-behind.ps1`, which uses real mouse input.
+  belongs in `e2e-behind.ps1`, which uses real mouse input - and it now does that for the three
+  header buttons, asserting that a real click opens the window each one promises.
 - **It needs the owner's panel stopped.** `--fresh-profile` does not bypass the single-instance
   mutex, so with a second copy running the harness finds no window of its own and reports
   `0 passed` rather than failing loudly. Same for `e2e-behind.ps1`, whose clicks otherwise land
   on the other panel.
+
+`e2e-behind.ps1` pins one DPI awareness for the whole run (per-monitor v2) before it measures
+anything. Without that, a probe on this desk reads physical coordinates from some calls and
+virtualised 1.5x ones from others - the same point measured two ways - so a click worked out
+from a UIA rectangle misses. Keep the `SetProcessDpiAwarenessContext` at the top if you edit it.
 
 ## 7. Known exclusions (manual QA only)
 

@@ -58,7 +58,7 @@ the window and panel ones need a desktop and are meant to be run before a releas
 | --- | --- |
 | `dotnet test` | 283 unit tests: preference clamps, layout presets, theme maths, to-do parsing, settings parity |
 | `tools/ui-smoke.ps1` | every control on every surface is reachable and does something, in a throwaway profile |
-| `tools/e2e-behind.ps1` | the panel stays behind another window, still answers a click, still takes typing |
+| `tools/e2e-behind.ps1` | the panel stays behind another window, still answers a real click (the header buttons included), still takes typing |
 | `tools/e2e-chat.ps1` | the chat route, and the `.txt` fallback against an older NectarLink |
 | `tools/e2e-privacy.ps1` | mask, blur, off, and hide-on-lock against a fake NectarLink |
 | `tools/e2e-zero-requests.ps1` | all widgets off really means zero HTTP requests |

@@ -37,6 +37,20 @@ if (-not $Exe -or -not (Test-Path $Exe)) { Write-Output 'Build first:  dotnet bu
 
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
+
+# One DPI awareness for the whole run. The panel sits on a 96-DPI monitor next to a 150% one,
+# and an unaware process gets virtualised coordinates from some APIs and physical ones from
+# others - enough to aim a click at nothing. Per-monitor v2 keeps window rects, UIA rects and
+# the cursor in the same space.
+Add-Type @'
+using System;
+using System.Runtime.InteropServices;
+public static class Dpi {
+  [DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);
+}
+'@
+[void][Dpi]::SetProcessDpiAwarenessContext([IntPtr](-4))
+
 $cs = @'
 using System;
 using System.Runtime.InteropServices;
@@ -75,6 +89,23 @@ public static class Behind {
   public static bool NoActivate(IntPtr h) { return (GetWindowLongPtrW(h, -20).ToInt64() & 0x08000000L) != 0; }
   public static IntPtr Root(IntPtr h) { return h == IntPtr.Zero ? h : GetAncestor(h, 2); }
   public static IntPtr At(int x, int y) { var p = new POINT { X = x, Y = y }; return Root(WindowFromPoint(p)); }
+  // CharSet.Unicode matters: without it the marshaller reads the wide title as ANSI and
+  // every title comes back as its first letter, so a title match never succeeds.
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowTextW(IntPtr h, StringBuilder s, int n);
+  /// <summary>A visible top-level window of this process with exactly this title.</summary>
+  public static IntPtr Titled(int pid, string title) {
+    IntPtr found = IntPtr.Zero;
+    EnumWindows(delegate(IntPtr h, IntPtr l) {
+      uint p; GetWindowThreadProcessId(h, out p);
+      if (p == (uint)pid && IsWindowVisible(h)) {
+        StringBuilder sb = new StringBuilder(256);
+        GetWindowTextW(h, sb, 256);
+        if (sb.ToString() == title) { found = h; return false; }
+      }
+      return true;
+    }, IntPtr.Zero);
+    return found;
+  }
   public static IntPtr Fore() { return Root(GetForegroundWindow()); }
   public static void Click(int x, int y) {
     SetCursorPos(x, y); System.Threading.Thread.Sleep(150);
@@ -138,6 +169,47 @@ try {
     Write-Output ("phase 1  panel " + $ph + " at " + $pl + "," + $pt + " " + $pw + "x" + $pht)
 
     Check 'non-activating style is set' ([Behind]::NoActivate($ph)) 'WS_EX_NOACTIVATE'
+
+    # The header has to answer a real mouse click. ui-smoke drives controls through UIA's
+    # Invoke pattern, which reaches a button even when something invisible is covering it -
+    # so an unclickable header stayed green there. This is the click a person makes, aimed
+    # at where the button actually sits, with the window under the cursor checked first.
+    $cond = New-Object System.Windows.Automation.PropertyCondition(
+        [System.Windows.Automation.AutomationElement]::ControlTypeProperty,
+        [System.Windows.Automation.ControlType]::Button)
+    $root = [System.Windows.Automation.AutomationElement]::FromHandle($ph)
+    foreach ($pair in @(@('Open settings', 'Amberpane settings'), @('Open the to-do list', 'Amberpane to-do'))) {
+        $label = $pair[0]; $title = $pair[1]
+        $el = $null
+        foreach ($x in $root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)) {
+            if ($x.Current.Name -eq $label) { $el = $x; break }
+        }
+        if (-not $el) { Check ("a real click opens " + $title) $false ($label + ' not found'); continue }
+        $rc = $el.Current.BoundingRectangle
+        $cx = [int]($rc.X + $rc.Width / 2); $cy = [int]($rc.Y + $rc.Height / 2)
+        if ([Behind]::At($cx, $cy) -ne $ph) {
+            Check ("a real click opens " + $title) $false ('the point ' + $cx + ',' + $cy + ' is not over the panel')
+            continue
+        }
+        [Behind]::Click($cx, $cy)
+        $opened = $false; $held = [IntPtr]::Zero
+        for ($i = 0; $i -lt 24 -and -not $opened; $i++) {
+            Start-Sleep -Milliseconds 250
+            $held = [Behind]::Titled($panel1.Id, $title)
+            $opened = ($held -ne [IntPtr]::Zero)
+        }
+        Check ("a real click opens " + $title) $opened ('clicked ' + $cx + ',' + $cy + ' on ' + $label)
+        if ($opened) {
+            # Close it the way the panel offers, so the next click is not aimed at a dialog.
+            $w = [System.Windows.Automation.AutomationElement]::FromHandle($held)
+            $done = $null
+            foreach ($x in $w.FindAll([System.Windows.Automation.TreeScope]::Descendants, $cond)) {
+                if ($x.Current.Name -eq 'Done' -or $x.Current.Name -eq 'Close') { $done = $x; break }
+            }
+            if ($done) { try { $done.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() } catch { } }
+            Start-Sleep -Milliseconds 700
+        }
+    }
 
     # A stand-in for whatever the owner keeps in front of the panel: a plain window over
     # the right half, so part of the panel stays reachable for the checks below.
