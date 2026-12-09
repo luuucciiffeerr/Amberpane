@@ -1,5 +1,17 @@
 # Install
 
+## From the MSI
+
+`Amberpane-<version>-x64.msi` installs the same self-contained build into
+`%ProgramFiles%\Amberpane`, adds a Start Menu shortcut, and registers an entry in **Apps &
+features** so uninstalling is the usual one click. The package is x64 only and elevates
+once, because it writes to Program Files; the application itself never needs admin, and
+uninstalling leaves your data in `%LOCALAPPDATA%\Amberpane` alone (delete that folder to
+remove settings too).
+
+It is built from `installer/Amberpane.aip` with `tools/build-installer.ps1`; the zip below
+is still produced for anyone who would rather not install anything.
+
 ## From a release archive
 
 1. Download `Amberpane-<version>-win-x64.zip` and its `SHA256SUMS.txt`.

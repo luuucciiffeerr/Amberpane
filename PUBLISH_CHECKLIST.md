@@ -61,6 +61,23 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       the wrong reason.*
 - [x] **`docs/MANUAL_QA.md`** - the owner's checks, including the earbuds, the four form
       factors and the settings actions.
+- [x] **One-click installer** - `installer/Amberpane.aip` is an Advanced Installer 23.7
+      project (x64 MSI) built by `tools/build-installer.ps1`. It installs the same
+      self-contained build into `%ProgramFiles%\Amberpane`, adds a Start Menu shortcut and
+      an Apps & features entry, elevates once, and leaves `%LOCALAPPDATA%\Amberpane` alone on
+      uninstall. `-Verify` performs an *administrative* install into a temp folder - an
+      extraction, not an installation - and fails unless the extracted `Amberpane.exe` is
+      byte-identical to the build just published, so "the package contains what we built" is
+      proven rather than assumed. The built package is 74.6 MB and its hash is printed.
+      *Gaps, stated in `installer/README.md`: no `.ico` exists in the repository, so the
+      shortcut and ARP entry are generic; the package is unsigned like the zip; x64 only.*
+- [x] **Linux (Debian/Ubuntu) verdict** - written into `docs/COMPATIBILITY.md`: this is a
+      port, not a build target. The numbers are measured (4 XAML files, 24 of 56 source
+      files on `System.Windows`, 58 `DllImport`s, `PerformanceCounter`/DPAPI/registry
+      standing in for `/proc`/Secret Service/`$PATH`) and NVML does carry over - but the
+      decisive blocker is the window contract: no reliable "behind everything, never
+      activates" on Wayland, and only an approximation on X11. The sane route, if it is ever
+      wanted, is an Avalonia shell over the toolkit-free core as its own project.
 - [x] **Every control on every surface is driven** - `tools/ui-smoke.ps1` walks the panel,
       all 13 Settings pages, the To-do window and the four in-panel overlays in a throwaway
       profile (`--fresh-profile --demo --nectar-dir --todo-file`, with the real prefs.json
