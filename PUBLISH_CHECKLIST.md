@@ -31,6 +31,11 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       end-to-end click test in floating mode. Wallpaper still obeys every hard rule: work
       area only, behind windows, no taskbar entry, never topmost by default. *Vertical edges
       for the bar and island are deferred with the reason recorded in D14.*
+- [x] **The panel is the most background window** - `WS_EX_NOACTIVATE` while it is not
+      topmost, so a click answers the control under the pointer without activating (and so
+      without rising over whatever else lives on that monitor); a click into a text box is
+      the one case that takes the foreground, and it gives it back when the box is left.
+      `tools/e2e-behind.ps1` proves the four cases against a stand-in window.
 - [x] **Size and placement configurable** - monitor, anchor, offsets, three size modes,
       margin, keep-clear zones and per-monitor remembered rectangles, all unit-tested.
 - [x] **Repo health files** - issue forms (bug, feature, widget), pull request template,

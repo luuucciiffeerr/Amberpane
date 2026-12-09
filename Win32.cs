@@ -130,6 +130,15 @@ internal static class Win32
 
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out POINT lpPoint);
+    [DllImport("user32.dll")] private static extern IntPtr GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern IntPtr GetWindow(IntPtr h, uint cmd);
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(IntPtr h);
+    public const uint GW_HWNDNEXT = 2;
+    public static IntPtr ForegroundWindow() => GetForegroundWindow();
+    /// <summary>The window directly below h in the z-order, or IntPtr.Zero.</summary>
+    public static IntPtr WindowBelow(IntPtr h) => GetWindow(h, GW_HWNDNEXT);
+    /// <summary>Hands the foreground to another window; refuses quietly when Windows will not.</summary>
+    public static bool GiveForeground(IntPtr h) { try { return h != IntPtr.Zero && SetForegroundWindow(h); } catch { return false; } }
 
     /// <summary>The cursor in physical screen pixels, wherever it is right now.</summary>
     public static (int x, int y) CursorPos()

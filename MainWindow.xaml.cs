@@ -74,9 +74,10 @@ public partial class MainWindow : Window
         var h = new WindowInteropHelper(this).Handle;
         long ex = Win32.GetExStyle(h);
         ex |= Win32.WS_EX_TOOLWINDOW;
-        ex &= ~(Win32.WS_EX_APPWINDOW | Win32.WS_EX_NOACTIVATE);
+        ex &= ~Win32.WS_EX_APPWINDOW;
         Win32.SetExStyle(h, ex);
         Win32.RoundCorners(h);
+        ApplyActivationPolicy(h);
 
     }
 
@@ -212,6 +213,10 @@ public partial class MainWindow : Window
                 return IntPtr.Zero;
             }
         }
+
+        // Note: Windows does not send WM_MOUSEACTIVATE to a WS_EX_NOACTIVATE window, so
+        // the parked panel cannot be handled here - Panel_PreviewMouseDown is what answers
+        // that click, in WPF's own input instead of the message.
 
         // WM_WTSSESSION_CHANGE: the session locked or unlocked. Nothing here decides
         // whether to hide - that is the setting - but the message is answered either way
@@ -447,6 +452,117 @@ public partial class MainWindow : Window
     /// </summary>
     private bool WantTopmost => Config.Topmost || Mode == WindowPlacement.Island;
 
+    /// <summary>
+    /// The panel is a desktop widget on this monitor: the most background window there is,
+    /// and never in front of another app that lives on top of it (the owner runs Smart
+    /// Notch above it deliberately). Two things together make that true rather than
+    /// best-effort. First, the window carries WS_EX_NOACTIVATE, so a click on it is
+    /// delivered but does not activate - and an inactive window is never raised above the
+    /// one in front. Second, the watchdog pins it to the bottom of the z-order on a short
+    /// interval, so anything that does manage to raise it is undone within a second.
+    /// A click into a text box is the one case that needs the keyboard, and
+    /// <see cref="ClickNeedsKeyboard"/> lets exactly that click activate normally.
+    /// </summary>
+    private bool AlwaysBehind => !Config.Topmost && Mode != WindowPlacement.Island;
+
+    /// <summary>
+    /// Applies (or removes) WS_EX_NOACTIVATE for the current mode and settings. Called
+    /// wherever the form factor or the topmost preference changes, and from the watchdog,
+    /// which only writes when the style actually differs.
+    /// </summary>
+    internal void ApplyActivationPolicy(IntPtr h)
+    {
+        if (h == IntPtr.Zero) return;
+        long ex = Win32.GetExStyle(h);
+        bool has = (ex & Win32.WS_EX_NOACTIVATE) != 0;
+        if (AlwaysBehind == has) return;
+        ex = AlwaysBehind ? ex | Win32.WS_EX_NOACTIVATE : ex & ~Win32.WS_EX_NOACTIVATE;
+        Win32.SetExStyle(h, ex);
+        Log.Event("app", AlwaysBehind
+            ? "panel is non-activating: clicks never raise it above other windows"
+            : "panel may activate and rise (topmost or island)");
+    }
+
+    /// <summary>
+    /// True when the clicked element is something that takes typed keys, which is the only
+    /// case where the panel may come forward: without activation Windows will not route
+    /// keyboard input to the box. Everything else - toggles, buttons, cards, the cat -
+    /// answers the mouse without ever being raised.
+    /// </summary>
+    private static bool WantsKeyboard(DependencyObject? source)
+    {
+        for (var d = source; d is not null; d = VisualTreeHelper.GetParent(d))
+        {
+            if (d is System.Windows.Controls.Primitives.TextBoxBase
+                or System.Windows.Controls.PasswordBox
+                or System.Windows.Controls.ComboBox) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// True while the panel is up only because a text box was clicked. The watchdog
+    /// leaves it where it is until the box is left, then the window parks itself again.
+    /// </summary>
+    private bool _keyboardHold;
+
+    /// <summary>
+    /// The one mouse handler the panel needs when it is parked. A window carrying
+    /// WS_EX_NOACTIVATE is never activated by a click, which is what keeps it behind
+    /// every other window - but Windows also will not route typed keys to a window that
+    /// is not active. So this handler is the whole exception: a click that lands on a
+    /// text box asks for the foreground, and a click that does not (while the panel is
+    /// up for that reason) gives it back and drops the panel to the bottom again.
+    /// </summary>
+    private void Panel_PreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero || !AlwaysBehind) return;
+
+        // Whether the panel currently has the foreground is asked of Windows, not of
+        // WPF: a WS_EX_NOACTIVATE window can still report IsActive while it is parked.
+        bool isForeground = Win32.ForegroundWindow() == hwnd;
+
+        if (WantsKeyboard(e.OriginalSource as DependencyObject))
+        {
+            if (isForeground) { _keyboardHold = true; return; }
+            long ex = Win32.GetExStyle(hwnd);
+            if ((ex & Win32.WS_EX_NOACTIVATE) != 0) Win32.SetExStyle(hwnd, ex & ~Win32.WS_EX_NOACTIVATE);
+            _keyboardHold = true;
+            bool got = Win32.GiveForeground(hwnd);
+            Log.Event("app", got
+                ? "panel raised for a text box: typing needs an active window"
+                : "panel could not take the foreground for a text box");
+            Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+            {
+                if (Keyboard.FocusedElement is null && e.OriginalSource is UIElement u) u.Focus();
+            }));
+            return;
+        }
+
+        if (!isForeground) return;
+        // Up for a text box, and the owner has clicked somewhere else in the panel:
+        // that is over. Park it and hand the foreground back.
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() => Park(true)));
+    }
+
+    /// <summary>
+    /// Puts the panel back where it belongs: non-activating, at the bottom of the z-order,
+    /// and - when it holds the foreground only because a text box was clicked - no longer
+    /// in front of whatever the owner keeps above it.
+    /// </summary>
+    private void Park(bool endKeyboardHold)
+    {
+        var hwnd = new WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero || !AlwaysBehind) return;
+        if (endKeyboardHold) _keyboardHold = false;
+        if (_keyboardHold) return;
+        ApplyActivationPolicy(hwnd);
+        if (Win32.ForegroundWindow() != hwnd) return;
+        Win32.PinToBottom(hwnd);
+        Win32.GiveForeground(Win32.WindowBelow(hwnd));
+    }
+
     /// <summary>The island is a pill until the pointer opens it.</summary>
     private bool _islandExpanded;
 
@@ -481,6 +597,7 @@ public partial class MainWindow : Window
         var box = WindowPlacement.Compute(Config, area, scale, remembered, _islandExpanded);
 
         ApplyContentShape(mode);
+        ApplyActivationPolicy(h);
         if (mode == WindowPlacement.Island) SetIslandBodyVisible(_islandExpanded);
 
         Width = box.W / scale;
@@ -646,19 +763,23 @@ public partial class MainWindow : Window
         };
         reassert.Start();
 
-        // Desktop-widget behaviour: stay underneath normal windows, but never
-        // shuffle the z-order while the widget itself is being used (that would
-        // pull focus away from a reply box mid-typing).
-        var watchdog = new DispatcherTimer { Interval = TimeSpan.FromSeconds(15) };
+        // Desktop-widget behaviour: the panel is the most background window on its
+        // monitor. Anything that raises it is undone within a second, and the activation
+        // policy is re-checked in the same pass so a form-factor or topmost change cannot
+        // leave the two out of step. While the panel is genuinely active - the owner
+        // clicked into a text box - it is left alone, because fighting the keyboard for
+        // the z-order is what would take focus away mid-typing.
+        var watchdog = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         watchdog.Tick += (_, _) =>
         {
+            ApplyActivationPolicy(hwnd);
             if (WantTopmost)
             {
                 if (!Win32.IsTopmost(hwnd)) ApplyTopmost(hwnd, true);
             }
-            else if (!IsActive)
+            else
             {
-                Win32.PinToBottom(hwnd);
+                Park(endKeyboardHold: false);
             }
         };
         watchdog.Start();
@@ -682,6 +803,9 @@ public partial class MainWindow : Window
 
         // After the first layout, so every card that exists is findable by the walk.
         AttachMotionToControls();
+
+        // The parked panel still has to answer a click into a text box (see the handler).
+        PreviewMouseLeftButtonDown += Panel_PreviewMouseDown;
 
         // Services that cannot see the settings get the one value they need, here and in
         // the row that changes it.
@@ -731,7 +855,12 @@ public partial class MainWindow : Window
     {
         if (WantTopmost) return;
         var h = new WindowInteropHelper(this).Handle;
-        if (h != IntPtr.Zero) Win32.PinToBottom(h);
+        if (h == IntPtr.Zero) return;
+        // Back to parked: the click that activated a text box is over, so the window can
+        // be non-activating again and dropped under everything else.
+        _keyboardHold = false;
+        Win32.PinToBottom(h);
+        ApplyActivationPolicy(h);
     }
 
     private void Window_Closing(object? sender, CancelEventArgs e)
@@ -1142,7 +1271,9 @@ public partial class MainWindow : Window
     internal void SetTopmost(bool on)
     {
         Config.Topmost = on;
-        ApplyTopmost(new WindowInteropHelper(this).Handle, on);
+        var hwndTop = new WindowInteropHelper(this).Handle;
+        ApplyTopmost(hwndTop, on);
+        ApplyActivationPolicy(hwndTop);
     }
 
     internal void SetActStatus(string? s) => txtActStatus.Text = s ?? "";

@@ -124,6 +124,17 @@ Needs: the real monitors. Record which preset was active for each step.
 6. **150 % monitor**: repeat 2 and 4 on the scaled monitor. Text stays crisp, the pill and
    the floating window keep their pixel sizes in device pixels, and nothing is clipped.
 
+## 10. Staying behind (the panel and whatever you keep in front of it)
+
+1. Put another window on top of the panel on the same monitor - Smart Notch, a browser,
+   anything - then click the panel where the two overlap: the other window must stay in
+   front, and the panel must not come forward. Click a toggle on the panel: it must still
+   answer, still without coming forward.
+2. Click into the composer box: now the panel does come forward, because typing needs it.
+   Type a letter, then click any card on the panel: the panel must drop back behind the
+   other window at once, and the other window must be usable again.
+3. Click a notification's **Reply** box: same behaviour as the composer.
+
 ## 9. Settings (search, revert, export, import)
 
 1. Open Settings, type part of a setting's name in the search box: every page is searched

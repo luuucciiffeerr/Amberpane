@@ -3,6 +3,17 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The panel stops stealing the front from the app the owner keeps there
+
+Smart Notch was being covered every time the panel was clicked. "Stay behind other windows"
+was a pin-to-bottom that ran only while the panel was *not* active, so the click itself
+raised it. The panel is now non-activating: a click reaches the control under the pointer
+but never activates the window, and an inactive window is never raised. The single
+exception is a text box, which needs an active window for typed keys - that click asks for
+the foreground, and the panel parks itself and hands the foreground back as soon as the
+owner clicks anywhere else in it. `tools/e2e-behind.ps1` proves the four cases with a
+stand-in window, in an isolated `--safe-mode --fresh-profile` run.
+
 ## 2026-12-09 - Claude usage takes the rail's leftover height
 
 The right rail had a blank band between pinned apps and Claude usage, because the slack row

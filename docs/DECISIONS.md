@@ -226,7 +226,42 @@ the Classic canvas has **no slack**. Every column's rows already sum to exactly 
 the body is tall, so a new card can only be drawn by taking height from an existing row -
 the question was which row, because that decides how many other widgets' rectangles move.
 
-**Chosen:** the right rail's first row, with `launcher-profiles` giving up 104 px
+## D20 - The panel is the most background window on its monitor (2026-12-09)
+
+The owner runs **Smart Notch** on the same monitor and wants it in front of the panel,
+always. It was not: clicking the panel activated it, and an activated window is raised -
+so the panel came up over the other app until the owner clicked elsewhere, which brought
+it back. "Behind normal windows" was implemented as *pin to the bottom whenever it is not
+active*, which cannot be true while the click that just happened made it active.
+
+**Chosen:** make the window **non-activating** rather than keep re-lowering it.
+
+- `WS_EX_NOACTIVATE` is applied whenever the panel is not topmost and not the island
+  (`AlwaysBehind`). A click is still delivered to the control under the pointer - toggles,
+  cards and buttons all work - but the window is never activated, and an inactive window is
+  never raised over the one in front. This is the honest way to say "most background": not
+  a race to put it back, a reason for it never to move.
+- The one exception is a click into a **text box**, because Windows will not route typed
+  keys to a window that is not active. `Panel_PreviewMouseDown` asks for the foreground
+  for exactly that click; the panel parks itself again - and hands the foreground to the
+  window underneath - as soon as the owner clicks anywhere else in the panel, or the panel
+  loses activation. Windows does not send `WM_MOUSEACTIVATE` to a non-activating window,
+  which is why this is answered in WPF's own input rather than in the message hook.
+- A one-second watchdog re-applies the policy and parks the panel if anything managed to
+  take the foreground. It asks Windows (`GetForegroundWindow`), not WPF: a parked
+  `WS_EX_NOACTIVATE` window still reports `IsActive` to WPF, and gating on that made the
+  exception fire in the wrong direction.
+- `tools/e2e-behind.ps1` proves all of it from outside: a stand-in window over part of the
+  panel, then four checks - a click on the overlap does not raise or activate the panel, a
+  click into a text box does bring it forward, leaving the box parks it behind again, and
+  the style is back. The run is isolated with `--safe-mode --fresh-profile`, so it never
+  touches the owner's panel.
+
+**Cost:** the panel cannot be focused by clicking it, so anything that needs the keyboard
+needs the text-box click first. That is the intended trade - a widget that answers the
+mouse from the bottom of the z-order is what was asked for.
+
+**Chosen (D18):** the right rail's first row, with `launcher-profiles` giving up 104 px
 (330 -> 226).
 
 - Joining the six metric cards was the most natural home and the worst diff: seven equal
