@@ -22,7 +22,11 @@ a NectarLink update breaks chat: section 3 is the recipe for putting the patch b
 
 The patch started life as one commit on a local branch (`48e0e7c`, superseded by the rebased
 `b4cf609e`). It applies cleanly to today's upstream `main`: `git diff main...HEAD` in the
-NectarLink checkout is 104 added lines and 3 changed, in those two files.
+NectarLink checkout is 104 added lines and 3 changed, in those two files. That was checked
+again later, against upstream `main` at `8a5c7c50` - 65 commits on - and it still applies with
+`git apply -3`, no conflicts, even though two of the helpers it calls changed shape (section
+3 lists them). `Node::send_chat`, which the route uses, has been upstream all along; only the
+route itself is ours.
 
 It is also on the fork as a **patch file and a guide** (commit `2c8d6846`), which is the
 faster way back in when upstream moves:
@@ -83,8 +87,11 @@ separate decision, and not one to take on your own.
    If those names no longer exist, the patch has to be re-expressed rather than pasted:
    - `API_LEVEL` - the advertised level, bumped by 1 (it was 2, the patch makes it 3).
    - the route table - the `match (req.method, req.path)` block; add one arm.
-   - `target_device(Option<&str>)` - resolves the phone; returns `Option<&Device>`.
-   - `try_node()` - returns `Option<Arc<Node>>`, `None` when the app is not running.
+   - `target_device(Option<&str>)` - resolves the phone. Upstream has since changed it to
+     return `Result<Option<DeviceId>, NoSuchDevice>` (it used to hand back `Option<&Device>`);
+     the patched call site already matches that shape, `(Ok(Some(device)), Some(node))`.
+   - `try_node()` - the running app, `None` when it is not. It now yields an owned
+     `nectarlink_core::Node` rather than an `Arc<Node>` - the call site does not care which.
    - `no_device()` - the existing 409 `no_device` reply, reused so every route answers the
      same way.
 3. **Add the route arm**, next to `/v1/send`:
