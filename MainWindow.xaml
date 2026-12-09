@@ -71,7 +71,16 @@
           <!-- The two things the owner reaches for most, in the panel rather than only
                in the tray: the settings window, and opening NectarLink itself. Both are
                named on the button, not only in a tooltip. -->
-          <Button x:Name="btnOpenNectar" Style="{StaticResource MiniButton}" Padding="8,2" Margin="8,0,0,0"
+          <Button x:Name="btnTodo" Style="{StaticResource MiniButton}" Padding="8,2" Margin="8,0,0,0"
+                  Click="Todo_Click"
+                  ToolTip="The to-do list, the same one the todo CLI uses"
+                  AutomationProperties.Name="Open the to-do list">
+            <StackPanel Orientation="Horizontal">
+              <TextBlock Text="&#xE8FD;" FontFamily="{StaticResource IconFont}" FontSize="11" VerticalAlignment="Center"/>
+              <TextBlock Text="To-do" FontSize="10.5" Margin="6,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="btnOpenNectar" Style="{StaticResource MiniButton}" Padding="8,2" Margin="6,0,0,0"
                   Click="NectarOpen_Click" MouseEnter="BtnOpenNectar_MouseEnter"
                   ToolTip="Open NectarLink"
                   AutomationProperties.Name="Open NectarLink">

@@ -339,3 +339,33 @@ constants. `Theme` may be `dark`, `light` or `system`, and `system` follows
 `ApplyThemeColors` *and* to the mutable-brush list, or it will silently stay dark in light
 mode. `ThemeTests` cannot see a key that was never wired up; the light screenshot is the
 check for that.
+
+## D23 - The to-do panel edits the tool's file, it does not sync with a service (2026-12-09)
+
+The to-do tool already offers two ways to be driven from outside: a CLI that owns
+`%APPDATA%\todo\tasks.json`, and a local HTTP server that reads and writes the same file.
+A panel that talked to the server would be simpler to sandbox and would fit the existing
+"integration" pattern - and would be useless the moment the server was not running, which is
+the normal state: it is an optional script started by a scheduled task.
+
+**Chosen:** read and write the file itself, and treat the server as an optional extra.
+
+- The file *is* the API. Both programs load and save the whole document, so a change made here
+  is visible to the CLI on its next run with no sync step, no port, no service and no token.
+  "Sync with the CLI version" is satisfied by construction rather than by polling.
+- The mutation is a read-modify-write through `JsonNode`, so unknown fields written by a newer
+  tool version survive, and a task whose text changed between drawing and clicking is refused
+  instead of overwritten (`Todo.Mutate` compares the text it saw).
+- The write is atomic (the same temp-and-move the app uses for its own preferences), and an
+  encrypted file is never written: it is not JSON, so the panel says so and stops.
+- The tool's *own* rules are kept, not approximated: `Todo.ParseInput` mirrors the CLI's
+  `parse_task_input` and `extract_tags_and_text` word for word, and `DueLabel` mirrors
+  `due_label`. Two programs writing one file must not disagree about what a line means.
+- **Cost:** the panel cannot do anything that needs the tool's logic beyond those rules, and a
+  task inside a *nested* tag is read-only here because the tool's HTTP API cannot address one
+  (the CLI still can). Both are stated in the window and in `docs/TODO.md` rather than hidden.
+
+The optional pieces - the tool itself, Python, `cryptography`, `cloudflared` - exist for the
+terminal, the phone and encryption. None is needed to use the panel, so Settings shows each
+one's detected state and installs it only when a button is pressed; the panel never installs
+anything on its own.

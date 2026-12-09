@@ -13,6 +13,7 @@ public partial class App : System.Windows.Application
     private WinForms.NotifyIcon? _tray;
     private MainWindow? _main;
     private SettingsWindow? _settings;
+    private TodoWindow? _todo;
     private Mutex? _single;
 
     /// <summary>No integrations, no animation, factory defaults: a diagnostic start.</summary>
@@ -32,6 +33,15 @@ public partial class App : System.Windows.Application
 
     /// <summary>When set, capture the window to this path once it has painted, then exit.</summary>
     public static string? ScreenshotPath { get; private set; }
+
+    /// <summary>`--todo-shot`: the same capture for the to-do window, which is its own surface.</summary>
+    public static string? TodoShotPath { get; private set; }
+
+    /// <summary>`--settings-shot`: the same capture for the settings window.</summary>
+    public static string? SettingsShotPath { get; private set; }
+
+    /// <summary>`--page &lt;title&gt;`: which settings page to open, for a shot or a shortcut.</summary>
+    public static string? SettingsPage { get; private set; }
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -68,6 +78,17 @@ public partial class App : System.Windows.Application
             }
         }
 
+        // --todo-file <path>: read and write a to-do file other than the tool's own, so a
+        // test or a screenshot never edits the list a person actually uses.
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--todo-file", StringComparison.OrdinalIgnoreCase))
+            {
+                Todo.OverridePath = args[i + 1];
+                break;
+            }
+        }
+
         // --safe-mode: no integrations, no animation, defaults. For diagnosing a crash
         // or a bad interaction without touching the user's preferences.
         SafeMode = Array.Exists(args, s => string.Equals(s, "--safe-mode", StringComparison.OrdinalIgnoreCase));
@@ -79,6 +100,33 @@ public partial class App : System.Windows.Application
             if (string.Equals(args[i], "--screenshot", StringComparison.OrdinalIgnoreCase))
             {
                 ScreenshotPath = args[i + 1];
+                break;
+            }
+        }
+
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--todo-shot", StringComparison.OrdinalIgnoreCase))
+            {
+                TodoShotPath = args[i + 1];
+                break;
+            }
+        }
+
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--settings-shot", StringComparison.OrdinalIgnoreCase))
+            {
+                SettingsShotPath = args[i + 1];
+                break;
+            }
+        }
+
+        for (int i = 0; i < args.Length - 1; i++)
+        {
+            if (string.Equals(args[i], "--page", StringComparison.OrdinalIgnoreCase))
+            {
+                SettingsPage = args[i + 1];
                 break;
             }
         }
@@ -142,6 +190,26 @@ public partial class App : System.Windows.Application
                 Log.Event("app", "soak: an animation burst every 5 s for 60 s");
             }
 
+            if (TodoShotPath is { Length: > 0 } todoShot)
+            {
+                // The to-do window paints itself before this fires; two and a half seconds
+                // is enough for the first layout and the fonts.
+                var snap = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+                snap.Tick += (_, _) =>
+                {
+                    snap.Stop();
+                    try
+                    {
+                        _todo?.CaptureTo(todoShot);
+                        Log.Event("app", "to-do screenshot written to " + todoShot);
+                    }
+                    catch (Exception ex) { Log.Write("to-do screenshot failed: " + ex.Message); }
+                    Shutdown();
+                };
+                OpenTodo();
+                snap.Start();
+            }
+
             if (ScreenshotPath is { Length: > 0 } shot)
             {
                 // Four seconds lets the first layout, the clock and the card sizes settle.
@@ -183,6 +251,7 @@ public partial class App : System.Windows.Application
                 Log.Event("nectar", "tray: " + message);
                 if (!ok && _main != null) _main.Toast(message);
             });
+            menu.Items.Add("To-do...", null, (_, _) => OpenTodo());
             menu.Items.Add("Settings...", null, (_, _) => OpenSettings());
             menu.Items.Add("Edit layout...", null, (_, _) =>
             {
@@ -217,8 +286,28 @@ public partial class App : System.Windows.Application
             _tray.ContextMenuStrip = menu;
             _tray.DoubleClick += (_, _) => ToggleMain();
 
+            if (SettingsShotPath is { Length: > 0 } settingsShot)
+            {
+                var snap = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+                snap.Tick += (_, _) =>
+                {
+                    snap.Stop();
+                    try
+                    {
+                        _settings?.CaptureTo(settingsShot);
+                        Log.Event("app", "settings screenshot written to " + settingsShot);
+                    }
+                    catch (Exception ex) { Log.Write("settings screenshot failed: " + ex.Message); }
+                    Shutdown();
+                };
+                OpenSettings(SettingsPage);
+                snap.Start();
+            }
+
             if (Array.Exists(args, a => string.Equals(a, "--settings", StringComparison.OrdinalIgnoreCase)))
-                OpenSettings();
+                OpenSettings(SettingsPage);
+            if (Array.Exists(args, a => string.Equals(a, "--todo", StringComparison.OrdinalIgnoreCase)))
+                OpenTodo();
         }
         catch (Exception ex)
         {
@@ -233,17 +322,36 @@ public partial class App : System.Windows.Application
     /// Opens the settings window. Internal because the panel's own header button asks for
     /// it, and there must be exactly one settings window however it was opened.
     /// </summary>
-    internal void OpenSettings()
+    internal void OpenSettings(string? page = null)
     {
         if (_main is null) return;
         if (_settings is { IsLoaded: true })
         {
+            if (page is { Length: > 0 }) _settings.OpenPage(page);
             _settings.Activate();
             return;
         }
         _settings = new SettingsWindow(_main);
         _settings.Closed += (_, _) => _settings = null;
         _settings.Show();
+        if (page is { Length: > 0 }) _settings.OpenPage(page);
+    }
+
+    /// <summary>
+    /// Opens the to-do panel. One window however it was asked for: the header button, the
+    /// tray, or the settings page. It edits the tool's own file, so there is no service to
+    /// start and closing it loses nothing.
+    /// </summary>
+    internal void OpenTodo()
+    {
+        if (_todo is { IsLoaded: true })
+        {
+            _todo.Activate();
+            return;
+        }
+        _todo = new TodoWindow();
+        _todo.Closed += (_, _) => _todo = null;
+        _todo.Show();
     }
 
     /// <summary>The global hotkey does exactly what the tray's double-click does.</summary>

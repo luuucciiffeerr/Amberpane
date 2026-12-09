@@ -4,6 +4,8 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -21,7 +23,7 @@ namespace Amberpane;
 /// </summary>
 public partial class SettingsWindow : Window
 {
-    private enum FieldKind { Toggle, Text, Secret, Number, Choice, Action }
+    private enum FieldKind { Toggle, Text, Secret, Number, Choice, Action, Custom }
 
     private sealed class Field
     {
@@ -33,6 +35,9 @@ public partial class SettingsWindow : Window
         public string[] Choices = Array.Empty<string>();
         public Action? Act;
         public string ActionLabel = "";
+
+        /// <summary>For <see cref="FieldKind.Custom"/>: a row that draws itself (a dependency, say).</summary>
+        public Func<FrameworkElement>? BuildControl;
     }
 
     private sealed class Page
@@ -176,6 +181,40 @@ public partial class SettingsWindow : Window
                     "The earbuds allow one control client. Close SoundcoreDesk to let this panel read them, or open it to take full control.",
                     OpenSoundcoreDesk, "Open"),
 #endif
+            },
+        });
+
+        _pages.Add(new Page
+        {
+            Title = "To-do",
+            Glyph = "\uE8FD",
+            Fields =
+            {
+                Action("Open the to-do panel",
+                    "The list the todo CLI shows, with the same syntax, priorities, due dates and tags. This panel edits the tool's own file, so the two are always the same list and nothing has to be running.",
+                    () => ((App)Application.Current).OpenTodo(), "Open"),
+                Action("Open the to-do data folder",
+                    "tasks.json is here, with the tool's salt and sync settings beside it.",
+                    () => OpenFolder(Todo.Folder), "Open folder"),
+                Text("Tool folder",
+                    "Where todo.py lives. Empty means: look in the usual places. Used by the install below and by the server buttons.",
+                    () => _panel.Prefs.Todo.ToolFolder, v => _panel.Prefs.Todo.ToolFolder = v),
+
+                Custom("The to-do tool",
+                    "todo.py and todo-server.py from github.com/luuucciiffeerr/TODO (MIT). Needed for the terminal and the phone web UI; the panel above does not need it.",
+                    ToolRow()),
+                Custom("Python 3.8 or newer",
+                    "Runs the tool and its server. Installed through winget, so Windows shows its own permission prompt.",
+                    PythonDepRow()),
+                Custom("cryptography",
+                    "Optional. Only needed if the list is encrypted with todo --encrypt; without it the tool and this panel still work on a plain file.",
+                    CryptoDepRow()),
+                Custom("cloudflared",
+                    "Optional. Gives the phone a public URL when you are away from home, without opening a port.",
+                    CloudflaredDepRow()),
+                Custom("To-do server",
+                    "The tool's own server on port 8420, which serves the phone web UI. Start it here and open it in a browser.",
+                    ServerRow()),
             },
         });
 
@@ -528,6 +567,9 @@ public partial class SettingsWindow : Window
     }
 
     /// <summary>Opens on a named page; the tray's "Edit layout" lands on Widgets.</summary>
+    /// <summary>Paints the window into a PNG. Used by `--settings-shot` for the docs.</summary>
+    public void CaptureTo(string path) => Capture.ToPng(this, path);
+
     internal void OpenPage(string title)
     {
         for (int i = 0; i < _pages.Count; i++)
@@ -623,6 +665,156 @@ public partial class SettingsWindow : Window
 
     private Field Choice(string label, string help, string[] choices, Func<string> get, Action<string> set) =>
         new() { Label = label, Help = help, Kind = FieldKind.Choice, Choices = choices, Get = () => get(), Set = v => set(v as string ?? choices[0]) };
+
+    /// <summary>A row whose control is built by the page itself; used for the dependency rows.</summary>
+    private static Field Custom(string label, string help, Func<FrameworkElement> build) =>
+        new() { Label = label, Help = help, Kind = FieldKind.Custom, BuildControl = build };
+
+    /// <summary>
+    /// A dependency: what it looks like now, and one button that installs it. The install runs
+    /// off the UI thread and reports to the status line, so a slow pip or winget run cannot
+    /// freeze the window.
+    /// </summary>
+    private Func<FrameworkElement> Dependency(
+        Func<ToolCheck> check,
+        Func<Action<string>, Task<ToolCheck>> install,
+        string action = "Install")
+    {
+        return () =>
+        {
+            var state = new TextBlock
+            {
+                FontSize = 11,
+                Foreground = (Brush)FindResource("DimBrush"),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 10, 0),
+                MaxWidth = 250,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            var button = new Button
+            {
+                Style = (Style)FindResource("PillButton"),
+                Content = action,
+                MinWidth = 74,
+            };
+
+            void Recheck()
+            {
+                ToolCheck now;
+                try { now = check(); } catch (Exception ex) { now = new ToolCheck(false, ex.Message); }
+                state.Text = now.Detail;
+                state.ToolTip = now.Detail;
+                state.Foreground = (Brush)FindResource(now.Ok ? "GoodTextBrush" : "DimBrush");
+                button.Content = now.Ok ? "Update" : action;
+            }
+            Recheck();
+
+            button.Click += async (_, _) =>
+            {
+                button.IsEnabled = false;
+                button.Content = "Working...";
+                try
+                {
+                    var result = await install(message => SetStatus(message));
+                    SetStatus((result.Ok ? "" : "Failed: ") + result.Detail);
+                }
+                catch (Exception ex) { SetStatus("Failed: " + ex.Message); }
+                finally { button.IsEnabled = true; Recheck(); }
+            };
+
+            var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            row.Children.Add(state);
+            row.Children.Add(button);
+            return row;
+        };
+    }
+
+    private string ToolInstallFolder =>
+        TodoSetup.FindTool(_panel.Prefs.Todo.ToolFolder) ?? TodoSetup.DefaultFolder;
+
+    private Func<FrameworkElement> ToolRow() => Dependency(
+        () => TodoSetup.Tool(_panel.Prefs.Todo.ToolFolder),
+        report => TodoSetup.InstallToolAsync(ToolInstallFolder, report, CancellationToken.None));
+
+    private Func<FrameworkElement> PythonDepRow() => Dependency(
+        () => TodoSetup.Python().Check,
+        report => TodoSetup.InstallPythonAsync(report, CancellationToken.None));
+
+    private Func<FrameworkElement> CryptoDepRow() => Dependency(
+        () => TodoSetup.Cryptography(),
+        report => TodoSetup.InstallCryptographyAsync(report, CancellationToken.None));
+
+    private Func<FrameworkElement> CloudflaredDepRow() => Dependency(
+        () => TodoSetup.Cloudflared(),
+        report => TodoSetup.InstallCloudflaredAsync(report, CancellationToken.None));
+
+    /// <summary>The tool's local server: check it, start it, open the phone web UI.</summary>
+    private Func<FrameworkElement> ServerRow() => () =>
+    {
+        var state = new TextBlock
+        {
+            Text = "not checked",
+            FontSize = 11,
+            Foreground = (Brush)FindResource("DimBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(0, 0, 10, 0),
+            MaxWidth = 190,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
+
+        Button Make(string text) => new()
+        {
+            Style = (Style)FindResource("PillButton"),
+            Content = text,
+            Margin = new Thickness(4, 0, 0, 0),
+            MinWidth = 58,
+        };
+
+        var check = Make("Check");
+        var start = Make("Start");
+        var open = Make("Open");
+
+        check.Click += async (_, _) =>
+        {
+            check.IsEnabled = false;
+            try
+            {
+                var now = await TodoSetup.ServerAsync(CancellationToken.None);
+                state.Text = now.Detail;
+                state.Foreground = (Brush)FindResource(now.Ok ? "GoodTextBrush" : "DimBrush");
+                SetStatus(now.Detail);
+            }
+            catch (Exception ex) { SetStatus("Failed: " + ex.Message); }
+            finally { check.IsEnabled = true; }
+        };
+
+        start.Click += (_, _) =>
+        {
+            var result = TodoSetup.StartServer(_panel.Prefs.Todo.ToolFolder);
+            state.Text = result.Detail;
+            SetStatus(result.Detail);
+        };
+
+        open.Click += (_, _) =>
+        {
+            try
+            {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = "http://127.0.0.1:8420",
+                    UseShellExecute = true,
+                });
+            }
+            catch (Exception ex) { SetStatus(ex.Message); }
+        };
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        row.Children.Add(state);
+        row.Children.Add(check);
+        row.Children.Add(start);
+        row.Children.Add(open);
+        return row;
+    };
 
     private Field Action(string label, string help, Action act, string actionLabel = "") =>
         new() { Label = label, Help = help, Kind = FieldKind.Action, Act = act, ActionLabel = actionLabel };
@@ -813,6 +1005,8 @@ public partial class SettingsWindow : Window
                     }
                     return segments;
                 }
+            case FieldKind.Custom:
+                return field.BuildControl?.Invoke() ?? new StackPanel();
             case FieldKind.Action:
                 {
                     bool informational = field.Label == "Version" || field.Label == "Licenses";

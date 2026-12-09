@@ -54,6 +54,15 @@ SOFTWARE.
 > and the card reads "Not built into this copy." MIT is satisfied either way: with the
 > dependency, this file carries the permission notice above; without it, no copy is made.
 
+## Optional download: todo
+
+The to-do panel edits the data file of **todo**, a small CLI task manager by the same author
+([github.com/luuucciiffeerr/TODO](https://github.com/luuucciiffeerr/TODO), MIT). Its files are
+**not** shipped with Amberpane and are not on the build path: the panel reads and writes the
+data file directly, so nothing of that project is needed to build or run this one. Its scripts
+are downloaded only when someone presses *Install* in **Settings > To-do**, into a folder they
+choose, and they remain under that project's own MIT licence and copyright notice.
+
 ## Original artwork: the pixel cat
 
 The pixel cat in `assets/cat/` is original work made for this project and is covered by

@@ -3,6 +3,34 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The to-do list, from the header button to the same file the CLI writes
+
+A **To-do** button in the panel header opens the task list from the owner's
+[todo](https://github.com/luuucciiffeerr/TODO) CLI as its own window - not a tab in the
+dashboard, whose rectangles are preset-tested and would not survive a scrolling list. The
+window is the whole tool: add with the CLI's inline syntax (`!1`, `@2026-01-31`, `#work`),
+tick off, edit, delete, clear completed, filter open/all, search by text or tag, and the
+nested tags the CLI draws.
+
+It is **not** wired to the tool's server. Both programs work on
+`%APPDATA%\todo\tasks.json`, so the panel reads and writes that file: a task added here is a
+task `todo` shows, with no sync step, no port and nothing to have running. The rules are the
+tool's own, mirrored in `Todo.ParseInput`/`Todo.DueLabel` so the two can never disagree, and
+the write is atomic and refused outright on an encrypted file. A task whose text changed
+between drawing and clicking is refused rather than overwritten.
+
+**Settings > To-do** names every optional piece and installs it with one click: the tool (a
+zip from its repository), Python (`winget`), `cryptography` (`pip`), `cloudflared`
+(`winget`), plus check/start/open for the local server. The panel needs none of them, which is
+why they are offered rather than assumed - and the to-do page detects the owner's existing
+`C:\tools\TO-DO` on first open.
+
+**Verification:** **247 tests** (13 new: the shape read from the tool's own document, nested
+tags read-only, the inline syntax and its near-misses, the due wording, every mutation against
+a real temp file, the stale-text refusal, and an encrypted file being left byte-identical);
+format, scrub-check, links and notices clean; screenshots of the panel and of the To-do
+settings page with live detection (tool found, Python 3.14.6, cryptography 50.0.1).
+
 ## 2026-12-09 - The panel learns to be light
 
 An Appearance row called **Theme** (dark, light, follow the desktop) turns the palette the

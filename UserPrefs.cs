@@ -213,6 +213,17 @@ public class MotionPrefs
     public double EffectiveSpeed => Math.Clamp(Speed, 0.5, 2.0);
 }
 
+/// <summary>
+/// The to-do tool is optional and stays separate. The panel reads and writes the tool's own
+/// data file, so the CLI and the panel are never "synced" - they are the same list. What is
+/// configured here is only where the tool's files live, for the install and the local server.
+/// </summary>
+public class TodoPrefs
+{
+    /// <summary>Where todo.py lives. Empty means: look in the usual places (see <see cref="TodoSetup"/>).</summary>
+    public string ToolFolder { get; set; } = "";
+}
+
 public class UserPrefs
 {
     public MotionPrefs Motion { get; set; } = new();
@@ -278,6 +289,7 @@ public class UserPrefs
     public LayoutPrefs Layout { get; set; } = new();
     public EarbudsPrefs Earbuds { get; set; } = new();
     public BatteryPrefs Battery { get; set; } = new();
+    public TodoPrefs Todo { get; set; } = new();
 
     // Off by default: the event log records that a notification arrived and from which
     // app, but not its title, so a log shared for support does not leak message text.

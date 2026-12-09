@@ -735,15 +735,7 @@ public partial class MainWindow : Window
         Log.Write("capture: " + ActualWidth + "x" + ActualHeight + " mode=" + Mode +
                   " pill=" + (islandPill.IsVisible ? islandPill.ActualWidth + "x" + islandPill.ActualHeight : "hidden") +
                   " body=" + panelBody.Visibility + " view=" + layoutView.Visibility);
-        var width = Math.Max(1, (int)Math.Ceiling(ActualWidth));
-        var height = Math.Max(1, (int)Math.Ceiling(ActualHeight));
-        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap(
-            width, height, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
-        bitmap.Render(this);
-        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
-        using var stream = System.IO.File.Create(path);
-        encoder.Save(stream);
+        Capture.ToPng(this, path);
     }
 
     // ---------------- lifecycle ----------------
@@ -861,6 +853,12 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The header's Settings button: the same window the tray opens.</summary>
+    private void Todo_Click(object sender, RoutedEventArgs e)
+    {
+        if (System.Windows.Application.Current is App app) app.OpenTodo();
+        Log.Event("app", "to-do opened from the panel header");
+    }
+
     private void Settings_Click(object sender, RoutedEventArgs e)
     {
         if (System.Windows.Application.Current is App app) app.OpenSettings();

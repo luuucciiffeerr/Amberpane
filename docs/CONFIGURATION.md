@@ -251,6 +251,7 @@ test` rewrites it.
 | `Tables.RefreshSeconds` | int | 2 |
 | `Tables.ShowIcons` | bool | true |
 | `Theme` | string | "dark" |
+| `Todo.ToolFolder` | string | "" |
 | `Weather.Enabled` | bool | false |
 | `Weather.Latitude` | double | 0.0 |
 | `Weather.Longitude` | double | 0.0 |

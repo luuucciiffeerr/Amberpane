@@ -26,7 +26,7 @@ taskbar or a dock.
 | Phone | battery and charging, connection state, Wi-Fi/Bluetooth/DND/ringer/torch, notifications with reply, a chat composer and the recent items the phone sent |
 | PC | CPU, RAM, GPU, disk, network, temperatures, top processes by RAM and CPU, now playing |
 | Info | clock, calendar (optional second calendar), optional weather, optional exchange rates |
-| Extras | launcher tiles, pinned apps, optional AI-usage card |
+| Extras | launcher tiles, pinned apps, optional AI-usage card, the [todo](docs/TODO.md) list |
 
 Everything degrades honestly: a missing integration says so instead of showing a fake value.
 
@@ -50,6 +50,8 @@ Amberpane.exe --demo --screenshot shot.png           # sample data, no personal 
 - [Compatibility](docs/COMPATIBILITY.md) - Windows, NectarLink versions, deliberate limits
 - [NectarLink patches](docs/NECTARLINK-PATCHES.md) - the upstream route the composer prefers,
   how to re-apply it after a NectarLink update, and what the panel does without it
+- [The to-do panel](docs/TODO.md) - the todo CLI's list as a panel, why there is no "sync",
+  and the one-click installs for its optional pieces
 - [Adding a widget](docs/ADDING-A-WIDGET.md) - the ten-step recipe, for people and agents
 - [Architecture](docs/ARCHITECTURE.md) - threads, data sources, performance rules
 - [Decisions](docs/DECISIONS.md) - why each choice was made, and what it costs
