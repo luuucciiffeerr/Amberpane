@@ -5,6 +5,13 @@ uses Semantic Versioning once it ships.
 
 ## [Unreleased]
 
+### Fixed
+- The panel no longer opens on its built-in hue when no phone has reported yet. The first
+  paint wears the accent set in Settings - and the built-in hue only when none was ever set -
+  so a panel whose accent is blue no longer opens green until a phone connects, which read as
+  a different application having started. A phone that goes away hands the accent back the
+  same way, and `theme:` in the log now records the hue.
+
 ## [0.1.0] - 2026-12-09
 
 The first release: the panel as it is used every day, published so it can be installed without

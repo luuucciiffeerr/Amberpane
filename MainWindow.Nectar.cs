@@ -220,6 +220,15 @@ public partial class MainWindow
     {
         if (fg == null)
         {
+            // A phone's colour leaves with the phone: the panel goes back to the accent the
+            // owner chose rather than keeping the last handset's hue. Guarded, because this
+            // runs on every refresh.
+            if (_accentPhoneId.Length > 0)
+            {
+                _accentPhoneId = "";
+                ApplyThemeColors(IdleHue());
+            }
+
             txtPhoneName.Text = "No phone";
             txtPhoneStatus.Text = Nectar.AgentReady ? "waiting for a paired phone" : (Nectar.Note.Length > 0 ? Nectar.Note : "NectarLink agent is off");
             fgStatusText.Text = "OFFLINE";

@@ -3,6 +3,37 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The first reboot after the release: a green panel, and a checklist
+
+The owner restarted Windows and reported that an old version had booted: the panel was green,
+there was no phone, and a page had opened over its right half. Nothing had regressed in the
+display - the second monitor is exactly where it was, and the only launchable build on the
+machine is the deployed one. Two things were real, and both are fixed.
+
+**The accent was the shipped hue, not his.** `_themeHue` starts on 108 and only a phone could
+change it, so a panel whose accent is 228 opened green on every launch until NectarLink came
+up - which reads as a different application having started. The first paint now wears
+`PhoneHue.Idle(Prefs.AccentHue)`: the accent that was chosen, and the shipped hue only when
+none was. Deliberately not `Resolve` with an empty device, because that falls through to
+`Derive` and hashing nothing is an arbitrary colour rather than the panel as it has always
+looked. A phone that goes away hands the accent back the same way. `theme:` in the log now
+records the hue, so it is checkable without an eye: `theme: dark (dark palette) accent=228`.
+
+**The checklist.** `ConnectionChecklistSeen` was still false, so the first-run connection
+checklist - a 540-wide card anchored top-right over the panel, five rows of what the phone
+half needs, with Re-check and Close - opened three seconds into every launch and was never
+marked seen, because only its own Close sets the flag. It is now set on his machine, through
+that button, so it stays available from Settings but stops ambushing him.
+
+Verified: 285 tests, 0 warnings, format/scrub/notices/links clean, ui-smoke 0 failed / 1
+skipped / 86 passed, e2e-behind 10/10.
+
+One measurement trap worth writing down, because it cost an hour: a DPI-unaware probe on this
+desk reports every coordinate 1.5x, because the primary runs at 150%. The second monitor
+"became" 2400x1350 and the panel's window "became" 2400x1242, and the black band beside the
+panel was a capture artifact of the same mistake. Probe code has to set per-monitor-v2 before
+it asks for a rectangle, or the numbers it prints are fiction.
+
 ## 2026-12-09 - The panel that proves itself: UI smoke test, installer, icon, and a green CI
 
 Four commits, each verified before it shipped.

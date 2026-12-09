@@ -17,6 +17,12 @@ namespace Amberpane;
 /// </remarks>
 internal static class PhoneHue
 {
+    /// <summary>
+    /// The hue the panel ships with: what it wears when no phone has reported and nobody has
+    /// chosen an accent either.
+    /// </summary>
+    public const double ShippedHue = 108;
+
     /// <summary>The phone's own hue, or null when it has no entry (or the entry is -1).</summary>
     public static double? Override(IDictionary<string, int>? hues, string? id, string? name)
     {
@@ -47,4 +53,16 @@ internal static class PhoneHue
         if (accentHue >= 0) return ((accentHue % 360) + 360) % 360;
         return Derive(id, name);
     }
+
+    /// <summary>
+    /// The hue to wear when there is no phone to ask about at all - the first seconds after a
+    /// launch. The accent if one was chosen, otherwise 
+    /// <see cref="ShippedHue"/>.
+    ///
+    /// Deliberately not <see cref="Resolve"/> with an empty device: that falls through to
+    /// <see cref="Derive"/>, and hashing nothing gives an arbitrary colour, so a stranger's
+    /// first launch would open on something the panel has never looked like.
+    /// </summary>
+    public static double Idle(int accentHue) =>
+        accentHue < 0 ? ShippedHue : ((accentHue % 360) + 360) % 360;
 }

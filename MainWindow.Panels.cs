@@ -37,7 +37,11 @@ public partial class MainWindow
     private DispatcherTimer? _mediaTimer;
     private DispatcherTimer? _catTimer;
 
-    private double _themeHue = 108;
+    /// <summary>
+    /// The hue in force. Before the first paint it is replaced by <see cref="IdleHue"/>, so the
+    /// panel never opens on the shipped hue while an accent it was told about is still unused.
+    /// </summary>
+    private double _themeHue = PhoneHue.ShippedHue;
     private readonly List<AuroraOrb> _orbs = new();
     private Canvas? _aurora;
     private GradientStop? _sheenStop;
@@ -327,6 +331,11 @@ public partial class MainWindow
         bool light = Theme.IsLight(Prefs.Theme);
         if (light == _lightTheme && _themedOnce) return;
         _lightTheme = light;
+
+        // The first paint has no phone to take a colour from, so it wears the panel accent
+        // the owner chose. Without this it wore the built-in 108, and a desk whose accent is
+        // blue opened green on every launch until a phone connected.
+        if (!_themedOnce) _themeHue = IdleHue();
         _themedOnce = true;
         ApplyThemeColors(_themeHue);
 
@@ -336,7 +345,7 @@ public partial class MainWindow
         // otherwise keep the dark palette until the next poll.
         RepaintCodePaintedColours();
 
-        Log.Event("app", "theme: " + Theme.Normalise(Prefs.Theme) + " (" + (light ? "light" : "dark") + " palette)");
+        Log.Event("app", "theme: " + Theme.Normalise(Prefs.Theme) + " (" + (light ? "light" : "dark") + " palette) accent=" + (int)Math.Round(_themeHue));
     }
 
     /// <summary>Re-runs the bits of the panel that hold palette colours in fields, not resources.</summary>
@@ -367,6 +376,13 @@ public partial class MainWindow
     /// </summary>
     private double HueFor(PhoneState fg) =>
         PhoneHue.Resolve(Prefs.PhoneHues, fg?.Id, fg?.Name, Prefs.AccentHue);
+
+    /// <summary>
+    /// The hue the panel wears with no phone in front of it: the accent chosen in Settings, and
+    /// the shipped hue only when none was ever chosen. It is what the panel shows for the first
+    /// seconds after a launch, before any phone has reported.
+    /// </summary>
+    private double IdleHue() => PhoneHue.Idle(Prefs.AccentHue);
 
     /// <summary>
     /// Recolours the whole palette once (on phone change), plus the aurora and the

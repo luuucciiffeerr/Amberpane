@@ -65,6 +65,25 @@ public class PhoneHueTests
     }
 
     [Fact]
+    public void With_no_phone_the_panel_wears_the_accent_that_was_chosen()
+    {
+        // The first paint happens before any phone is known. It must wear the accent from
+        // Settings (228 here), not the shipped 108 the theme field used to start on - which
+        // made a panel whose accent is blue open green until a phone connected.
+        Assert.Equal(228, PhoneHue.Idle(228));
+        Assert.Equal(108, PhoneHue.Idle(108));
+    }
+
+    [Fact]
+    public void With_no_phone_and_no_accent_it_wears_the_shipped_hue()
+    {
+        // Nobody has chosen anything, so the panel opens as it always has. Hashing an empty
+        // device would give an arbitrary colour instead.
+        Assert.Equal(PhoneHue.ShippedHue, PhoneHue.Idle(-1));
+        Assert.Equal(228, PhoneHue.Idle(588));                  // wrapped, not trusted
+    }
+
+    [Fact]
     public void An_accent_outside_the_range_is_wrapped_rather_than_trusted()
     {
         Assert.Equal(228, PhoneHue.Resolve(null, "x", "x", accentHue: 588), 6);
