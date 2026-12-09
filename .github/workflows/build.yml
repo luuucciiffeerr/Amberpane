@@ -1,0 +1,108 @@
+name: build
+
+on:
+  push:
+    branches: [main, publish/prep]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      # Full history: the secret scan looks at every commit, not just this one.
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.404'
+
+      - name: Restore and build (warnings are errors)
+        run: dotnet build Amberpane.slnx -c Release --nologo
+
+      - name: Formatting (no changes expected)
+        run: dotnet format Amberpane.slnx --verify-no-changes --no-restore
+
+      - name: Test
+        shell: pwsh
+        run: |
+          # A red run has to say which test failed. The console summary only gives counts,
+          # so write a TRX and turn every failure into an annotation on the run.
+          dotnet test Amberpane.slnx -c Release --no-build --nologo --logger "trx;LogFileName=tests.trx" --results-directory artifacts/test
+          $code = $LASTEXITCODE
+          $trx = Join-Path 'artifacts' 'test' 'tests.trx'
+          if (Test-Path $trx) {
+            [xml]$doc = Get-Content $trx
+            foreach ($r in $doc.TestRun.Results.UnitTestResult) {
+              if ($r.outcome -ne 'Passed') {
+                $message = ($r.Output.ErrorInfo.Message -replace "`r?`n", " ")
+                Write-Output ("::error title=" + $r.testName + "::" + $message)
+              }
+            }
+          }
+          exit $code
+
+      - name: Upload test results
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: artifacts/test
+          if-no-files-found: ignore
+
+      - name: Scrub check (no personal or machine paths in tracked files)
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/scrub-check.ps1
+
+      - name: Every dependency is in the notices file
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/check-notices.ps1
+
+      - name: Documentation links resolve
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File tools/check-links.ps1
+
+      - name: Secret scan (gitleaks, every commit)
+        shell: pwsh
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP 'gitleaks.zip'
+          Invoke-WebRequest -Uri 'https://github.com/gitleaks/gitleaks/releases/download/v8.28.0/gitleaks_8.28.0_windows_x64.zip' -OutFile $zip
+          Expand-Archive -Path $zip -DestinationPath (Join-Path $env:RUNNER_TEMP 'gitleaks') -Force
+          $exe = Join-Path $env:RUNNER_TEMP 'gitleaks\gitleaks.exe'
+          & $exe detect --source . --config .gitleaks.toml --redact --no-banner --exit-code 1
+
+      - name: Composer end-to-end (stand-in NectarLink, no phone)
+        run: |
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/e2e-chat.ps1 -Mode chat
+          powershell -NoProfile -ExecutionPolicy Bypass -File tools/e2e-chat.ps1 -Mode fallback
+
+      - name: SBOM (CycloneDX)
+        shell: pwsh
+        run: |
+          dotnet tool install --global CycloneDX
+          $env:PATH = "$env:USERPROFILE\.dotnet\tools;$env:PATH"
+          dotnet CycloneDX Amberpane.csproj --json --output .\artifacts --filename sbom.json --set-name Amberpane
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom
+          path: artifacts/sbom.json
+          if-no-files-found: ignore
+
+      # A hosted runner has no interactive desktop, so a WPF window may not paint. This
+      # step is evidence when it works and never blocks a merge.
+      - name: Demo screenshot
+        continue-on-error: true
+        run: dotnet run --project Amberpane.csproj -c Release --no-build -- --fresh-profile .\artifacts\profile --demo --screenshot .\artifacts\demo.png
+
+      - name: Upload demo screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-screenshot
+          path: artifacts/demo.png
+          if-no-files-found: ignore
