@@ -2,6 +2,11 @@
 
 Read this file, `docs/DECISIONS.md` and `docs/PROGRESS.md` before changing code.
 
+If a NectarLink update breaks chat, or you are about to change anything that calls its
+local API, read `docs/NECTARLINK-PATCHES.md` first: the `POST /v1/chat` route our composer
+prefers is an upstream patch that lives on a branch, not in a release, and that file is the
+recipe for putting it back and proving it.
+
 ## What this is
 
 A Windows WPF dashboard that fills a spare monitor's work area, stays behind normal

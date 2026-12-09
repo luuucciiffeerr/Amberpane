@@ -3,6 +3,17 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The NectarLink patch is written down, not just written
+
+The composer prefers `POST /v1/chat` because that is the only local-API route that puts a
+note in the device chat; `/v1/send` with text only fills the clipboard. That route is an
+upstream patch, so a NectarLink update can silently downgrade the panel to sending `.txt`
+files. `docs/NECTARLINK-PATCHES.md` is the guide a future agent needs: what the patch is,
+the exact handler and route arm, the two anchors that locate them in a new upstream tree,
+what to do if the crate is restructured or the protocol changes, how to verify it (core and
+protocol tests run without Qt; the desktop test needs Qt 6.12) and where the panel decides
+so the fallback is never mistaken for a failure.
+
 ## 2026-12-09 - A second accent that breathes (and the measurement that changed it)
 
 The panel's colour was one flat accent. There is now a second sheen band 32 degrees round

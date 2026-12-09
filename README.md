@@ -48,6 +48,8 @@ Amberpane.exe --demo --screenshot shot.png           # sample data, no personal 
 - [Privacy](docs/PRIVACY.md) - everything stored, everything that leaves the PC
 - [Troubleshooting](docs/TROUBLESHOOTING.md) - the three commands that answer most questions
 - [Compatibility](docs/COMPATIBILITY.md) - Windows, NectarLink versions, deliberate limits
+- [NectarLink patches](docs/NECTARLINK-PATCHES.md) - the upstream route the composer prefers,
+  how to re-apply it after a NectarLink update, and what the panel does without it
 - [Adding a widget](docs/ADDING-A-WIDGET.md) - the ten-step recipe, for people and agents
 - [Architecture](docs/ARCHITECTURE.md) - threads, data sources, performance rules
 - [Decisions](docs/DECISIONS.md) - why each choice was made, and what it costs
