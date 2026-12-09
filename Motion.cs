@@ -171,18 +171,48 @@ public static class Motion
     }
 
     /// <summary>
+    /// The transforms this helper owns, one per element. Kept in a weak table so a hover
+    /// never has to guess which transform is whose, and so nothing is remembered for an
+    /// element that has gone away.
+    /// </summary>
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<UIElement, TranslateTransform> Lifts = new();
+
+    /// <summary>
+    /// The translate to animate for an element, or null when its transform belongs to
+    /// somebody else.
+    ///
+    /// The panel's layout engine leaves an identity matrix on every card. An identity
+    /// matrix draws nothing, so taking it over loses nothing - and refusing to touch it
+    /// (the first version of this) meant no card lifted at all, which is how this was
+    /// found. A *real* transform is a different matter and is left alone: fighting the
+    /// layout over a hover effect is not worth the jitter.
+    /// </summary>
+    private static TranslateTransform? LiftTarget(UIElement element)
+    {
+        if (Lifts.TryGetValue(element, out var mine) &&
+            (ReferenceEquals(element.RenderTransform, mine) ||
+             element.RenderTransform is TransformGroup g && g.Children.Contains(mine)))
+            return mine;
+
+        var current = element.RenderTransform;
+        if (current is not null && current is not MatrixTransform { Matrix.IsIdentity: true })
+            return null;
+
+        var lift = new TranslateTransform();
+        element.RenderTransform = lift;
+        Lifts.AddOrUpdate(element, lift);
+        return lift;
+    }
+
+    /// <summary>
     /// Hover lift: 2 px up while the pointer is on the card, back down when it leaves.
-    /// A card that already carries its own transform keeps it - this helper only takes
-    /// over when there is nothing to fight with.
     /// </summary>
     public static void HoverLift(UIElement element, bool hovering)
     {
+        if (element is null) return;
         var dy = hovering ? HoverLiftPx : 0;
-        var current = element.RenderTransform;
-        if (current is not null and not TranslateTransform) return;
-
-        var move = current as TranslateTransform ?? new TranslateTransform();
-        element.RenderTransform = move;
+        var move = LiftTarget(element);
+        if (move is null) return;
 
         if (!Enabled)
         {
@@ -192,7 +222,14 @@ public static class Motion
         }
 
         var anim = new DoubleAnimation(dy, Scaled(Durations.Fast)) { EasingFunction = Standard };
-        anim.Completed += (_, _) => move.BeginAnimation(TranslateTransform.YProperty, null);
+        anim.Completed += (_, _) =>
+        {
+            // Removing an animation hands the property back to its *local* value, which is
+            // still 0 - so without this line the card lifts and instantly drops back, and
+            // the lift is invisible to anyone who is not looking at the right millisecond.
+            move.BeginAnimation(TranslateTransform.YProperty, null);
+            move.Y = dy;
+        };
         move.BeginAnimation(TranslateTransform.YProperty, anim);
     }
 
@@ -211,7 +248,14 @@ public static class Motion
             return;
         }
 
-        var scale = element.RenderTransform as ScaleTransform ?? new ScaleTransform(1, 1);
+        // Same rule as the hover lift: an identity matrix (the layout engine leaves one on
+        // every control) is taken over, a real transform is left alone.
+        var current = element.RenderTransform;
+        if (current is not null && current is not MatrixTransform { Matrix.IsIdentity: true } &&
+            current is not ScaleTransform)
+            return;
+
+        var scale = current as ScaleTransform ?? new ScaleTransform(1, 1);
         element.RenderTransform = scale;
 
         var down = new DoubleAnimation(1, target, Scaled(TimeSpan.FromMilliseconds(83)))
@@ -260,7 +304,12 @@ public static class Motion
 
         var anim = new DoubleAnimation(from, to, Scaled(Durations.Slow)) { EasingFunction = Decelerate };
         anim.Completed += (_, _) =>
+        {
+            // Same trap as HoverLift: clearing the animation reverts to the local value,
+            // so the sweep has to be written back or the ring snaps to where it started.
             ring.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, null);
+            ring.StrokeDashOffset = to;
+        };
         ring.BeginAnimation(System.Windows.Shapes.Shape.StrokeDashOffsetProperty, anim);
     }
 

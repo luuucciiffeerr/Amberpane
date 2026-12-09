@@ -78,6 +78,9 @@ public partial class MainWindow
 
     private List<ReceivedItem> _received = new();
     private string _recvSignature = "";
+    private long _lastReceivedTopId;   // only a genuinely new top row animates in
+    private bool _hoverLogged;          // one line proving hover events reach the panel
+    private bool _pressLogged;          // and one proving a press reaches it too
 
     // ---------------- lifecycle ----------------
 
@@ -1563,6 +1566,93 @@ public partial class MainWindow
         return null;
     }
 
+// ---------------- motion: where the catalogue is actually called ----------------
+
+    /// <summary>
+    /// Gives the motion catalogue its call sites: every card lifts two pixels on hover,
+    /// every button presses, and a new row enters from below. Wired once after the first
+    /// layout by walking the tree - the same walk the cat uses to find card borders - so
+    /// nothing has to remember to do it per control.
+    /// </summary>
+    private void AttachMotionToControls()
+    {
+        object? card = null, inner = null;
+        try
+        {
+            card = FindResource("Card");
+            inner = FindResource("InnerCard");
+        }
+        catch { /* no card resource means no cards to lift */ }
+
+        var counts = WalkForMotion(this, card, inner, 0, 0);
+
+        // Said once, at startup: whether motion can move anything at all, and what the walk
+        // actually found. A silent no-op here would look exactly like a broken hover.
+        Log.Write("motion: cards=" + counts.Cards + " buttons=" + counts.Buttons
+            + " enabled=" + Motion.Enabled + " reduced=" + Motion.Reduced
+            + " hoverLift=" + Motion.HoverLiftPx.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    private (int Cards, int Buttons) WalkForMotion(DependencyObject parent,
+        object? cardStyle, object? innerStyle, int cards, int buttons)
+    {
+        int n = VisualTreeHelper.GetChildrenCount(parent);
+        for (int i = 0; i < n; i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+
+            if (child is Border b && b.Style is Style style &&
+                (ReferenceEquals(style, cardStyle) || ReferenceEquals(style, innerStyle)))
+            {
+                b.MouseEnter += (_, _) =>
+                {
+                    Motion.HoverLift(b, true);
+                    if (_hoverLogged) return;
+                    _hoverLogged = true;
+
+                    // One shot, after the lift has had time to finish: which element got
+                    // it, and what its transform actually says afterwards.
+                    var probe = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                    probe.Tick += (_, _) =>
+                    {
+                        probe.Stop();
+                        var shift = b.RenderTransform as TranslateTransform;
+                        Log.Write("motion: hovered " + (string.IsNullOrEmpty(b.Name) ? "(unnamed)" : b.Name)
+                            + " transform=" + (b.RenderTransform?.GetType().Name ?? "null")
+                            + " Y=" + (shift is null ? "-" : shift.Y.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture))
+                            + " parent=" + (VisualTreeHelper.GetParent(b)?.GetType().Name ?? "none"));
+                    };
+                    probe.Start();
+                };
+                b.MouseLeave += (_, _) => Motion.HoverLift(b, false);
+                cards++;
+            }
+            else if (child is System.Windows.Controls.Button button)
+            {
+                button.PreviewMouseLeftButtonDown += (_, _) =>
+                {
+                    Motion.Press(button);
+                    if (_pressLogged) return;
+                    _pressLogged = true;
+                    var probe = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+                    probe.Tick += (_, _) =>
+                    {
+                        probe.Stop();
+                        var scale = button.RenderTransform as ScaleTransform;
+                        Log.Write("motion: pressed " + (string.IsNullOrEmpty(button.Name) ? "(unnamed)" : button.Name)
+                            + " transform=" + (button.RenderTransform?.GetType().Name ?? "null")
+                            + " scale=" + (scale is null ? "-" : scale.ScaleX.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
+                    };
+                    probe.Start();
+                };
+                buttons++;
+            }
+
+            (cards, buttons) = WalkForMotion(child, cardStyle, innerStyle, cards, buttons);
+        }
+        return (cards, buttons);
+    }
+
 // ---------------- pixel cat (roams the card borders) ----------------
 
     private readonly List<Rect> _catTracks = new();
@@ -2086,9 +2176,20 @@ public partial class MainWindow
             return;
         }
 
+        // Spec 6.2: the newest card enters from below; the rows already on screen keep
+        // their place. Only a genuinely new top item animates, so a rebuild caused by
+        // hiding a row or changing a setting does not make everything jump.
+        bool newTop = show.Count > 0 && show[0].Id != _lastReceivedTopId;
+        _lastReceivedTopId = show.Count > 0 ? show[0].Id : 0;
+
         recvPanel.Visibility = Visibility.Visible;
         recvNote.Text = show.Count == 1 ? "last item" : "last " + show.Count;
-        foreach (var item in show) recvHost.Children.Add(ReceivedRow(item));
+        foreach (var item in show)
+        {
+            var row = ReceivedRow(item);
+            if (newTop && item.Id == show[0].Id) Motion.EnterFromBelow(row);
+            recvHost.Children.Add(row);
+        }
     }
 
     /// <summary>

@@ -680,6 +680,9 @@ public partial class MainWindow : Window
 
         Motion.FadeSlideIn(rootBorder, Motion.Durations.Slow, 0);
 
+        // After the first layout, so every card that exists is findable by the walk.
+        AttachMotionToControls();
+
         Log.Write("Loaded: size=" + Width + "x" + Height + " topmost=" + Topmost + " monitor=" + Config.MonitorIndex);
 
         // The flash glow follows the accent, but the accent is only derived once a phone
@@ -910,36 +913,60 @@ public partial class MainWindow : Window
             });
     }
 
+    private const double RingThickness = 6;
+
+    /// <summary>The ring's length in stroke-thickness units, which is what a dash array uses.</summary>
+    private static double RingDash => 2 * Math.PI * RingR / RingThickness;
+
+    private double _ringOffset = -1;
+
+    /// <summary>
+    /// The ring is one fixed circle whose visible length is a dash, so a level change moves
+    /// StrokeDashOffset instead of rebuilding an arc - the plan's rule for a sweep (11.3),
+    /// and it stops the geometry being rebuilt on every poll too. Built once, lazily.
+    /// </summary>
+    private void InitBatteryRing()
+    {
+        batteryArc.Data = new EllipseGeometry(new Point(RingCx, RingCy), RingR, RingR);
+        batteryArc.StrokeThickness = RingThickness;
+        batteryArc.StrokeDashArray = new DoubleCollection { RingDash, RingDash };
+        batteryArc.StrokeDashCap = PenLineCap.Round;
+        // An ellipse starts at three o'clock; the ring has always started at twelve.
+        batteryArc.RenderTransform = new RotateTransform(-90, RingCx, RingCy);
+        _ringOffset = RingDash;                       // nothing visible until a level arrives
+        batteryArc.StrokeDashOffset = _ringOffset;
+    }
+
     /// <summary>Battery arc for the ring: starts at 12 o'clock and sweeps clockwise.</summary>
     internal void SetBatteryRing(int? level)
     {
+        if (batteryArc.Data is null) InitBatteryRing();
+
         if (level is not int v || v < 0)
         {
-            batteryArc.Data = null;
+            SweepRingTo(RingDash);                    // a full gap: nothing drawn, no arc
             txtBattery.Text = "--%";
             return;
         }
+
         v = Math.Clamp(v, 0, 100);
         txtBattery.Text = v + "%";
         batteryArc.Stroke = v <= 15 ? (Brush)FindResource("RedBrush")
                           : v <= 35 ? (Brush)FindResource("YellowBrush")
                           : AccentLive;
 
-        double pct = Math.Min(v / 100.0, 0.9999);
-        double angle = pct * 360.0;
-        double rad = (angle - 90) * Math.PI / 180.0;
-        var fig = new PathFigure
-        {
-            StartPoint = new Point(RingCx, RingCy - RingR),
-            IsClosed = false,
-            IsFilled = false,
-        };
-        fig.Segments.Add(new ArcSegment(
-            new Point(RingCx + RingR * Math.Cos(rad), RingCy + RingR * Math.Sin(rad)),
-            new Size(RingR, RingR), 0, angle > 180, SweepDirection.Clockwise, true));
-        var geo = new PathGeometry();
-        geo.Figures.Add(fig);
-        batteryArc.Data = geo;
+        // 100 % would leave no gap, so the dash's end would meet its own start; a hair short
+        // keeps the round caps from overlapping.
+        double pct = Math.Min(v / 100.0, 0.998);
+        SweepRingTo(RingDash * (1 - pct));
+    }
+
+    /// <summary>Moves the ring's dash. The first move snaps; later ones sweep.</summary>
+    private void SweepRingTo(double offset)
+    {
+        double from = _ringOffset < 0 ? offset : _ringOffset;
+        _ringOffset = offset;
+        Motion.RingSweep(batteryArc, from, offset);
     }
 
     // ---------------- metrics ----------------
