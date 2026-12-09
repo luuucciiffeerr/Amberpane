@@ -68,8 +68,8 @@ public static class LayoutPresets
         ("pc-battery",        1282,  52, 300,  62),
         ("launcher-profiles",1282, 126, 300, 238),
         ("pinned-apps",       1282, 364, 300,  63),
-        ("ai-usage",          1282, 439, 300, 241),
-        ("earbuds",           1282, 692, 300, 120));
+        ("ai-usage",          1282, 439, 300, 213),
+        ("earbuds",           1282, 664, 300, 148));
 
     // Tighter chrome, not smaller cards: the outer margin drops from 18/52 to 10/34 and the
     // column gap from 16 to 8, which widens the main column from 812 to 844. Cards keep the

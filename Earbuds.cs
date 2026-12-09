@@ -40,6 +40,12 @@ public sealed class EarbudsSnapshot
     public string Ambient { get; init; } = "";
     public string ModeDetail { get; init; } = "";
     public bool WindNoise { get; init; }
+
+    /// <summary>Low-latency mode: the earbuds trade range and power for a shorter delay.</summary>
+    public bool GamingMode { get; init; }
+
+    /// <summary>Spatial / 3D sound, as the Soundcore app calls it "surround sound".</summary>
+    public bool SurroundSound { get; init; }
     public string Firmware { get; init; } = "";
 
     public bool IsLive => State == EarbudsState.Connected;
@@ -101,6 +107,25 @@ public static class EarbudsPresentation
                (s.Case >= 0 ? ", case " + BatteryText(s.Case) : "");
     }
 
+    /// <summary>
+    /// The battery state in one short line for the card, charging included. Empty when
+    /// there is no live reading, so the card never shows a stale or invented figure.
+    /// </summary>
+    public static string BatteryStatus(EarbudsSnapshot s)
+    {
+        if (!s.IsLive) return "";
+        var charging = (s.LeftCharging, s.RightCharging) switch
+        {
+            (true, true) => "both charging",
+            (true, false) => "left charging",
+            (false, true) => "right charging",
+            _ => "",
+        };
+        var bodies = "L " + BatteryText(s.Left) + "  R " + BatteryText(s.Right);
+        if (s.Case >= 0) bodies += "  case " + BatteryText(s.Case);
+        return charging.Length == 0 ? bodies : bodies + "  -  " + charging;
+    }
+
     /// <summary>Maps a protocol snapshot to the card. Pure: no I/O, no clock.</summary>
     public static EarbudsSnapshot From(DeviceState state, string deviceName)
     {
@@ -119,6 +144,8 @@ public static class EarbudsPresentation
             Ambient = AmbientText(modes.Ambient),
             ModeDetail = ModeDetailText(modes),
             WindNoise = modes.WindNoiseSuppression,
+            GamingMode = state.GamingMode,
+            SurroundSound = state.SurroundSound,
             Firmware = state.FirmwareLeft ?? "",
         };
     }
@@ -305,6 +332,46 @@ public sealed class EarbudsService : IAsyncDisposable
         catch (Exception ex)
         {
             Log.Write("earbuds: set mode failed: " + ex.Message);
+            return "The earbuds did not accept the change: " + ex.Message;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>Which of the two on/off switches a click is for.</summary>
+    public enum EarbudsSwitch { GamingMode, SurroundSound }
+
+    /// <summary>
+    /// Flips one of the earbuds' on/off switches (gaming mode, 3D sound) and republishes
+    /// the state the earbuds report afterwards, not the value that was asked for.
+    /// Returns an error message, or null on success.
+    /// </summary>
+    public async Task<string?> SetSwitchAsync(EarbudsSwitch which, bool on, CancellationToken ct)
+    {
+        if (_device is null || !_device.IsConnected)
+            return "The earbuds are not connected.";
+
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            var command = which == EarbudsSwitch.GamingMode
+                ? SoundcoreCommand.SetGamingMode
+                : SoundcoreCommand.SetSurroundSound;
+            await _device.SetFlagAsync(command, on, ct).ConfigureAwait(false);
+            await _device.RefreshAsync(ct).ConfigureAwait(false);
+            if (_device.State is not null)
+                Publish(EarbudsPresentation.From(_device.State, _device.DeviceInfo?.Name ?? ""));
+            return null;
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Log.Write("earbuds: set switch failed: " + ex.Message);
             return "The earbuds did not accept the change: " + ex.Message;
         }
         finally

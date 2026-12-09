@@ -124,6 +124,16 @@ Needs: the real monitors. Record which preset was active for each step.
 6. **150 % monitor**: repeat 2 and 4 on the scaled monitor. Text stays crisp, the pill and
    the floating window keep their pixel sizes in device pixels, and nothing is clipped.
 
+## 11. Earbuds switches (with the buds on your desk)
+
+1. With the earbuds connected, the card shows the battery line with any charging side
+   ("left charging") and the noise-mode buttons.
+2. **Gaming mode** and **3D sound** show as on (bright, bold) or off (dim) and one click
+   flips them; the state reads back from the earbuds, so a refusal appears as a toast and
+   the button does not pretend to have changed.
+3. Turn gaming mode on in the Soundcore app first: the card must already show it on when it
+   next reads the earbuds.
+
 ## 10. Staying behind (the panel and whatever you keep in front of it)
 
 1. Put another window on top of the panel on the same monitor - Smart Notch, a browser,

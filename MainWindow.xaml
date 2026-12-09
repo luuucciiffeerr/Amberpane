@@ -707,7 +707,7 @@
             <!-- Claude usage takes the leftover height rather than leaving a blank gap in the
                  rail, and gives it back to pinned apps as pins are added -->
             <RowDefinition Height="*"/>
-            <RowDefinition Height="120"/>
+            <RowDefinition Height="148"/>
           </Grid.RowDefinitions>
 
           <!-- battery of this PC: percent, whether it is charging, and how full it is -->
@@ -785,6 +785,7 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
               </Grid.RowDefinitions>
               <Grid Grid.Row="0" Margin="1,0,1,5">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -802,6 +803,8 @@
                 <TextBlock x:Name="vEarbudsLeft" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,12,0"/>
                 <TextBlock x:Name="vEarbudsRight" Text="--" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" Margin="0,0,12,0"/>
                 <TextBlock x:Name="vEarbudsCase" Text="" FontSize="12" Foreground="{DynamicResource DimBrush}"/>
+                <TextBlock x:Name="vEarbudsCharging" Text="" FontSize="10" Foreground="{DynamicResource DimBrush}"
+                           Margin="8,2,0,0" VerticalAlignment="Center"/>
               </StackPanel>
               <StackPanel Grid.Row="4" Orientation="Horizontal" Margin="0,5,0,0">
                 <Button x:Name="btnAncNoise" Content="Noise cancelling" Click="EarbudsMode_Click" Tag="anc"
@@ -814,7 +817,18 @@
                         Style="{StaticResource MiniButton}" Padding="8,3" Margin="0"
                         AutomationProperties.Name="Set normal mode"/>
               </StackPanel>
-              <TextBlock x:Name="vEarbudsDetail" Grid.Row="5" Text="" FontSize="9.5" Foreground="{DynamicResource DimBrush}"
+              <!-- the two on/off switches the earbuds have beyond the noise modes -->
+              <StackPanel Grid.Row="5" Orientation="Horizontal" Margin="0,4,0,0">
+                <Button x:Name="btnGamingMode" Content="Gaming mode" Click="EarbudsFlag_Click" Tag="gaming"
+                        Style="{StaticResource MiniButton}" Padding="8,3" Margin="0,0,5,0"
+                        AutomationProperties.Name="Toggle gaming mode"
+                        ToolTip="Low latency for games: shorter delay, less range"/>
+                <Button x:Name="btnSurround" Content="3D sound" Click="EarbudsFlag_Click" Tag="surround"
+                        Style="{StaticResource MiniButton}" Padding="8,3" Margin="0"
+                        AutomationProperties.Name="Toggle 3D sound"
+                        ToolTip="Spatial (surround) audio"/>
+              </StackPanel>
+              <TextBlock x:Name="vEarbudsDetail" Grid.Row="6" Text="" FontSize="9.5" Foreground="{DynamicResource DimBrush}"
                          Margin="0,3,0,0" TextTrimming="CharacterEllipsis"/>
             </Grid>
           </Border>

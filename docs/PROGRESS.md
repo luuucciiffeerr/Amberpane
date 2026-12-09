@@ -3,6 +3,17 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The earbuds card grows up: gaming mode, 3D sound, battery state
+
+The card showed the noise mode and three battery figures; the two switches the earbuds
+actually have were missing. **Gaming mode** and **3D sound** are now buttons beside the
+noise modes, read from the device (`DeviceState.GamingMode` / `SurroundSound`) rather than
+remembered from the click, and written with `SetFlagAsync` so a refusal is a toast and an
+unchanged button. The battery line says which side is charging, and says nothing at all
+without a live reading. The card is 148 px instead of 120 - Claude usage gives up the
+difference - and the Classic seeds were re-measured. Three tests cover the mapping and the
+battery line; the radio itself is the owner's check in `docs/MANUAL_QA.md`.
+
 ## 2026-12-09 - Two buttons where the owner looked for them
 
 The panel had one small icon for NectarLink and no way into settings at all (that lived only

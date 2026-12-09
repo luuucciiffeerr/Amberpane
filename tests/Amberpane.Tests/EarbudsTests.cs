@@ -75,6 +75,8 @@ public class EarbudsTests
             LeftBattery = 92, RightBattery = 88, CaseBattery = 76,
             RightCharging = true,
             FirmwareLeft = "1.2.3",
+            GamingMode = true,
+            SurroundSound = false,
             SoundModes = new SoundModes
             {
                 Ambient = AmbientSoundMode.NoiseCanceling,
@@ -96,6 +98,46 @@ public class EarbudsTests
         Assert.Equal("Adaptive", snapshot.ModeDetail);
         Assert.True(snapshot.WindNoise);
         Assert.Equal("1.2.3", snapshot.Firmware);
+
+        // The two switches the card shows are read from the device, not remembered from
+        // whatever was last clicked.
+        Assert.True(snapshot.GamingMode);
+        Assert.False(snapshot.SurroundSound);
+    }
+
+    [Fact]
+    public void Battery_status_says_charging_and_which_side()
+    {
+        var live = new EarbudsSnapshot
+        {
+            State = EarbudsState.Connected,
+            Left = 92, Right = 88, Case = 76,
+            LeftCharging = true,
+        };
+
+        Assert.Equal("L 92%  R 88%  case 76%  -  left charging",
+            EarbudsPresentation.BatteryStatus(live));
+    }
+
+    [Fact]
+    public void Battery_status_says_nothing_without_a_live_reading()
+    {
+        // No reading means no line at all - never a stale or invented figure.
+        var stale = new EarbudsSnapshot { Left = 92, Right = 88, RightCharging = true };
+        Assert.Equal("", EarbudsPresentation.BatteryStatus(stale));
+    }
+
+    [Fact]
+    public void Battery_status_omits_a_case_that_was_not_reported()
+    {
+        var live = new EarbudsSnapshot
+        {
+            State = EarbudsState.Connected,
+            Left = 50, Right = 49, Case = -1,
+            LeftCharging = true, RightCharging = true,
+        };
+
+        Assert.Equal("L 50%  R 49%  -  both charging", EarbudsPresentation.BatteryStatus(live));
     }
 
     [Fact]

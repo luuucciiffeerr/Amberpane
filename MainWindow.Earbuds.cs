@@ -71,6 +71,43 @@ public partial class MainWindow
         _ = SetEarbudsModeAsync(mode);
     }
 
+    private void EarbudsFlag_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string tag }) return;
+        if (!_earbuds.Snapshot.IsLive)
+        {
+            Toast("The earbuds are not connected.");
+            return;
+        }
+
+        bool on = tag == "gaming" ? !_earbuds.Snapshot.GamingMode : !_earbuds.Snapshot.SurroundSound;
+        var which = tag == "gaming" ? EarbudsService.EarbudsSwitch.GamingMode : EarbudsService.EarbudsSwitch.SurroundSound;
+        _ = SetEarbudsSwitchAsync(which, on);
+    }
+
+    private async Task SetEarbudsSwitchAsync(EarbudsService.EarbudsSwitch which, bool on)
+    {
+        SetAncButtons(enabled: false);
+        try
+        {
+            var error = await _earbuds.SetSwitchAsync(which, on, Cts.Token).ConfigureAwait(false);
+            if (error is not null)
+                Ui(() =>
+                {
+                    Toast(error);
+                    Log.Event("earbuds", "switch change refused: " + error);
+                });
+        }
+        catch (OperationCanceledException) when (Cts.Token.IsCancellationRequested)
+        {
+            // Shutting down.
+        }
+        finally
+        {
+            Ui(() => SetAncButtons(enabled: _earbuds.Snapshot.IsLive));
+        }
+    }
+
     private async Task SetEarbudsModeAsync(AmbientSoundMode mode)
     {
         SetAncButtons(enabled: false);
@@ -117,7 +154,17 @@ public partial class MainWindow
         vEarbudsCase.Text = "Case " + EarbudsPresentation.BatteryText(snapshot.Case);
         vEarbudsBattery.ToolTip = EarbudsPresentation.BatterySummary(snapshot);
 
+        // Charging state belongs with the figures, not in a tooltip nobody opens.
+        vEarbudsCharging.Text = (snapshot.LeftCharging, snapshot.RightCharging) switch
+        {
+            (true, true) => "charging",
+            (true, false) => "L charging",
+            (false, true) => "R charging",
+            _ => "",
+        };
+
         SetAncButtons(enabled: snapshot.IsLive);
+        if (snapshot.IsLive) HighlightSwitches(snapshot);
         if (snapshot.IsLive)
             HighlightAnc(snapshot.Ambient);
 
@@ -137,7 +184,24 @@ public partial class MainWindow
         btnAncNoise.IsEnabled = enabled;
         btnAncTrans.IsEnabled = enabled;
         btnAncNormal.IsEnabled = enabled;
-        if (!enabled) HighlightAnc("");
+        btnGamingMode.IsEnabled = enabled;
+        btnSurround.IsEnabled = enabled;
+        if (!enabled)
+        {
+            HighlightAnc("");
+            Mark(btnGamingMode, false);
+            Mark(btnSurround, false);
+        }
+    }
+
+    /// <summary>
+    /// Shows the two switches as on or off. Same rule as the noise modes: colour is never
+    /// the only signal, the weight changes too, and the button keeps working either way.
+    /// </summary>
+    private void HighlightSwitches(EarbudsSnapshot snapshot)
+    {
+        Mark(btnGamingMode, snapshot.GamingMode);
+        Mark(btnSurround, snapshot.SurroundSound);
     }
 
     /// <summary>Marks the active mode. Colour is never the only signal: the weight changes too.</summary>
@@ -147,11 +211,12 @@ public partial class MainWindow
         Mark(btnAncTrans, ambient == "Transparency");
         Mark(btnAncNormal, ambient == "Normal");
 
-        static void Mark(System.Windows.Controls.Button button, bool active)
-        {
-            button.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
-            button.Opacity = active ? 1.0 : 0.62;
-        }
+    }
+
+    private static void Mark(System.Windows.Controls.Button button, bool active)
+    {
+        button.FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal;
+        button.Opacity = active ? 1.0 : 0.62;
     }
 
     /// <summary>Sample earbuds for demo mode: unmistakably synthetic, like every other card.</summary>
@@ -167,6 +232,8 @@ public partial class MainWindow
             Ambient = "Noise cancelling",
             ModeDetail = "Adaptive",
             WindNoise = false,
+            GamingMode = false,
+            SurroundSound = true,
             Firmware = "demo",
         });
     }
@@ -196,6 +263,7 @@ public partial class MainWindow
         vEarbudsState.Text = "Not built into this copy.";
         vEarbudsState.Foreground = (Brush)FindResource("DimBrush");
         vEarbudsBattery.Visibility = Visibility.Collapsed;
+        vEarbudsCharging.Text = "";
         vEarbudsDetail.Visibility = Visibility.Collapsed;
         SetAncButtons(enabled: false);
     }
@@ -211,11 +279,16 @@ public partial class MainWindow
 
     private void EarbudsMode_Click(object sender, RoutedEventArgs e) { }
 
+    private void EarbudsFlag_Click(object sender, RoutedEventArgs e) =>
+        Toast("This copy was built without earbuds support.");
+
     private void SetAncButtons(bool enabled)
     {
         btnAncNoise.IsEnabled = enabled;
         btnAncTrans.IsEnabled = enabled;
         btnAncNormal.IsEnabled = enabled;
+        btnGamingMode.IsEnabled = enabled;
+        btnSurround.IsEnabled = enabled;
     }
 #endif
 }
