@@ -277,6 +277,7 @@ public partial class MainWindow
                                 (fg?.Battery is int fb ? "  battery=" + fb + "%" : ""));
         }
 
+        _lastBgPhone = bg;
         if (bg == null)
         {
             bgName.Text = "No second phone";

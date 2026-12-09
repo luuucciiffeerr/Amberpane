@@ -249,12 +249,12 @@ public class UserPrefs
     public int AccentHue { get; set; } = -1;
 
     /// <summary>
-    /// The second phone's own hue, 0-359, or -1 to follow the accent. Two phones on one
-    /// panel are two devices; giving the second card its own colour is how a glance tells
-    /// them apart. It tints the card's edge and its battery figure only - the status pill
-    /// keeps its online/offline colour, because state is not decoration.
+    /// Per-phone accent hues, keyed by device id (name is accepted too). The panel takes its
+    /// colour from whichever phone is in front, so switching phones recolours the page and
+    /// switching back restores the other one. A phone with no entry follows
+    /// <see cref="AccentHue"/>; a value of -1 means the same.
     /// </summary>
-    public int SecondaryPhoneHue { get; set; } = -1;
+    public Dictionary<string, int> PhoneHues { get; set; } = new();
 
     /// <summary>The first-run checklist is shown once, and only when something is missing.</summary>
     public bool ConnectionChecklistSeen { get; set; }

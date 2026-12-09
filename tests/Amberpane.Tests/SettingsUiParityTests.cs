@@ -44,6 +44,7 @@ public class SettingsUiParityTests
         ["Extra"] = "[JsonExtensionData]: the bucket that keeps keys from a newer version, not a setting",
         ["FloatingRects"] = "remembered automatically when the window is dragged; nothing to choose",
         ["FillMonitor"] = "set by the form-factor choice itself (wallpaper fills, the others do not)",
+        ["PhoneHues"] = "keyed by device: the 'Colour for this phone' row sets the front phone's entry through MainWindow.SetForegroundPhoneHue",
     };
 
     /// <summary>Every leaf setting, as a path like "Weather.Latitude".</summary>

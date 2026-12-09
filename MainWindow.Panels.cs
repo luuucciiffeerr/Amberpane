@@ -290,6 +290,29 @@ public partial class MainWindow
 
     // ---------------- accent + theme ----------------
 
+    /// <summary>This phone's own hue, for the settings row (null when it has none).</summary>
+    internal double? ForegroundPhoneHue() =>
+        PhoneHue.Override(Prefs.PhoneHues, ForegroundPhone?.Id, ForegroundPhone?.Name);
+
+    /// <summary>
+    /// Gives the phone in front its own colour, or -1 to take it away again, and repaints
+    /// straight away so the settings window shows what it did.
+    /// </summary>
+    internal void SetForegroundPhoneHue(int hue)
+    {
+        var p = ForegroundPhone;
+        if (p is null) return;
+        string key = string.IsNullOrWhiteSpace(p.Id) ? p.Name : p.Id;
+        if (string.IsNullOrWhiteSpace(key)) return;
+
+        if (hue < 0) Prefs.PhoneHues.Remove(key);
+        else Prefs.PhoneHues[key] = hue;
+        Prefs.Save();
+        ApplyThemeColors(HueFor(p));
+        Log.Event("app", "phone colour: " + (p.Name.Length > 0 ? p.Name : key) +
+                          (hue < 0 ? " follows the accent" : " hue " + hue));
+    }
+
     private void ApplyPhoneAccent(PhoneState fg)
     {
         _accentPhoneId = fg.Id ?? "";
@@ -301,13 +324,8 @@ public partial class MainWindow
     /// stable hash of the device. Deliberately not a table of model names - "this model is
     /// green" is one person's desk, not something to ship to strangers.
     /// </summary>
-    private double HueFor(PhoneState fg)
-    {
-        if (Prefs.AccentHue >= 0) return Prefs.AccentHue % 360;
-        uint hsh = 2166136261;
-        foreach (var c in (fg.Id ?? "") + (fg.Name ?? "")) hsh = (hsh ^ c) * 16777619;
-        return hsh % 360;
-    }
+    private double HueFor(PhoneState fg) =>
+        PhoneHue.Resolve(Prefs.PhoneHues, fg?.Id, fg?.Name, Prefs.AccentHue);
 
     /// <summary>
     /// Recolours the whole palette once (on phone change), plus the aurora and the

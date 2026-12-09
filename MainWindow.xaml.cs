@@ -1451,17 +1451,22 @@ public partial class MainWindow : Window
         if (r.Ok) Wake();
     }
 
+    /// <summary>The phone the second card is showing, so its colour can follow it.</summary>
+    private PhoneState? _lastBgPhone;
+
     /// <summary>
-    /// Tints the second phone's card with its own hue (see
-    /// <see cref="UserPrefs.SecondaryPhoneHue"/>). -1 leaves it following the panel, so a
-    /// single-phone desk looks exactly as it did.
+    /// Tints the second phone's card with that phone's own hue, so two phones are two
+    /// colours at a glance: A55 blue in front means the A21s card is green, and swapping
+    /// them swaps the colours. A phone with no hue of its own leaves the card neutral.
     /// </summary>
     internal void PaintSecondPhoneAccent()
     {
         if (bgCard is null || bgBattery is null) return;
 
-        var hue = Prefs.SecondaryPhoneHue;
-        if (hue < 0)
+        var hue = _lastBgPhone is null
+            ? null
+            : PhoneHue.Override(Prefs.PhoneHues, _lastBgPhone.Id, _lastBgPhone.Name);
+        if (hue is null)
         {
             bgBattery.Foreground = (Brush)FindResource("TextBrush");
             bgCard.SetResourceReference(Border.BorderBrushProperty, "LineSoftBrush");
@@ -1469,7 +1474,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var c = FromHsl(((hue % 360) + 360) % 360, 0.62, 0.63);
+        var c = FromHsl(((hue.Value % 360) + 360) % 360, 0.62, 0.63);
         var accent = new SolidColorBrush(c);
         accent.Freeze();
         bgBattery.Foreground = accent;

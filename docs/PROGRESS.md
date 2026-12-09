@@ -3,6 +3,21 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The accent follows the phone in front, per device
+
+The owner taps the small phone card to bring the other phone forward and expects the whole
+page to change colour with it. It did, once, because the accent was derived from the
+foreground phone's id - and stopped when he picked a fixed accent. `PhoneHues` replaces the
+interim second-phone hue: a hue per device id (name accepted too), resolved as *this phone's
+own hue, else the panel accent, else a stable hash of the device*. The card for the phone
+that is not in front is tinted with that phone's colour, so blue-in-front means a green
+A21s card and green-in-front means a blue A55 card.
+
+Verified on his desk by tapping the card: blue -> green -> blue (mean blue-minus-green over
+the card area +0.96 / -0.93 / +0.96), with the events log showing the swap each way. Seven
+tests cover the resolution order, the name fallback when a hand-edited file only knows one
+of the two, and the stability of the derived colour.
+
 ## 2026-12-09 - The second phone gets its own colour
 
 Two phones on one panel are two devices, and a glance should tell them apart. `SecondaryPhoneHue`
