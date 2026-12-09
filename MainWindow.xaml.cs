@@ -660,7 +660,7 @@ public partial class MainWindow : Window
         {
             layoutHost.Width = WindowPlacement.CanvasWidth;
             layoutHost.Height = WindowPlacement.CanvasHeight;
-            layoutCanvas.Margin = new Thickness(0);
+            layoutCanvas.Margin = new Thickness(0, CanvasClearance(), 0, 0);
             return;
         }
 
@@ -676,6 +676,41 @@ public partial class MainWindow : Window
         layoutHost.Width = WindowPlacement.CanvasWidth;
         layoutHost.Height = Math.Max(40, Config.BarThickness);
         layoutCanvas.Margin = new Thickness(0, -top, 0, 0);
+    }
+
+    /// <summary>
+    /// How far the canvas has to move down so its cards start below the header.
+    ///
+    /// A canvas preset's rectangles are measured from the top of the panel, but the header is
+    /// drawn in front of the canvas rather than inside it - so a preset whose first row starts
+    /// inside the header has its top pixels hidden under the app name and the header buttons.
+    /// Compact did exactly that (its first row is at y=34, the header ends at 40). The canvas
+    /// is pushed down by the difference plus two clear pixels, and never further than the slack
+    /// at the bottom: clipping the last card to fix the first one is not a fix.
+    /// </summary>
+    private double CanvasClearance()
+    {
+        if (panelBody.Visibility != Visibility.Visible) return 0;
+
+        // The header is measured by now in every path that matters (ApplyPlacement runs after
+        // the first layout); the fallback keeps the very first pass from overlapping.
+        double headerHeight = panelHeader.ActualHeight > 0 ? panelHeader.ActualHeight : 26;
+        double headerBottom = panelBody.Margin.Top + panelHeader.Margin.Top + headerHeight;
+        if (headerBottom <= 0) return 0;
+
+        double top = double.MaxValue, bottom = double.MinValue;
+        foreach (var widget in WidgetCatalog.All)
+        {
+            var placement = Prefs.Layout.PlacementFor(widget);
+            if (!placement.Enabled) continue;
+            top = Math.Min(top, placement.Y);
+            bottom = Math.Max(bottom, placement.Y + placement.H);
+        }
+        if (top == double.MaxValue || bottom <= top) return 0;
+
+        double want = headerBottom + 2 - top;
+        double slack = WindowPlacement.CanvasHeight - bottom;
+        return Math.Clamp(want, 0, Math.Max(0, slack));
     }
 
     /// <summary>
