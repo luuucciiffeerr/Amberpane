@@ -3,6 +3,48 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The panel that proves itself: UI smoke test, installer, icon, and a green CI
+
+Four commits, each verified before it shipped.
+
+**The in-panel dialogs expand from the right rail again.** Un-nesting them in `fa0474c` gave
+each a full-panel column span with no width, so the `Border` stretched across the panel and
+the content landed over the phone column. All four now anchor right at a fixed width, and the
+smoke test asserts `left edge > panel midpoint` for every one of them.
+
+**`tools/ui-smoke.ps1`** (plan: `docs/UI-TEST-PLAN.md`) drives every control on the panel, all
+thirteen Settings pages, the To-do window, the four overlays and the form factors in a
+throwaway profile, and requires each flow to leave an observable result. It found three real
+bugs on its first pass: the profile menu's close button had no accessible name, "Clear all"
+printed "Cleared 2 notifications." when every dismissal had failed, and the phone toggles left
+no trace in the log. All three are fixed. `tools/e2e-behind.ps1` also gained the assertion it
+was missing - a click on the background panel actually fires the control under it.
+
+**The look knobs** (D25): three background paints and one shared card radius, pure functions in
+`PanelBackground` so the picture is asserted in `AppearanceLookTests`, and live on the
+Appearance page. Density and UI scale are deliberately not shipped, with the reason written
+down rather than left as a gap.
+
+**One-click installer** (`installer/Amberpane.aip`, `tools/build-installer.ps1 -Verify`): an
+x64 MSI that installs to Program Files, adds a Start Menu entry and an Apps & features entry,
+and proves itself by extracting the package administratively and comparing the payload hash
+byte for byte.
+
+**One icon everywhere.** `tools/icon/build-icon.ps1` draws the mark from the panel's palette in
+nine sizes; it is the exe icon, all three windows, the tray (read back from the running exe)
+and the package icon. The To-do window's title bar follows the theme now, and the music
+transport carries real accessible names.
+
+**CI is green again.** It had been red for eight runs, since the light theme: a test asserted
+that an unrecognised theme value means *dark*, which is only true on a dark desktop. CI's
+runner is light. The test now compares against `Theme.SystemPrefersLight()` itself, and the
+workflow names the failing test in a run annotation instead of only printing counts.
+
+Verified: 283 tests, 0 warnings, format/scrub/notices/links clean, ui-smoke 0 failed / 1
+skipped / 86 passed, e2e-behind 10/10, MSI payload hash identical, CI green.
+
+Next: the owner's go to publish a `v0.1.0` release (tag + binaries).
+
 ## 2026-12-09 - The first of the visual half: content opacity, the font, and steady digits
 
 G9's remaining items start here. Three window-level look settings, all riding WPF's own
