@@ -1451,6 +1451,34 @@ public partial class MainWindow : Window
         if (r.Ok) Wake();
     }
 
+    /// <summary>
+    /// Tints the second phone's card with its own hue (see
+    /// <see cref="UserPrefs.SecondaryPhoneHue"/>). -1 leaves it following the panel, so a
+    /// single-phone desk looks exactly as it did.
+    /// </summary>
+    internal void PaintSecondPhoneAccent()
+    {
+        if (bgCard is null || bgBattery is null) return;
+
+        var hue = Prefs.SecondaryPhoneHue;
+        if (hue < 0)
+        {
+            bgBattery.Foreground = (Brush)FindResource("TextBrush");
+            bgCard.SetResourceReference(Border.BorderBrushProperty, "LineSoftBrush");
+            bgCard.BorderThickness = new Thickness(1);
+            return;
+        }
+
+        var c = FromHsl(((hue % 360) + 360) % 360, 0.62, 0.63);
+        var accent = new SolidColorBrush(c);
+        accent.Freeze();
+        bgBattery.Foreground = accent;
+        var edge = new SolidColorBrush(Color.FromArgb(150, c.R, c.G, c.B));
+        edge.Freeze();
+        bgCard.BorderBrush = edge;
+        bgCard.BorderThickness = new Thickness(1, 1, 1, 2);
+    }
+
     private void BgCard_Click(object sender, MouseButtonEventArgs e)
     {
         List<PhoneState> copy;

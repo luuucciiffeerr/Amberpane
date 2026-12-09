@@ -248,6 +248,14 @@ public class UserPrefs
     /// </summary>
     public int AccentHue { get; set; } = -1;
 
+    /// <summary>
+    /// The second phone's own hue, 0-359, or -1 to follow the accent. Two phones on one
+    /// panel are two devices; giving the second card its own colour is how a glance tells
+    /// them apart. It tints the card's edge and its battery figure only - the status pill
+    /// keeps its online/offline colour, because state is not decoration.
+    /// </summary>
+    public int SecondaryPhoneHue { get; set; } = -1;
+
     /// <summary>The first-run checklist is shown once, and only when something is missing.</summary>
     public bool ConnectionChecklistSeen { get; set; }
     public List<LauncherSite> Sites { get; set; } = DefaultSites();

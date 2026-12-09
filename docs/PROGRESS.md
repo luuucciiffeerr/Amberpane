@@ -3,6 +3,14 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The second phone gets its own colour
+
+Two phones on one panel are two devices, and a glance should tell them apart. `SecondaryPhoneHue`
+(0-359, -1 follows the accent) tints the second phone's card edge and its battery figure; the
+ONLINE/OFFLINE pill keeps its state colour, because state is not decoration. It has a row on
+the Appearance page, the generated settings table follows it, and the owner's own panel now
+runs 228 for the panel (the blue) with 108 for the second phone (the green it used to be).
+
 ## 2026-12-09 - The publish hygiene the plan asked for, done rather than named
 
 Four gaps from Phase 10 closed. **Every outbound request now identifies itself** with

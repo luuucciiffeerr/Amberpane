@@ -246,6 +246,7 @@ test` rewrites it.
 | `Rates.RefreshMinutes` | int | 10 |
 | `Rates.TgjuKey1` | string | "price_dollar_rl" |
 | `Rates.TgjuKey2` | string | "price_eur" |
+| `SecondaryPhoneHue` | int | -1 |
 | `Sites` | List | (empty) |
 | `Tables.RefreshSeconds` | int | 2 |
 | `Tables.ShowIcons` | bool | true |

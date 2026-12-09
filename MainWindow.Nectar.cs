@@ -310,6 +310,9 @@ public partial class MainWindow
             bgWifi.Foreground = (Brush)FindResource(bg.Online && bg.Wifi ? "GreenBrush" : "DimBrush");
             bgBt.Foreground = (Brush)FindResource(bg.Online && bg.Bluetooth ? "AccentBrush" : "DimBrush");
         }
+
+        // The card's own colour, not the panel's: see PaintSecondPhoneAccent.
+        PaintSecondPhoneAccent();
     }
 
     private static string Describe(PhoneState p)

@@ -355,6 +355,14 @@ public partial class SettingsWindow : Window
                 Number("Accent hue", "-1 derives a colour from the phone, so each device keeps its own. 0 to 359 picks one: 0 red, 60 yellow, 120 green, 180 cyan, 240 blue, 300 violet.",
                     () => _panel.Prefs.AccentHue,
                     v => _panel.Prefs.AccentHue = (int)Math.Round(Math.Clamp(v, -1, 359))),
+                Number("Second phone hue",
+                    "The second phone's card gets its own colour: -1 follows the accent, 0 to 359 picks one (120 is green). It tints the card edge and the battery figure; the ONLINE/OFFLINE pill keeps its state colour.",
+                    () => _panel.Prefs.SecondaryPhoneHue,
+                    v =>
+                    {
+                        _panel.Prefs.SecondaryPhoneHue = (int)Math.Round(Math.Clamp(v, -1, 359));
+                        _panel.PaintSecondPhoneAccent();
+                    }),
                 Toggle("Pixel cat", "A small cat patrols the card borders, sits for a while and naps. It stands down in full-screen apps and in the island and dock form factors.",
                     () => _panel.Prefs.Cat.Enabled,
                     v => { _panel.Prefs.Cat.Enabled = v; _panel.ApplyCatSettings(); }),
