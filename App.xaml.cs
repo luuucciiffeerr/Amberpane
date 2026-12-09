@@ -229,8 +229,11 @@ public partial class App : System.Windows.Application
         }
     }
 
-    /// <summary>One settings window at a time; reopening focuses the existing one.</summary>
-    private void OpenSettings()
+    /// <summary>
+    /// Opens the settings window. Internal because the panel's own header button asks for
+    /// it, and there must be exactly one settings window however it was opened.
+    /// </summary>
+    internal void OpenSettings()
     {
         if (_main is null) return;
         if (_settings is { IsLoaded: true })

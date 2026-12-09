@@ -3,6 +3,15 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - Two buttons where the owner looked for them
+
+The panel had one small icon for NectarLink and no way into settings at all (that lived only
+in the tray). Both are now labelled buttons in the header: **NectarLink** launches or
+focuses it (and says so plainly when it is running with no window to show), **Settings**
+opens the same settings window the tray opens, through one shared `App.OpenSettings` so
+there can never be two. Verified against a running panel: clicking the settings pill opened
+"Amberpane settings", clicking the NectarLink pill reached `OpenNectar`.
+
 ## 2026-12-09 - The second hand stops going backwards once a minute
 
 The owner watched the analog clock and saw the second hand sweep a whole turn
