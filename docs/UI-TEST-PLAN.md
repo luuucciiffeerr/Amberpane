@@ -185,6 +185,20 @@ RESULT: 0 failed, 1 skipped, 82 passed
 
 A non-zero exit code means at least one failure. CI and the release checklist run it.
 
+### What this harness cannot see
+
+Two limits, both of which hid a real bug for a while (the header went unclickable in a canvas
+preset and every run stayed green):
+
+- **It drives controls through UIA `Invoke`, which bypasses hit testing.** An element covered
+  by an invisible surface still answers the pattern, so "the button works" and "a person can
+  press the button" are different claims. A click that has to travel through the visual tree
+  belongs in `e2e-behind.ps1`, which uses real mouse input.
+- **It needs the owner's panel stopped.** `--fresh-profile` does not bypass the single-instance
+  mutex, so with a second copy running the harness finds no window of its own and reports
+  `0 passed` rather than failing loudly. Same for `e2e-behind.ps1`, whose clicks otherwise land
+  on the other panel.
+
 ## 7. Known exclusions (manual QA only)
 
 * Tapping a second real phone to recolour the page (needs two real phones).

@@ -25,8 +25,23 @@ half needs, with Re-check and Close - opened three seconds into every launch and
 marked seen, because only its own Close sets the flag. It is now set on his machine, through
 that button, so it stays available from Settings but stops ambushing him.
 
+**And then the header stopped answering.** Settings, To-do and NectarLink were unclickable in
+a canvas preset. The custom layout surface (`Viewbox` > `Grid` > `Canvas`, ZIndex 50) sits
+above the header, and it carried a `Transparent` background - and in WPF a transparent brush
+still paints a hit-test surface, so an invisible layer, not the button, answered the mouse.
+Both backgrounds are gone; the cards carry their own, so the surface between two cards needs
+none and a click there belongs to the panel underneath.
+
+It took three attempts because the first two were verified the wrong way: the first removed
+only one of the two backgrounds, and the second was checked with a UIA invoke, which bypasses
+hit testing entirely - the handler ran, so it looked fixed. `docs/UI-TEST-PLAN.md` now names
+both limits, including that the harness needs the owner's panel stopped: `--fresh-profile` does
+not take the single-instance mutex away, so a second copy makes the smoke test report
+`0 passed` and the behind-the-window test click the wrong panel.
+
 Verified: 285 tests, 0 warnings, format/scrub/notices/links clean, ui-smoke 0 failed / 1
-skipped / 86 passed, e2e-behind 10/10.
+skipped / 86 passed and e2e-behind 10/10 (both with the owner's panel stopped, as above), plus
+a real mouse click on the header opening Settings and To-do on his own panel.
 
 One measurement trap worth writing down, because it cost an hour: a DPI-unaware probe on this
 desk reports every coordinate 1.5x, because the primary runs at 150%. The second monitor

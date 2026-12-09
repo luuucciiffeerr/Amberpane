@@ -24,6 +24,18 @@ The patch started life as one commit on a local branch (`48e0e7c`, superseded by
 `b4cf609e`). It applies cleanly to today's upstream `main`: `git diff main...HEAD` in the
 NectarLink checkout is 104 added lines and 3 changed, in those two files.
 
+It is also on the fork as a **patch file and a guide** (commit `2c8d6846`), which is the
+faster way back in when upstream moves:
+
+* `patches/nectarlink-chat-route.patch` - the diff on its own, `git apply -3`; and
+* `PATCHING.md` - the run-through, including the traps that cost real time: the database
+  schema only ever moves forward, a build run from a folder removes the start-with-Windows
+  entry (the installed copy puts it back), and Windows 11 has no programmatic taskbar pin.
+
+One caveat about a plain commit range: upstream's pull requests are squashed on arrival, so
+`origin/main..fork/main` lists thousands of commits whose *content* is already upstream. The
+patch file is the patch - not the range.
+
 If you need to re-derive it, `feat/local-api-chat` still exists locally, and the fork's `main`
 is the version that is published.
 
@@ -52,6 +64,9 @@ text, it just arrives as a file. That is deliberate: the panel must never depend
 the installed NectarLink may not have.
 
 ## 3. Re-applying the patch after a NectarLink update
+
+The same recipe, as shell commands and with the traps written down, is `PATCHING.md` on the
+fork; this section is the reasoning behind it.
 
 Work in a checkout of `thtbee/nectarlink`. Read their `CONTRIBUTING.md` and `DCO.txt`
 first; every commit is signed off (`git commit -s`). When it is ready, push it to the

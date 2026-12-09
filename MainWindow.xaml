@@ -22,10 +22,16 @@
       <!-- The host is the band of the canvas that is actually on screen: the whole canvas
            normally, and just the bar's row when the panel is a dock bar. Clipped, so a bar
            shows that row at its own height instead of squashing the whole panel into a
-           strip. -->
-      <Grid x:Name="layoutHost" Width="1600" Height="828" ClipToBounds="True"
-            Background="Transparent">
-        <Canvas x:Name="layoutCanvas" Width="1600" Height="828" Background="Transparent"
+           strip.
+
+           No Background on purpose - on this grid and on the canvas inside it. In WPF a
+           transparent brush still paints a hit-test surface, and this layer sits above the
+           header (ZIndex 50), so a background here covers the header with something invisible
+           that answers the mouse: Settings, To-do and NectarLink stop responding, which is
+           exactly how the owner found it. The cards carry their own backgrounds, so the
+           surface between them needs none - a click there belongs to the panel underneath. -->
+      <Grid x:Name="layoutHost" Width="1600" Height="828" ClipToBounds="True">
+        <Canvas x:Name="layoutCanvas" Width="1600" Height="828"
                 HorizontalAlignment="Left" VerticalAlignment="Top"/>
       </Grid>
     </Viewbox>
