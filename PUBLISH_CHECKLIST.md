@@ -69,9 +69,14 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       their decisions tested, the idle gate measured (0.85 % against a 0.94 % baseline) and
       the 60-second soak passed: twelve animation bursts fired through
       `--soak-animations`, GDI 62 -> 62, user objects +1, handles -18, memory +9 MB, so
-      nothing accumulates (two runs, both green). *Gap: wiring the catalogue into every
-      control - the helpers exist and are tested, but only the fades are called from the
-      panel today.*
+      nothing accumulates (two runs, both green). The catalogue is **wired where it has a
+      place**: cards lift on hover, buttons press, a new received row enters from below, and
+      the phone's battery ring sweeps its dash instead of rebuilding an arc on every poll.
+      Both the hover and the press were verified against the running panel (a moved card in
+      the pixels, a `ScaleTransform` on the button), and wiring them found two real bugs
+      (below). `NumberTween`, `SkeletonShimmer`, `CrossFadeSlide`, `LayoutSettle` and
+      `ToggleThumb` are implemented and tested but have no call site yet - they are there
+      for the controls that will need them, not decoration.
 - [~] **Pixel cat** - drawn from the sprite sheet in `assets/cat/` (text grids, palette,
       generator, contact sheet, 8 frames at 24x24), whole-pixel scaling from the monitor
       scale, a tested schedule for sit/nap/walk, stands down in full screen and in the

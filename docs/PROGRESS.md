@@ -53,6 +53,34 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - Wiring the motion catalogue found two bugs, which is what wiring is for
+
+The catalogue existed and was tested; nothing in the panel called it. Wiring it up - cards
+lift on hover, buttons press, a new received row enters from below - turned up two real
+faults that no amount of reading would have found, and one of them was mine:
+
+1. **The panel's layout engine leaves an identity `MatrixTransform` on every card.** The
+   first version of `HoverLift` refused to touch a transform it did not own, so *no card
+   lifted at all* and the feature was silently dead. It now takes over an identity matrix
+   (which draws nothing, so nothing is lost) and still refuses to fight a real transform.
+   Found by moving the cursor onto a card and diffing the pixels: the log said the hover
+   had arrived, the pixels said nothing had moved.
+2. **Clearing an animation hands the property back to its local value.** `HoverLift` and
+   `RingSweep` cleared their animation on completion without writing the end value back,
+   so each one animated and then snapped to where it started - invisible to anyone not
+   looking at the right millisecond. Both now write the value back.
+
+**The battery ring no longer rebuilds its geometry.** It drew a fresh `ArcSegment` on
+every poll; it is now one fixed circle whose visible length is a dash, swept by animating
+`StrokeDashOffset` - the plan's rule for a sweep (11.3), and it takes the geometry work out
+of the loop. Verified by eye and by the pixels: at 76 % the arc covers the ring from twelve
+o'clock clockwise with the gap in the upper left.
+
+**Verified, not assumed:** the startup line reports `cards=18 buttons=29 enabled=True
+hoverLift=-2`; a hover moves the card (-2 px, 850 pixels differ in the capture); a press
+leaves a `ScaleTransform` on the button; the ring's arc matches the level. Two one-shot
+log lines record the first hover and the first press, so a future regression says so
+instead of going quiet.
 ## 2026-12-09 - The settings tables are generated, and the button tells the truth
 
 **Generated-from-schema docs (plan 13.5).** `SettingsDocs` reflects over `UserPrefs` and
