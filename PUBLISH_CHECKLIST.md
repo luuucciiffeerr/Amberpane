@@ -120,18 +120,24 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       (`var keys = new[] { prefs.TgjuKey1 ... }` read as a credential; those are tgju feed
       field names published as defaults in CONFIGURATION.md). The allowlist names the rule
       and the file, so a real key anywhere else still fails the scan.
-- [ ] **CI on a real remote** - the workflow is written and validated by running the same
-      commands locally, but has never executed on GitHub because no remote exists yet.
+- [x] **CI on a real remote** - the repository is public and the workflow ran on the push
+      that created it: **build success** on `main` (0 warnings, tests, scrub, links and the
+      composer end-to-end), plus six dependabot PR builds, all green.
 - [x] **The "add a widget" acceptance run** - a fresh agent session given only
       `docs/ADDING-A-WIDGET.md` produced `pc-battery` in one pass: 13 files, 0 warnings,
       134 tests green at the time, scrub clean, e2e-chat PASS, the layout dump matching the
       preset table card for card, and off-means-off shown by a log with no battery lines and
       `visible=False` in two presets. It also reported seven places the guide was wrong or
       silent (see `docs/ADDING-A-WIDGET.md` and PROGRESS); the guide was fixed, not the run.
-- [ ] **Owner QA** - everything in `docs/MANUAL_QA.md`.
+- [ ] **Owner QA** - everything in `docs/MANUAL_QA.md`. It is now a live check rather than
+      a staged one: the panel in his Startup folder is this build with his data (D19), so
+      anything wrong shows up in daily use.
 
-## Go gates (nothing happens without the owner's explicit "go")
+## Go gates
 
-Nothing is pushed, tagged, opened as an issue or discussion, or submitted to any store
-without him saying so. Current state: **no git remote is configured**, nothing has been
-pushed, and every commit is local.
+**Published on 2026-12-09 with the owner's explicit go:** the repository is public at
+[github.com/luuucciiffeerr/Amberpane](https://github.com/luuucciiffeerr/Amberpane), MIT, and
+his own panel now runs this build (D19). What was published: source only - **no release, no
+tag, no binaries, and nothing posted to the NectarLink project** (the two drafts in
+`private/DRAFTS.md` are still unposted, and posting them is a separate decision).
+dependency update PRs from dependabot are open and green; merging them is the owner's call.

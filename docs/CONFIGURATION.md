@@ -23,7 +23,7 @@ from. The old folder is left untouched.
 
 ```json
 {
-  "Sites": [ { "Name": "Gmail", "Url": "https://mail.google.com/", "Glyph": "G", "Ai": false } ],
+  "Sites": [ { "Name": "Mail", "Url": "https://mail.example.com/", "Glyph": "M", "Ai": false } ],
   "Pins":  [ { "Name": "Notepad", "Path": "C:\\Windows\\notepad.exe", "Args": "" } ],
   "HiddenReceived": [ 186 ],
 

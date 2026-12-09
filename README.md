@@ -1,5 +1,9 @@
 # Amberpane
 
+[![build](https://github.com/luuucciiffeerr/Amberpane/actions/workflows/build.yml/badge.svg)](https://github.com/luuucciiffeerr/Amberpane/actions/workflows/build.yml)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![platform: Windows 10/11](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078d4.svg)](#requirements)
+
 A second-screen dashboard companion for [NectarLink](https://github.com/thtbee/nectarlink).
 
 Amberpane turns a spare monitor into a calm, always-there panel: your phone's battery and
@@ -8,8 +12,10 @@ weather, exchange rates, now-playing media and (optionally) Claude usage. It fil
 monitor's work area, sits **behind** normal windows, never takes focus, and never covers the
 taskbar or a dock.
 
-> **Status: pre-1.0, not yet released.** The source in this repository is being prepared for
-> a first public build. There are no release binaries yet.
+> **Status: source published, pre-1.0.** There are no release binaries yet - the build
+> instructions below produce one in a couple of minutes. The panel is in daily use on the
+> machine it was written on, which is why the rough edges are named in the docs instead of
+> being hidden.
 
 ![Amberpane in demo mode](docs/demo.png)
 
@@ -66,6 +72,8 @@ The earbuds widget is built on [SoundcoreDesk](https://github.com/luuucciiffeerr
 without it everything else builds and the earbuds card says so.
 
 ```powershell
+git clone https://github.com/luuucciiffeerr/Amberpane
+cd Amberpane
 git clone https://github.com/luuucciiffeerr/SoundcoreDesk   # optional, for the earbuds
 dotnet build -c Release
 dotnet publish Amberpane.csproj -c Release -r win-x64 --self-contained true `

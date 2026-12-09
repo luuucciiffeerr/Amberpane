@@ -53,6 +53,29 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - Published, and his own panel now runs it
+
+**The repository is live:** [github.com/luuucciiffeerr/Amberpane](https://github.com/luuucciiffeerr/Amberpane),
+public, MIT, `main`. Every commit is there, and the build workflow ran on the push and
+**passed** - so the CI that had only ever been validated locally has now been validated on
+a real runner. Dependabot opened six update PRs and their builds pass too.
+
+Before pushing: gitleaks over the whole history (48 commits, no leaks), a clean scrub, the
+package built and hash-summed, and all four end-to-end harnesses re-run green - chat,
+zero-requests (0 with every widget off, 8 with defaults), the privacy cases (mask, lock,
+lock-hidden) and the motion soak (twelve bursts, GDI 62 -> 62).
+
+**His own panel runs this build.** The older private app was what started with Windows; it
+is now this one, published beside it in `NectarWidget\personal\` and started by
+`Startup\Amberpane.lnk`. His data was already migrated (his values came across on first
+run, copy-only), and it was verified with his *real* profile rather than a synthetic one:
+both phones, his launcher sites, his city's weather, his rate feed, the Persian date
+strip, his Claude monitor reporting live - and the cat, the battery card and everything else
+since. The old shortcut is kept as a `.bak`, the old build is untouched, and a
+`README.txt` in that folder says exactly how to go back.
+
+This is the whole point of the private-first rule: the panel he actually uses is the most
+finished thing in the project, not the least.
 ## 2026-12-09 - The settings matrix grows teeth (and the visual half is named, not faked)
 
 Nine keys from plan 9.3 are now real settings that change what the panel does, not rows

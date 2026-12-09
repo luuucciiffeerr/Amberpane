@@ -8,7 +8,5 @@ Default Project
 pythonanywhere
 luuucciiffeerr
 vahidseyyedi
-Location
-Owner's
 1600x828
 -1600,0

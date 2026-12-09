@@ -242,6 +242,12 @@ public class UserPrefs
     /// <summary>How often the metric cards sample.</summary>
     public MetricPrefs Metrics { get; set; } = new();
 
+    /// <summary>
+    /// The accent hue, 0-359. -1 (the default) derives one from the foreground phone's id,
+    /// which gives each device a stable colour without the code knowing any device.
+    /// </summary>
+    public int AccentHue { get; set; } = -1;
+
     /// <summary>The first-run checklist is shown once, and only when something is missing.</summary>
     public bool ConnectionChecklistSeen { get; set; }
     public List<LauncherSite> Sites { get; set; } = DefaultSites();
@@ -275,12 +281,11 @@ public class UserPrefs
     // being silently dropped, so downgrading and upgrading cannot lose settings.
     [JsonExtensionData] public Dictionary<string, JsonElement> Extra { get; set; } = new();
 
-    public static List<LauncherSite> DefaultSites() => new()
-    {
-        new LauncherSite { Name = "Gmail", Url = "https://mail.google.com/", Glyph = "G", Ai = false },
-        new LauncherSite { Name = "ChatGPT", Url = "https://chatgpt.com/", Glyph = "G", Ai = true },
-        new LauncherSite { Name = "Claude", Url = "https://claude.ai/", Glyph = "C", Ai = true },
-    };
+    /// <summary>
+    /// No launcher sites out of the box: which sites someone keeps is their business, and a
+    /// shipped list would be somebody else's desk. The card says "Add" until they do.
+    /// </summary>
+    public static List<LauncherSite> DefaultSites() => new();
 
     public static string Dir => AppData.Dir;
     public static string FilePath => AppData.PathOf("prefs.json");

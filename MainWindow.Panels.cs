@@ -291,13 +291,16 @@ public partial class MainWindow
         ApplyThemeColors(HueFor(fg));
     }
 
-    private static double HueFor(PhoneState fg)
+    /// <summary>
+    /// The accent hue for a phone: the user's own choice if they made one, otherwise a
+    /// stable hash of the device. Deliberately not a table of model names - "this model is
+    /// green" is one person's desk, not something to ship to strangers.
+    /// </summary>
+    private double HueFor(PhoneState fg)
     {
-        var n = (fg.Name ?? "").ToLowerInvariant();
-        if (n.Contains("samplea")) return 108;                        // sample = green
-        if (n.Contains("sampleb") || n.Contains("sampleb2")) return 272;  // sample = violet
+        if (Prefs.AccentHue >= 0) return Prefs.AccentHue % 360;
         uint hsh = 2166136261;
-        foreach (var c in (fg.Id ?? "")) hsh = (hsh ^ c) * 16777619;
+        foreach (var c in (fg.Id ?? "") + (fg.Name ?? "")) hsh = (hsh ^ c) * 16777619;
         return hsh % 360;
     }
 

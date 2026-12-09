@@ -187,6 +187,26 @@ a lock screen and nobody is inconvenienced by a panel that steps aside and comes
 The rule the tests pin down is that unlock restores only what the lock took away - a
 panel the user had hidden with the hotkey stays hidden.
 
+## D19 - The owner's own panel is this build, with his data, in his Startup folder (2026-12-09)
+
+His daily panel used to be the older private build
+(`NectarWidget\dist\NectarWidget.exe`, started by a Startup shortcut). It is now this app,
+published to `NectarWidget\personal\` and started by `Startup\Amberpane.lnk` - the same
+shortcut name the settings window manages, so the General page's "Start with Windows" reads
+the truth instead of inventing a second entry.
+
+**His settings were not touched.** The first run copies `%LOCALAPPDATA%\NectarWidget` to
+`%LOCALAPPDATA%\Amberpane` (copy-only; the original folder is left exactly as it was) and
+moves the plaintext Claude-monitor token into the DPAPI secret store. Verified with his real
+profile rather than a test one: his two phones, his launcher sites, his city's weather, his
+rate feed, the Persian calendar strip and his own Claude monitor all appear, and the token
+is no longer readable in `prefs.json`.
+
+**Reversal is one file.** Rename `Startup\NectarWidget.lnk.bak` back to `.lnk` and delete
+`Startup\Amberpane.lnk`. The old build and its data folder are untouched. This is decision
+D0 applied literally: the private side gets every change, first class, and never a
+compromise.
+
 ## D17 - Connection problems are explained, not implied (2026-12-08)
 
 An offline card with no reason is the worst first-run experience this panel can offer, so
