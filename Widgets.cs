@@ -99,11 +99,15 @@ public static class WidgetCatalog
         // metric cards keep their measured width; the rail's launcher row gives up the
         // height for it. Minima are what the card needs to draw its label, percentage,
         // state line and bar without clipping.
-        Xaml("pc-battery",      "Battery of this PC", "\uE83F", "PC",       "cardBattery",      300, 104, 150, 100),
+        // The battery card is one line and a hairline bar: the minimum is what that needs,
+        // not a number that would force the card to carry empty space.
+        Xaml("pc-battery",      "Battery of this PC", "\uE83F", "PC",       "cardBattery",      300,  62, 150,  56),
         Xaml("process-ram",     "Processes by RAM",  "\uE9D9", "PC",       "cardProcRam",      420, 342, 280, 160),
         Xaml("process-cpu",     "Processes by CPU",  "\uE9D9", "PC",       "cardProcCpu",      416, 342, 280, 160),
         Xaml("launcher-profiles","Open in profile",  "\uE774", "Launchers","cardLaunchers",    300, 260, 220, 140),
-        Xaml("pinned-apps",     "Pinned apps",       "\uE718", "Launchers","cardPins",         300, 260, 220, 140),
+        // Pinned apps sizes itself to what is pinned (it is the one card with no fixed
+        // height in the classic rail), so its floor is the empty state.
+        Xaml("pinned-apps",     "Pinned apps",       "\uE718", "Launchers","cardPins",         300, 260, 220,  56),
         Xaml("ai-usage",        "AI usage",          "\uE9D9", "Info",     "claudeCard",       300, 284, 220, 80),
         Xaml("earbuds",          "Earbuds",           "\uE702", "Audio",    "cardEarbuds",      300, 150, 240, 120),
     };

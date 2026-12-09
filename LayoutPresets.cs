@@ -58,17 +58,18 @@ public static class LayoutPresets
         ("pc-net",           1138, 366, 128, 122),
         ("process-ram",       454, 500, 400, 312),
         ("process-cpu",       866, 500, 400, 312),
-        // The right rail is five fixed-height rows (104 + 226 + 164 + 176 + 90 = 760) rather
-        // than two flexible ones, because the canvas seed has to equal what the grid renders or
-        // switching Classic -> Custom would visibly rearrange the panel. Pinned apps gives up
-        // the empty lower half of its card to make room for the earbuds, and the launcher gives
-        // up a third of its height for the battery card - the canvas has no slack left - while
-        // every other classic card keeps its measured rectangle exactly.
-        ("pc-battery",        1282,  52, 300, 104),
-        ("launcher-profiles",1282, 156, 300, 226),
-        ("pinned-apps",      1282, 394, 300, 140),
-        ("earbuds",          1282, 546, 300, 164),
-        ("ai-usage",         1282, 722, 300,  90));
+        // The right rail, top to bottom: a one-line battery card, the launcher, pinned apps,
+        // a flexible gap, Claude usage, and the earbuds at the bottom. Battery and earbuds
+        // gave up the space they were not using so pinned apps could size itself to what is
+        // pinned - it has no fixed height in the grid, so these rectangles are what it
+        // measures with nothing pinned. That is the one card whose canvas seed cannot match
+        // the grid exactly, because in the grid it keeps growing; every other classic card
+        // keeps its measured rectangle.
+        ("pc-battery",        1282,  52, 300,  62),
+        ("launcher-profiles",1282, 126, 300, 238),
+        ("pinned-apps",       1282, 364, 300,  63),
+        ("ai-usage",          1282, 568, 300, 112),
+        ("earbuds",           1282, 692, 300, 120));
 
     // Tighter chrome, not smaller cards: the outer margin drops from 18/52 to 10/34 and the
     // column gap from 16 to 8, which widens the main column from 812 to 844. Cards keep the

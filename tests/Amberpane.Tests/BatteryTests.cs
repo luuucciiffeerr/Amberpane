@@ -141,10 +141,12 @@ public class BatteryTests
         Assert.Equal("PC", widget.Descriptor.Category);
         Assert.True(widget.Descriptor.EnabledByDefault);
 
-        // Minima are what the card needs, and never more than the size it ships at.
+        // Minima are what the card needs, and never more than the size it ships at. The
+        // card is deliberately minimal - one line and a hairline bar - so its floor is
+        // small; a floor that assumed a big number would force empty space back into it.
         Assert.True(widget.Descriptor.MinSize.Width <= widget.Descriptor.DefaultSize.Width);
         Assert.True(widget.Descriptor.MinSize.Height <= widget.Descriptor.DefaultSize.Height);
         Assert.True(widget.Descriptor.MinSize.Width >= 100);
-        Assert.True(widget.Descriptor.MinSize.Height >= 80);
+        Assert.True(widget.Descriptor.MinSize.Height >= 40);
     }
 }
