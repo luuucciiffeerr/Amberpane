@@ -683,6 +683,10 @@ public partial class MainWindow : Window
         // After the first layout, so every card that exists is findable by the walk.
         AttachMotionToControls();
 
+        // Services that cannot see the settings get the one value they need, here and in
+        // the row that changes it.
+        Processes.ShowIcons = Prefs.Tables.ShowIcons;
+
         Log.Write("Loaded: size=" + Width + "x" + Height + " topmost=" + Topmost + " monitor=" + Config.MonitorIndex);
 
         // The flash glow follows the accent, but the accent is only derived once a phone
@@ -972,12 +976,19 @@ public partial class MainWindow : Window
     // ---------------- metrics ----------------
 
     private double _netScale = 1;
+    private DateTime _lastMetrics = DateTime.MinValue;
+    private DateTime _lastTables = DateTime.MinValue;
 
     private void UpdateMetrics()
     {
         // Six cards share one sampler, so the group is what decides: with every metric
         // card off there is nothing on screen to sample for, and the loop does nothing.
         if (!WidgetProviders.AnyEnabled(IsWidgetEnabled, WidgetProviders.Metrics)) return;
+
+        // The timer is a heartbeat, not the schedule: the sampling period is a setting.
+        var now = DateTime.UtcNow;
+        if ((now - _lastMetrics).TotalSeconds < Prefs.Metrics.EffectiveSampleSeconds) return;
+        _lastMetrics = now;
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
         try
@@ -1077,6 +1088,15 @@ public partial class MainWindow : Window
             Perf.Add("tables", 0);
             return;
         }
+
+        // Same as the metrics: the timer's cadence is not the refresh rate.
+        var now = DateTime.UtcNow;
+        if ((now - _lastTables).TotalSeconds < Prefs.Tables.EffectiveRefreshSeconds)
+        {
+            Perf.Add("tables", 0);
+            return;
+        }
+        _lastTables = now;
 
         var sw = System.Diagnostics.Stopwatch.StartNew();
         // A fullscreen game or presentation hides the panel anyway; enumerating every

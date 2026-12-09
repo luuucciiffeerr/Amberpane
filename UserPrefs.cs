@@ -35,6 +35,11 @@ public class WeatherPrefs
     public double Longitude { get; set; }
     public string TimeZone { get; set; } = "";      // "" = let Open-Meteo resolve it
 
+    /// <summary>How often the card asks again. The clamp also protects the forecast API.</summary>
+    public int RefreshMinutes { get; set; } = 15;
+
+    public int EffectiveRefreshMinutes => Math.Clamp(RefreshMinutes, 5, 180);
+
     public bool IsConfigured =>
         Enabled && !string.IsNullOrWhiteSpace(Name) &&
         !(Math.Abs(Latitude) < 0.0001 && Math.Abs(Longitude) < 0.0001);
@@ -58,6 +63,11 @@ public class RatePrefs
     public string EcbTarget1 { get; set; } = "USD";
     public string EcbTarget2 { get; set; } = "GBP";
 
+    /// <summary>How often the card asks again: daily feeds do not need minute polling.</summary>
+    public int RefreshMinutes { get; set; } = 10;
+
+    public int EffectiveRefreshMinutes => Math.Clamp(RefreshMinutes, 5, 180);
+
     public bool Configured =>
         string.Equals(Provider, "tgju", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(Provider, "ecb", StringComparison.OrdinalIgnoreCase);
@@ -68,6 +78,42 @@ public class RatePrefs
 /// and it stays quiet when the moment is wrong (fullscreen app, Do Not Disturb, Windows
 /// animations switched off).
 /// </summary>
+/// <summary>
+/// The received strip on the notifications card. The clamp is the setting: a hand-edited
+/// 500 items or a one-second poll cannot turn the strip into a load generator.
+/// </summary>
+public class NotificationPrefs
+{
+    public int StripItems { get; set; } = 2;
+
+    public int PollSeconds { get; set; } = 5;
+
+    public int EffectiveStripItems => Math.Clamp(StripItems, 1, 8);
+
+    public int EffectivePollSeconds => Math.Clamp(PollSeconds, 2, 120);
+}
+
+/// <summary>
+/// The process tables. Icons are the expensive part - each row pulls an exe's icon off
+/// disk - so turning them off is a real saving on a slow drive, not just a look.
+/// </summary>
+public class TablePrefs
+{
+    public int RefreshSeconds { get; set; } = 2;
+
+    public bool ShowIcons { get; set; } = true;
+
+    public int EffectiveRefreshSeconds => Math.Clamp(RefreshSeconds, 1, 30);
+}
+
+/// <summary>How often the metric cards sample: once a second unless told otherwise.</summary>
+public class MetricPrefs
+{
+    public int SampleSeconds { get; set; } = 1;
+
+    public int EffectiveSampleSeconds => Math.Clamp(SampleSeconds, 1, 10);
+}
+
 /// <summary>
 /// The pixel cat. Size is a multiplier on top of whatever the DPI asks for: the art is
 /// 24x24 and always drawn as whole pixels, so the choices are 1x to 4x rather than a
@@ -186,6 +232,15 @@ public class UserPrefs
 
     /// <summary>The pixel cat that patrols the card borders.</summary>
     public CatPrefs Cat { get; set; } = new();
+
+    /// <summary>What the received strip shows and how often it asks.</summary>
+    public NotificationPrefs Notifications { get; set; } = new();
+
+    /// <summary>How often the process tables refresh, and whether they pull icons off disk.</summary>
+    public TablePrefs Tables { get; set; } = new();
+
+    /// <summary>How often the metric cards sample.</summary>
+    public MetricPrefs Metrics { get; set; } = new();
 
     /// <summary>The first-run checklist is shown once, and only when something is missing.</summary>
     public bool ConnectionChecklistSeen { get; set; }

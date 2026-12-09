@@ -53,6 +53,29 @@ switched off through its Settings edit, **0 battery lines** and the dump reports
 `PUBLISH_CHECKLIST.md` still lists the "fresh agent adds a widget" run - this entry is the
 evidence for closing it.
 
+## 2026-12-09 - The settings matrix grows teeth (and the visual half is named, not faked)
+
+Nine keys from plan 9.3 are now real settings that change what the panel does, not rows
+that write a value nobody reads:
+
+- **Received strip:** item count (1-8) and poll seconds (2-120). A conversation still shows
+  twice as many, capped at what the card can hold.
+- **Process tables:** refresh seconds (1-30) and icons on/off - icons are a disk read and a
+  decode per row, so off is a real saving rather than a look.
+- **Metrics:** sample period (1-10 s). The 1 s timer is now a heartbeat, not the schedule.
+- **Weather and rates:** refresh minutes (5-180), because both feeds move daily and faster
+  polling cannot show anything new.
+
+Each one clamps through an `Effective*` property - the same pattern the earbuds poll already
+used - so a hand-edited `0`, or a `500`, resolves to something sane instead of spinning a
+timer or muting a card. Nineteen tests cover the clamps and pin the shipped defaults.
+
+**What is deliberately left open, and why:** the rest of 9.3 is visual - themes (a light
+palette would have to be designed for every card), backgrounds, density, font and UI scale.
+Those need design work and a reflow pass, not a row over behaviour that already exists, and
+faking them with a setting that changes nothing would be worse than leaving them named.
+
+Verified: 0 warnings, 194/194 tests (19 new), settings docs regenerated, scrub clean.
 ## 2026-12-09 - Wiring the motion catalogue found two bugs, which is what wiring is for
 
 The catalogue existed and was tested; nothing in the panel called it. Wiring it up - cards

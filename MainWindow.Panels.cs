@@ -196,7 +196,7 @@ public partial class MainWindow
 
                 // Weather and rates are opt-in: an integration that was never
                 // configured makes no request at all, and says so once.
-                if ((DateTime.UtcNow - _lastWeather).TotalMinutes > 15)
+                if ((DateTime.UtcNow - _lastWeather).TotalMinutes > Prefs.Weather.EffectiveRefreshMinutes)
                 {
                     _lastWeather = DateTime.UtcNow;
                     var place = Prefs.Weather;
@@ -212,7 +212,7 @@ public partial class MainWindow
                     }
                 }
 
-                if ((DateTime.UtcNow - _lastRates).TotalMinutes > 10)
+                if ((DateTime.UtcNow - _lastRates).TotalMinutes > Prefs.Rates.EffectiveRefreshMinutes)
                 {
                     _lastRates = DateTime.UtcNow;
                     if (!App.NetworkOff && Prefs.Rates.Configured)
@@ -255,7 +255,7 @@ public partial class MainWindow
                 await BatteryStageAsync(ct).ConfigureAwait(false);
 
                 if (!App.NetworkOff && IsWidgetEnabled("notifications") &&
-                    (DateTime.UtcNow - _lastReceived).TotalSeconds > 5)
+                    (DateTime.UtcNow - _lastReceived).TotalSeconds > Prefs.Notifications.EffectivePollSeconds)
                 {
                     _lastReceived = DateTime.UtcNow;
                     // NectarClient has no timeout of its own (approval flows can be
@@ -2160,10 +2160,11 @@ public partial class MainWindow
             .Where(i => !hidden.Contains(i.Id))
             .ToList();
 
-        // A conversation needs more than two lines: when the newest items are chat
-        // notes, show a short thread (4); otherwise the strip stays a compact pair.
+        // A conversation needs more than the base count: when the newest items are chat
+        // notes the strip shows twice as many, up to the eight the card can hold.
+        int baseItems = Prefs.Notifications.EffectiveStripItems;
         bool chatting = matching.Take(2).Any(i => i.Kind == "message");
-        var show = matching.Take(chatting ? 4 : 2).ToList();
+        var show = matching.Take(chatting ? Math.Min(baseItems * 2, 8) : baseItems).ToList();
 
         var sig = fg.Id + "|" + string.Join(",", show.Select(i => i.Id));
         if (sig == _recvSignature) return;
