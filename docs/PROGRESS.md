@@ -3,6 +3,19 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The second hand stops going backwards once a minute
+
+The owner watched the analog clock and saw the second hand sweep a whole turn
+counterclockwise and snap onto twelve at :00. It was real, and arithmetic rather than
+rendering: the hand's target angle was kept monotonically increasing by adding 360 whenever
+the raw angle dropped more than 180 degrees, but the accumulated angle drifted a full turn
+ahead of the raw one over each minute, so the "wrap" it corrected for *was* a full-turn
+backwards sweep. `ClockMath.Advance` replaces it: always move forward by the shortest way
+round, which is what a clock does and keeps the accumulator where it belongs. Six tests
+cover the reported case, a full simulated minute, a stalled timer and a rebuilt hand, and a
+75-second run of the real panel logged 72 targets with **no backward step and no jump over
+12 degrees** across two minute boundaries.
+
 ## 2026-12-09 - The panel stops stealing the front from the app the owner keeps there
 
 Smart Notch was being covered every time the panel was clicked. "Stay behind other windows"

@@ -851,6 +851,13 @@ public partial class MainWindow : Window
         InitPanels();
     }
 
+    /// <summary>The header's Settings button: the same window the tray opens.</summary>
+    private void Settings_Click(object sender, RoutedEventArgs e)
+    {
+        if (System.Windows.Application.Current is App app) app.OpenSettings();
+        Log.Event("app", "settings opened from the panel header");
+    }
+
     private void Window_Deactivated(object? sender, EventArgs e)
     {
         if (WantTopmost) return;
@@ -1003,10 +1010,12 @@ public partial class MainWindow : Window
         double minDeg = now.Minute * 6 + now.Second * 0.1;
         double hourDeg = (now.Hour % 12) * 30 + now.Minute * 0.5;
 
-        // keep the angle monotonic so a wrap at 360 sweeps forward, not backward
-        if (secDeg < _secAngle - 180) secDeg += 360;
-        if (minDeg < _minAngle - 180) minDeg += 360;
-        if (hourDeg < _hourAngle - 180) hourDeg += 360;
+        // A hand only ever moves forward, by the shortest way round: ClockMath.Advance
+        // explains why a "wrap correction" here is what used to send the second hand a
+        // full turn backwards every minute.
+        secDeg = ClockMath.Advance(_secAngle, secDeg);
+        minDeg = ClockMath.Advance(_minAngle, minDeg);
+        hourDeg = ClockMath.Advance(_hourAngle, hourDeg);
 
         AnimateAngle(_secRot, secDeg, 220);
         AnimateAngle(_minRot, minDeg, 220);
