@@ -207,6 +207,7 @@ test` rewrites it.
 
 | Key | Type | Default |
 | --- | --- | --- |
+| `AccentHue` | int | -1 |
 | `Battery.PollSeconds` | int | 30 |
 | `Battery.WarnBelow` | int | 20 |
 | `Calendar.Secondary` | string | "none" |
