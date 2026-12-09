@@ -3,6 +3,17 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - A second accent that breathes (and the measurement that changed it)
+
+The panel's colour was one flat accent. There is now a second sheen band 32 degrees round
+the wheel that fades up and drifts a little, so the surface moves without anything twitching.
+It was built as a 34-second storyboard first and measured at **3.75 % of the machine** -
+this window is a whole monitor, so every composited frame is full-screen work. Stepping the
+same curve every two seconds over a 96-second cycle measures **1.06 %** against a 1.05 %
+baseline, and at that speed a two-second step is not visible as a step: 2058 of 4680 sampled
+background pixels differ across 30 seconds, by at most 39 of 765. It obeys `Motion.Enabled`,
+reduced motion and the tray pause through a new `Motion.Changed` signal.
+
 ## 2026-12-09 - The earbuds card grows up: gaming mode, 3D sound, battery state
 
 The card showed the noise mode and three battery figures; the two switches the earbuds

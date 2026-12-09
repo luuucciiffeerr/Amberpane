@@ -84,6 +84,8 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       behaviour, the full catalogue (enter, hover lift, press, number tween, ring sweep,
       skeleton, cross-fade, layout settle, toggle thumb) implemented through helpers with
       their decisions tested, the idle gate measured (0.85 % against a 0.94 % baseline) and
+      - since the second accent was added - re-measured at 1.06 % against a 1.05 % baseline
+      with the ambient drift running, because a storyboard version of it cost 3.75 % (D21)
       the 60-second soak passed: twelve animation bursts fired through
       `--soak-animations`, GDI 62 -> 62, user objects +1, handles -18, memory +9 MB, so
       nothing accumulates (two runs, both green). The catalogue is **wired where it has a

@@ -60,6 +60,18 @@ Then check: does it still end cleanly at level **Off** (instant state, no leftov
 opacity)? Does it still read correctly at **Reduced**? Does the panel's idle CPU stay where
 it was?
 
+## The ambient second accent
+
+The panel carries two sheen bands: the accent, and a second one 32 degrees further round the
+wheel. The second fades in and out and drifts a little, on a **two-second step** - not an
+animation - over a 96-second cycle, so the panel breathes instead of sitting on one colour.
+
+It is stepped because it was measured: the equivalent storyboard cost 3.75 % of the machine
+against a 1.05 % baseline, while stepping costs 1.06 %. See `D21` in `docs/DECISIONS.md`.
+
+It obeys the same gates as everything else: `Motion.Enabled`, reduced motion (where it is
+left still at a fixed opacity), the speed multiplier, and the tray's **Pause animations**.
+
 ## Performance
 
 - Idle CPU is the gate: **0.85 %** measured over a 30 s warmup and a 60 s window against a

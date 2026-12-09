@@ -36,8 +36,11 @@
         <RowDefinition Height="*"/>
       </Grid.RowDefinitions>
 
-      <!-- drifting accent sheen (cards are translucent, so this glows through them) -->
+      <!-- two sheen bands: the accent, and a second accent a little further round the
+           wheel. They hand the glow back and forth slowly, so the panel breathes instead
+           of sitting on one flat colour. Opacity and position only, both composited. -->
       <Rectangle x:Name="sheen" Grid.RowSpan="2" IsHitTestVisible="False" Panel.ZIndex="-1"/>
+      <Rectangle x:Name="sheenSecond" Grid.RowSpan="2" IsHitTestVisible="False" Panel.ZIndex="-1"/>
 
       <!-- ===================== header ===================== -->
       <Grid Grid.Row="0" Margin="2,0,2,12">

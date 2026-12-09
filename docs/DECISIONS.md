@@ -226,6 +226,32 @@ the Classic canvas has **no slack**. Every column's rows already sum to exactly 
 the body is tall, so a new card can only be drawn by taking height from an existing row -
 the question was which row, because that decides how many other widgets' rectangles move.
 
+## D21 - A second accent, stepped rather than animated (2026-12-09)
+
+The owner asked for the panel's colour to stop being one flat accent: a second colour, a
+little further round the wheel, that the panel drifts towards and back "gently, in a fluid
+way".
+
+**Chosen:** a second sheen band tinted `accent + 32 deg`, faded and moved on a **two-second
+step** (48 steps to a 96-second cycle), not a storyboard.
+
+- The obvious implementation - a 34-second `DoubleAnimation` on the band's opacity and
+  transform, `AutoReverse` + `Forever` - was built first, and measured **3.75 % of the
+  machine** against a 1.05 % baseline. The window is a whole monitor, so every composited
+  frame is a full-screen affair; "cheap because it is only opacity" is not true at this size.
+- Stepping the same curve every two seconds costs one repaint every two seconds and measured
+  **1.06 %**, which is the baseline. At 96 seconds a cycle the fastest the colour moves is
+  about 2 % of its range per second, so a two-second step is not visible as a step.
+- 32 degrees is deliberate: enough to see the panel change, small enough that it reads as the
+  same colour breathing rather than two colours arguing.
+- It is part of the motion system, not beside it: `Motion.Enabled`/`Reduced` decides whether
+  it moves at all, the tray's **Pause animations** stops it through `Motion.Changed`, and
+  with motion off the band simply sits still.
+- This is the first thing in the panel that moves for as long as the panel is on screen. The
+  rule it bends is "nothing animates forever"; the reason it is allowed to is the measured
+  cost (nothing) and the owner's explicit ask. Section 9.3's planned "aurora drift" setting
+  is where it gets its own on/off switch.
+
 ## D20 - The panel is the most background window on its monitor (2026-12-09)
 
 The owner runs **Smart Notch** on the same monitor and wants it in front of the panel,

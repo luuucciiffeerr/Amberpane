@@ -48,7 +48,24 @@ public static class Motion
     /// A pause from the tray: it overrides everything without touching the level the user
     /// saved, so pausing for a moment cannot silently become the new setting.
     /// </summary>
-    public static bool Paused { get; set; }
+    private static bool _paused;
+    public static bool Paused
+    {
+        get => _paused;
+        set
+        {
+            if (_paused == value) return;
+            _paused = value;
+            Changed?.Invoke();
+        }
+    }
+
+    /// <summary>
+    /// Raised when pausing or the motion level changes, so anything that animates for a
+    /// long time (the ambient second accent) can start or stop with it instead of running
+    /// through a pause.
+    /// </summary>
+    public static event Action? Changed;
 
     public static bool Enabled => !Paused && Decision.Animate;
 
@@ -56,6 +73,12 @@ public static class Motion
     public static bool Reduced => Decision.Reduced;
 
     private static TimeSpan Scaled(TimeSpan d) => MotionGate.Scale(d, Prefs.EffectiveSpeed);
+
+    /// <summary>
+    /// A duration of the caller's choosing with the user's speed multiplier applied, for
+    /// animations that are not part of the token set (the ambient second accent).
+    /// </summary>
+    public static TimeSpan Stretch(TimeSpan d) => Scaled(d);
 
     public static IEasingFunction Decelerate { get; } =
         Freeze(new CubicEase { EasingMode = EasingMode.EaseOut });
