@@ -49,8 +49,13 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       are green: docs-to-model, and model-to-control (`SettingsUiParityTests` reflects
       every settable key and fails if the settings window does not reference it, with each
       exception listed and its reason - it found two unreachable keys and added rows for
-      them). *Gap: the rest of the settings matrix (9.3) - themes and backgrounds,
-      notification grouping, process-table options, per-phone behaviour.*
+      them). The matrix now covers the parts that change what the panel *does*: received
+      item count and poll seconds, process refresh and icons, metric sample period, weather
+      and rates refresh, plus the cat and privacy rows. Every one of them drives the code
+      that uses it, and each is clamped so a hand-edited file cannot spin a timer
+      (`PrefClampTests`, 19 tests). *Gap: the purely visual half of 9.3 - themes and
+      backgrounds, density, font and UI scale - which needs a light theme and a reflow pass
+      rather than rows over existing behaviour.*
 - [~] **"Open NectarLink"** - located by process, registry, shortcut or install folder,
       launched or focused, honest when not installed; a button on the panel, an entry in the
       tray, and a global hotkey of its own (empty by default, refused with a message rather

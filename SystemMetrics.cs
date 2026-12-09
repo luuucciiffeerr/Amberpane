@@ -235,6 +235,12 @@ public sealed class TopProcesses
     /// <summary>How many rows each table should show; the window sets this to fit.</summary>
     public int Limit { get; set; } = 12;
 
+    /// <summary>
+    /// Whether the pass pulls an icon per row. Off is a real saving on a slow drive: every
+    /// icon is a file read plus a decode.
+    /// </summary>
+    public bool ShowIcons { get; set; } = true;
+
     private readonly Dictionary<int, (TimeSpan cpu, DateTime at)> _prev = new();
     private readonly int _cores = Math.Max(1, Environment.ProcessorCount);
     private readonly object _lock = new();
@@ -277,7 +283,9 @@ public sealed class TopProcesses
             {
                 if (row.Icon != null || row.Path != null) continue;
                 row.Path = Win32.ProcessImagePath(row.Pid) ?? "";
-                row.Icon = ProcessIcons.For(row.Path);
+                // Icons mean a disk read and a decode per row; the setting turns that off
+                // without touching anything else the table shows.
+                if (ShowIcons) row.Icon = ProcessIcons.For(row.Path);
             }
         }
     }

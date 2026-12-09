@@ -132,6 +132,9 @@ public partial class SettingsWindow : Window
                     () => _panel.Prefs.Weather.TimeZone, v => _panel.Prefs.Weather.TimeZone = v),
                 Action("Search a city", "Fills the location fields from Open-Meteo's geocoding search.",
                     SearchCity, "Search"),
+                Number("Weather refresh minutes", "5 to 180. The forecast moves slowly; polling faster only warms the network.",
+                    () => _panel.Prefs.Weather.RefreshMinutes,
+                    v => _panel.Prefs.Weather.RefreshMinutes = (int)Math.Round(Math.Clamp(v, 5, 180))),
 
                 Choice("Rate provider", "Who supplies the rates card. Off makes no network call at all.",
                     new[] { "off", "tgju", "ecb" }, () => _panel.Prefs.Rates.Provider, v => _panel.Prefs.Rates.Provider = v),
@@ -145,6 +148,9 @@ public partial class SettingsWindow : Window
                     () => _panel.Prefs.Rates.EcbTarget1, v => _panel.Prefs.Rates.EcbTarget1 = v),
                 Text("ECB target 2", "Second quote currency, e.g. GBP.",
                     () => _panel.Prefs.Rates.EcbTarget2, v => _panel.Prefs.Rates.EcbTarget2 = v),
+                Number("Rates refresh minutes", "5 to 180. Both feeds publish daily, so faster polling cannot show anything new.",
+                    () => _panel.Prefs.Rates.RefreshMinutes,
+                    v => _panel.Prefs.Rates.RefreshMinutes = (int)Math.Round(Math.Clamp(v, 5, 180))),
 
                 Text("AI usage URL", "claude-monitor compatible /export/all endpoint. Empty keeps the card off.",
                     () => _panel.Prefs.ClaudeMonitorUrl, v => _panel.Prefs.ClaudeMonitorUrl = v),
@@ -270,6 +276,30 @@ public partial class SettingsWindow : Window
                 _panel.ApplyLayout();
                 SetStatus("The " + _panel.Prefs.Layout.ActivePreset.Title + " preset is back to its shipped layout.");
             }, "Reset"));
+        widgetsPage.Fields.Add(Number("Received items", "How many recent items the notifications card lists (1 to 8). A conversation shows twice as many, up to eight.",
+            () => _panel.Prefs.Notifications.StripItems,
+            v =>
+            {
+                _panel.Prefs.Notifications.StripItems = (int)Math.Round(Math.Clamp(v, 1, 8));
+                _panel.RefreshReceived();
+            }));
+        widgetsPage.Fields.Add(Number("Received poll seconds", "How often the strip asks NectarLink for new items (2 to 120).",
+            () => _panel.Prefs.Notifications.PollSeconds,
+            v => _panel.Prefs.Notifications.PollSeconds = (int)Math.Round(Math.Clamp(v, 2, 120))));
+        widgetsPage.Fields.Add(Number("Process refresh seconds", "How often the two process tables re-enumerate (1 to 30).",
+            () => _panel.Prefs.Tables.RefreshSeconds,
+            v => _panel.Prefs.Tables.RefreshSeconds = (int)Math.Round(Math.Clamp(v, 1, 30))));
+        widgetsPage.Fields.Add(Toggle("Process icons", "On by default. Each icon is a disk read and a decode; off is quieter on a slow drive.",
+            () => _panel.Prefs.Tables.ShowIcons,
+            v =>
+            {
+                _panel.Prefs.Tables.ShowIcons = v;
+                _panel.Processes.ShowIcons = v;
+            }));
+        widgetsPage.Fields.Add(Number("Metric sample seconds", "How often the CPU, RAM, GPU and disk cards sample (1 to 10).",
+            () => _panel.Prefs.Metrics.SampleSeconds,
+            v => _panel.Prefs.Metrics.SampleSeconds = (int)Math.Round(Math.Clamp(v, 1, 10))));
+
         foreach (var widget in WidgetCatalog.All)
         {
             var definition = widget;
