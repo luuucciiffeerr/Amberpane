@@ -79,7 +79,7 @@ public static class WebInfo
     private static HttpClient CreateClient()
     {
         var c = new HttpClient { Timeout = TimeSpan.FromSeconds(18) };
-        c.DefaultRequestHeaders.UserAgent.ParseAdd("Amberpane/1.0 (Windows desktop dashboard)");
+        NetAgent.Apply(c);
         return c;
     }
 

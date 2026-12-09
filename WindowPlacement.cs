@@ -119,15 +119,15 @@ public static class WindowPlacement
                 break;
 
             case Island:
-            {
-                // Open at the panel's own aspect: the canvas is drawn with a Fill viewbox,
-                // so a window of any other shape would stretch the cards.
-                double want = Clamp(cfg.IslandExpandPercent, 10, 100) / 100;
-                double maxW = areaW * want, maxH = areaH * want;
-                double scaleTo = Math.Min(maxW / CanvasWidth, maxH / CanvasHeight);
-                (w, h) = (CanvasWidth * scaleTo, CanvasHeight * scaleTo);
-                break;
-            }
+                {
+                    // Open at the panel's own aspect: the canvas is drawn with a Fill viewbox,
+                    // so a window of any other shape would stretch the cards.
+                    double want = Clamp(cfg.IslandExpandPercent, 10, 100) / 100;
+                    double maxW = areaW * want, maxH = areaH * want;
+                    double scaleTo = Math.Min(maxW / CanvasWidth, maxH / CanvasHeight);
+                    (w, h) = (CanvasWidth * scaleTo, CanvasHeight * scaleTo);
+                    break;
+                }
 
             default:
                 if (sizeMode == "fillworkarea")

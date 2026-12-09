@@ -3,6 +3,24 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The publish hygiene the plan asked for, done rather than named
+
+Four gaps from Phase 10 closed. **Every outbound request now identifies itself** with
+`Amberpane/<version> (Windows desktop dashboard; +repository)` through one `NetAgent`, on
+the weather, rates, lyrics and favicon clients, with tests that the version is a version and
+that applying it twice does not stack two agents. **CI gates formatting, secrets, notices
+and an SBOM**: `dotnet format --verify-no-changes`, gitleaks over the full history, a new
+`tools/check-notices.ps1` that fails when a dependency is missing from the notices file,
+and CycloneDX. A **release workflow on tags** builds the self-contained single file and the
+framework-dependent zip, writes SHA256SUMS and attaches both - and cannot run except from a
+deliberately pushed `vX.Y.Z` tag.
+
+Making the format gate honest meant formatting 17 files (212/156 lines, whitespace only) -
+it was failing on real deviations, not just line endings. One Phase 10 item is handed over
+rather than faked: pixel-level goldens per preset, because a committed PNG only matches the
+machine that made it; the geometry stays covered by the preset table and the demo screenshot
+is uploaded as evidence.
+
 ## 2026-12-09 - The NectarLink patch is written down, not just written
 
 The composer prefers `POST /v1/chat` because that is the only local-API route that puts a

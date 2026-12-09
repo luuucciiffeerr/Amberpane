@@ -44,6 +44,21 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
 - [x] **Release dry-run** - `tools/package-release.ps1` produces
       `Amberpane-0.1.0-win-x64.zip` (72.4 MB) and `SHA256SUMS.txt`, uploads nothing, and
       says whether the earbuds dependency is in the build.
+- [x] **Release workflow on tags** - `.github/workflows/release.yml` runs only for a pushed
+      `vX.Y.Z` tag (no schedule, no branch): it builds a self-contained single file **and** a
+      framework-dependent zip from the tag, writes `SHA256SUMS.txt` and attaches both to the
+      release. Pushing a tag is the owner's go, which is exactly the gate (documented in the
+      workflow's own header).
+- [x] **CI covers hygiene, not just the build** - `dotnet format --verify-no-changes`
+      (the repository is format-clean; the 17 files it touched are the only ones), a
+      **gitleaks** scan of every commit (`fetch-depth: 0`, the same allowlist used locally),
+      `tools/check-notices.ps1` (every dependency must be named in
+      `THIRD-PARTY-NOTICES.md`) and a **CycloneDX SBOM** uploaded as an artifact.
+      *Gap, handed over: a pixel-level golden regression per preset. The geometry is covered
+      by the preset table and `--dump-layout`, and CI uploads a demo screenshot as
+      evidence, but a pixel golden needs a fixed DPI/GPU runner and demo fixtures per
+      preset - committing PNGs that only match one machine would be a test that fails for
+      the wrong reason.*
 - [x] **`docs/MANUAL_QA.md`** - the owner's checks, including the earbuds, the four form
       factors and the settings actions.
 

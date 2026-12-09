@@ -10,13 +10,13 @@ internal static class Win32
     // ---- Window styles ----
     public const long WS_EX_TOOLWINDOW = 0x00000080L;
     public const long WS_EX_NOACTIVATE = 0x08000000L;
-    public const long WS_EX_APPWINDOW  = 0x00040000L;
+    public const long WS_EX_APPWINDOW = 0x00040000L;
     public const long WS_EX_NOACTIVATE_TOOL = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
-    private const int  GWL_EXSTYLE = -20;
-    public const uint  SWP_NOSIZE   = 0x0001;
-    public const uint  SWP_NOMOVE   = 0x0002;
-    public const uint  SWP_NOZORDER = 0x0004;
-    public const uint  SWP_NOACTIVATE = 0x0010;
+    private const int GWL_EXSTYLE = -20;
+    public const uint SWP_NOSIZE = 0x0001;
+    public const uint SWP_NOMOVE = 0x0002;
+    public const uint SWP_NOZORDER = 0x0004;
+    public const uint SWP_NOACTIVATE = 0x0010;
     public static readonly IntPtr HWND_BOTTOM = new IntPtr(1);
     private const uint _WM_SPAWN_WORKERW = 0x052C;
     private const uint _SMTO_NORMAL = 0;

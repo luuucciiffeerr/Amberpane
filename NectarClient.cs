@@ -382,8 +382,12 @@ public sealed class NectarClient : IDisposable
         {
             var p = new PhoneState
             {
-                Id = Str(d, "id"), Name = Str(d, "name"), Kind = Str(d, "kind"), Os = Str(d, "os"),
-                Online = Bool(d, "online"), Link = Str(d, "link")
+                Id = Str(d, "id"),
+                Name = Str(d, "name"),
+                Kind = Str(d, "kind"),
+                Os = Str(d, "os"),
+                Online = Bool(d, "online"),
+                Link = Str(d, "link")
             };
             if (p.Id.Length > 0) byId[p.Id] = p;
         }
@@ -412,8 +416,12 @@ public sealed class NectarClient : IDisposable
             var it = new NotificationItem
             {
                 DeviceId = deviceId,
-                Key = Str(n, "key"), App = Str(n, "app"), AppName = Str(n, "app_name"),
-                Title = Str(n, "title"), Body = Str(n, "body"), Posted = Str(n, "posted"),
+                Key = Str(n, "key"),
+                App = Str(n, "app"),
+                AppName = Str(n, "app_name"),
+                Title = Str(n, "title"),
+                Body = Str(n, "body"),
+                Posted = Str(n, "posted"),
                 Ongoing = Bool(n, "ongoing"),
             };
             if (n.TryGetProperty("actions", out var acts) && acts.ValueKind == JsonValueKind.Array)

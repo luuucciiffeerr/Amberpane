@@ -703,8 +703,10 @@ public partial class MainWindow : Window
 
             Config.FloatingRects[screen.DeviceName] = new SavedRect
             {
-                X = r.Left, Y = r.Top,
-                W = r.Right - r.Left, H = r.Bottom - r.Top,
+                X = r.Left,
+                Y = r.Top,
+                W = r.Right - r.Left,
+                H = r.Bottom - r.Top,
             };
             var error = SaveConfig();
             if (error is not null) Log.Write("remember rect failed: " + error);
@@ -1481,7 +1483,10 @@ public partial class MainWindow : Window
         if (text.Length == 0) { n.BusyText = "Type a reply first."; return; }
         var args = new Dictionary<string, object?>
         {
-            ["device"] = n.DeviceId, ["key"] = n.Key, ["action"] = reply.Id, ["text"] = text,
+            ["device"] = n.DeviceId,
+            ["key"] = n.Key,
+            ["action"] = reply.Id,
+            ["text"] = text,
         };
         await RunActionAsync("notification.reply", args, n);
     }

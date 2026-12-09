@@ -59,8 +59,12 @@ public class WindowPlacementTests
     {
         var cfg = new WidgetConfig
         {
-            Mode = "floating", SizeType = "fixed", Anchor = "bottomright",
-            Width = 400, Height = 300, Margin = 0,
+            Mode = "floating",
+            SizeType = "fixed",
+            Anchor = "bottomright",
+            Width = 400,
+            Height = 300,
+            Margin = 0,
         };
 
         var box = WindowPlacement.Compute(cfg, Work, scale: 1.0);
@@ -73,8 +77,14 @@ public class WindowPlacementTests
     {
         var cfg = new WidgetConfig
         {
-            Mode = "floating", SizeType = "fixed", Anchor = "topleft",
-            Width = 400, Height = 300, Margin = 0, OffsetX = -80, OffsetY = -50,
+            Mode = "floating",
+            SizeType = "fixed",
+            Anchor = "topleft",
+            Width = 400,
+            Height = 300,
+            Margin = 0,
+            OffsetX = -80,
+            OffsetY = -50,
         };
 
         var box = WindowPlacement.Compute(cfg, Work, scale: 1.0);
@@ -89,8 +99,12 @@ public class WindowPlacementTests
     {
         var cfg = new WidgetConfig
         {
-            Mode = "floating", SizeType = "fixed", Anchor = "topleft",
-            Width = 400, Height = 300, Margin = 10,
+            Mode = "floating",
+            SizeType = "fixed",
+            Anchor = "topleft",
+            Width = 400,
+            Height = 300,
+            Margin = 10,
         };
 
         var box = WindowPlacement.Compute(cfg, Work, scale: 1.0);
@@ -105,8 +119,12 @@ public class WindowPlacementTests
         // window the owner has today.
         var cfg = new WidgetConfig
         {
-            Mode = "floating", SizeType = "fixed", Anchor = "center",
-            Width = 400, Height = 300, Margin = 10,
+            Mode = "floating",
+            SizeType = "fixed",
+            Anchor = "center",
+            Width = 400,
+            Height = 300,
+            Margin = 10,
         };
 
         var box = WindowPlacement.Compute(cfg, Work, scale: 1.0);

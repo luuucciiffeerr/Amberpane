@@ -288,7 +288,7 @@ public partial class MainWindow
         }
     }
 
-// ---------------- accent + theme ----------------
+    // ---------------- accent + theme ----------------
 
     private void ApplyPhoneAccent(PhoneState fg)
     {
@@ -1462,7 +1462,7 @@ public partial class MainWindow
     private async void MusicNext_Click(object sender, RoutedEventArgs e) => await MediaSession.NextAsync();
     private async void MusicPrev_Click(object sender, RoutedEventArgs e) => await MediaSession.PrevAsync();
 
-// ---------------- claude usage ----------------
+    // ---------------- claude usage ----------------
 
     private List<ClaudeAccount> _claudeAccounts = new();
     private bool _claudeFitHooked;
@@ -1679,7 +1679,7 @@ public partial class MainWindow
         return null;
     }
 
-// ---------------- motion: where the catalogue is actually called ----------------
+    // ---------------- motion: where the catalogue is actually called ----------------
 
     /// <summary>
     /// Gives the motion catalogue its call sites: every card lifts two pixels on hover,
@@ -1766,7 +1766,7 @@ public partial class MainWindow
         return (cards, buttons);
     }
 
-// ---------------- pixel cat (roams the card borders) ----------------
+    // ---------------- pixel cat (roams the card borders) ----------------
 
     private readonly List<Rect> _catTracks = new();
     private int _catTrack;
@@ -2466,10 +2466,22 @@ public partial class MainWindow
 
         var phone = new PhoneState
         {
-            Id = "demo-phone", Name = "Demo Phone", Os = "android", Online = true,
-            Link = "usb", Battery = 76, Charging = false,
-            HasToggles = true, Wifi = true, Bluetooth = false, Dnd = false, Flashlight = false,
-            Ringer = "vibrate", Volume = 60, Brightness = 70, NotificationCount = 2,
+            Id = "demo-phone",
+            Name = "Demo Phone",
+            Os = "android",
+            Online = true,
+            Link = "usb",
+            Battery = 76,
+            Charging = false,
+            HasToggles = true,
+            Wifi = true,
+            Bluetooth = false,
+            Dnd = false,
+            Flashlight = false,
+            Ringer = "vibrate",
+            Volume = 60,
+            Brightness = 70,
+            NotificationCount = 2,
         };
         lock (PhoneLock)
         {

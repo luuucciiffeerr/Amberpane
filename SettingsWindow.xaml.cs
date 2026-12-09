@@ -770,66 +770,66 @@ public partial class SettingsWindow : Window
         switch (field.Kind)
         {
             case FieldKind.Toggle:
-            {
-                var check = new CheckBox
                 {
-                    Style = (Style)FindResource("Switch"),
-                    IsChecked = field.Get() is bool on && on,
-                    VerticalAlignment = VerticalAlignment.Center,
-                };
-                check.Checked += (_, _) => Apply(field, true);
-                check.Unchecked += (_, _) => Apply(field, false);
-                return check;
-            }
-            case FieldKind.Choice:
-            {
-                // A segmented control instead of a ComboBox: the stock WPF combo is light
-                // and cannot be made to fit with a few setters. It wraps, because a row of
-                // nine anchors must come back inside the column rather than squeeze the
-                // label next to it down to nothing.
-                var segments = new WrapPanel { Orientation = Orientation.Horizontal, MaxWidth = 420 };
-                var current = field.Get() as string ?? field.Choices.FirstOrDefault();
-                string group = "seg-" + field.Label;
-                foreach (var choice in field.Choices)
-                {
-                    var segment = new RadioButton
+                    var check = new CheckBox
                     {
-                        Style = (Style)FindResource("Segment"),
-                        Content = choice,
-                        GroupName = group,
-                        IsChecked = string.Equals(choice, current, StringComparison.OrdinalIgnoreCase),
+                        Style = (Style)FindResource("Switch"),
+                        IsChecked = field.Get() is bool on && on,
+                        VerticalAlignment = VerticalAlignment.Center,
                     };
-                    segment.Checked += (_, _) => { if (segment.IsChecked == true) Apply(field, choice); };
-                    segments.Children.Add(segment);
+                    check.Checked += (_, _) => Apply(field, true);
+                    check.Unchecked += (_, _) => Apply(field, false);
+                    return check;
                 }
-                return segments;
-            }
+            case FieldKind.Choice:
+                {
+                    // A segmented control instead of a ComboBox: the stock WPF combo is light
+                    // and cannot be made to fit with a few setters. It wraps, because a row of
+                    // nine anchors must come back inside the column rather than squeeze the
+                    // label next to it down to nothing.
+                    var segments = new WrapPanel { Orientation = Orientation.Horizontal, MaxWidth = 420 };
+                    var current = field.Get() as string ?? field.Choices.FirstOrDefault();
+                    string group = "seg-" + field.Label;
+                    foreach (var choice in field.Choices)
+                    {
+                        var segment = new RadioButton
+                        {
+                            Style = (Style)FindResource("Segment"),
+                            Content = choice,
+                            GroupName = group,
+                            IsChecked = string.Equals(choice, current, StringComparison.OrdinalIgnoreCase),
+                        };
+                        segment.Checked += (_, _) => { if (segment.IsChecked == true) Apply(field, choice); };
+                        segments.Children.Add(segment);
+                    }
+                    return segments;
+                }
             case FieldKind.Action:
-            {
-                bool informational = field.Label == "Version" || field.Label == "Licenses";
-                var button = new Button
                 {
-                    Style = (Style)FindResource("PillButton"),
-                    Content = field.ActionLabel.Length > 0 ? field.ActionLabel : (informational ? "Info" : "Open"),
-                    Visibility = informational ? Visibility.Collapsed : Visibility.Visible,
-                    MinWidth = 72,
-                };
-                System.Windows.Automation.AutomationProperties.SetName(button,
-                    field.ActionLabel.Length > 0 ? field.ActionLabel : field.Label);
-                button.Click += (_, _) => field.Act?.Invoke();
-                return button;
-            }
+                    bool informational = field.Label == "Version" || field.Label == "Licenses";
+                    var button = new Button
+                    {
+                        Style = (Style)FindResource("PillButton"),
+                        Content = field.ActionLabel.Length > 0 ? field.ActionLabel : (informational ? "Info" : "Open"),
+                        Visibility = informational ? Visibility.Collapsed : Visibility.Visible,
+                        MinWidth = 72,
+                    };
+                    System.Windows.Automation.AutomationProperties.SetName(button,
+                        field.ActionLabel.Length > 0 ? field.ActionLabel : field.Label);
+                    button.Click += (_, _) => field.Act?.Invoke();
+                    return button;
+                }
             default:
-            {
-                var box = new TextBox
                 {
-                    Style = (Style)FindResource("InputBox"),
-                    Width = 260,
-                    Text = FormatValue(field),
-                };
-                box.TextChanged += (_, _) => ApplyText(field, box.Text);
-                return box;
-            }
+                    var box = new TextBox
+                    {
+                        Style = (Style)FindResource("InputBox"),
+                        Width = 260,
+                        Text = FormatValue(field),
+                    };
+                    box.TextChanged += (_, _) => ApplyText(field, box.Text);
+                    return box;
+                }
         }
     }
 

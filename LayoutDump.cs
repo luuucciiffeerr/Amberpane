@@ -79,7 +79,10 @@ internal static class LayoutDump
                         index = cardIndex++,
                         kind = border.Style == cardStyle ? "card" : "inner",
                         path = pathName + "/" + (string.IsNullOrEmpty(border.Name) ? "border" : border.Name),
-                        x = Round(r.X), y = Round(r.Y), w = Round(r.Width), h = Round(r.Height),
+                        x = Round(r.X),
+                        y = Round(r.Y),
+                        w = Round(r.Width),
+                        h = Round(r.Height),
                     });
                 }
 
@@ -90,7 +93,10 @@ internal static class LayoutDump
                     {
                         name = fe.Name,
                         type = fe.GetType().Name,
-                        x = Round(r.X), y = Round(r.Y), w = Round(r.Width), h = Round(r.Height),
+                        x = Round(r.X),
+                        y = Round(r.Y),
+                        w = Round(r.Width),
+                        h = Round(r.Height),
                         visible = fe.Visibility == Visibility.Visible,
                     });
                 }

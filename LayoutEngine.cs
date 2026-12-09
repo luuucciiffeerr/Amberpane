@@ -69,7 +69,10 @@ public sealed class LayoutPrefs
         if (preset.Rects.TryGetValue(id, out var rect))
             return new WidgetPlacement
             {
-                X = rect.X, Y = rect.Y, W = rect.W, H = rect.H,
+                X = rect.X,
+                Y = rect.Y,
+                W = rect.W,
+                H = rect.H,
                 Enabled = preset.IsShownByDefault(id) && widget.Descriptor.EnabledByDefault,
                 Z = i,
             };
@@ -77,8 +80,12 @@ public sealed class LayoutPrefs
         var size = widget.Descriptor.DefaultSize;
         return new WidgetPlacement
         {
-            X = 0, Y = 0, W = size.Width, H = size.Height,
-            Enabled = widget.Descriptor.EnabledByDefault, Z = i,
+            X = 0,
+            Y = 0,
+            W = size.Width,
+            H = size.Height,
+            Enabled = widget.Descriptor.EnabledByDefault,
+            Z = i,
         };
     }
 
