@@ -689,9 +689,9 @@
             <RowDefinition Height="238"/>
             <!-- pinned apps takes exactly what it needs and grows as more are pinned -->
             <RowDefinition Height="Auto"/>
-            <!-- the slack lives here, so the last two cards stay against the bottom -->
+            <!-- Claude usage takes the leftover height rather than leaving a blank gap in the
+                 rail, and gives it back to pinned apps as pins are added -->
             <RowDefinition Height="*"/>
-            <RowDefinition Height="124"/>
             <RowDefinition Height="120"/>
           </Grid.RowDefinitions>
 
@@ -761,7 +761,7 @@
 
           <!-- the earbuds sit at the bottom: they are the card that changes least and
                asks the least of you, and the rail reads better ending on them -->
-          <Border x:Name="cardEarbuds" Grid.Row="5" Style="{StaticResource Card}" Padding="13,11" Margin="0">
+          <Border x:Name="cardEarbuds" Grid.Row="4" Style="{StaticResource Card}" Padding="13,11" Margin="0">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -804,7 +804,7 @@
             </Grid>
           </Border>
 
-          <Border x:Name="claudeCard" Grid.Row="4" Style="{StaticResource Card}" Padding="13,11" Margin="0,0,0,12">
+          <Border x:Name="claudeCard" Grid.Row="3" Style="{StaticResource Card}" Padding="13,11" Margin="0,0,0,12">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

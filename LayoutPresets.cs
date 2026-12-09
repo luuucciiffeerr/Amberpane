@@ -59,16 +59,16 @@ public static class LayoutPresets
         ("process-ram",       454, 500, 400, 312),
         ("process-cpu",       866, 500, 400, 312),
         // The right rail, top to bottom: a one-line battery card, the launcher, pinned apps,
-        // a flexible gap, Claude usage, and the earbuds at the bottom. Battery and earbuds
-        // gave up the space they were not using so pinned apps could size itself to what is
-        // pinned - it has no fixed height in the grid, so these rectangles are what it
-        // measures with nothing pinned. That is the one card whose canvas seed cannot match
-        // the grid exactly, because in the grid it keeps growing; every other classic card
-        // keeps its measured rectangle.
+        // Claude usage taking whatever height is left, and the earbuds at the bottom. No card
+        // sits below a blank gap any more - battery and earbuds gave up the space they were
+        // not using, pinned apps sizes itself to what is pinned, and Claude usage absorbs the
+        // remainder. Pinned apps and Claude split one flexible row between them, so these two
+        // rectangles are what they measure with nothing pinned and no accounts reported; they
+        // are the only seeds that cannot match the grid exactly, and that is deliberate.
         ("pc-battery",        1282,  52, 300,  62),
         ("launcher-profiles",1282, 126, 300, 238),
         ("pinned-apps",       1282, 364, 300,  63),
-        ("ai-usage",          1282, 568, 300, 112),
+        ("ai-usage",          1282, 439, 300, 241),
         ("earbuds",           1282, 692, 300, 120));
 
     // Tighter chrome, not smaller cards: the outer margin drops from 18/52 to 10/34 and the

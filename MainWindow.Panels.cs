@@ -1096,6 +1096,9 @@ public partial class MainWindow
         claudeHost.Children.Clear();
         claudeStatus.Text = "off";
         claudeStatus.Foreground = (Brush)FindResource("DimBrush");
+        // The card is tall now (it takes the rail's leftover height), so a two-line
+        // message sits centred in it instead of stranded at the top of a big box.
+        claudeHost.VerticalAlignment = VerticalAlignment.Center;
         claudeHost.Children.Add(Text2("AI usage is off.", 10.5, "TextBrush"));
         claudeHost.Children.Add(Text2(
             "Point it at a claude-monitor compatible endpoint in settings to show 5h / 7d limits.",
@@ -1365,6 +1368,7 @@ public partial class MainWindow
     private void BuildClaudeCard()
     {
         claudeHost.Children.Clear();
+        claudeHost.VerticalAlignment = VerticalAlignment.Center;
         claudeHost.Children.Add(Text2("Reading claude-monitor...", 10, "DimBrush"));
         if (!_claudeFitHooked)
         {
@@ -1454,6 +1458,10 @@ public partial class MainWindow
         claudeHost.Children.Clear();
         _claudeAccounts = s.Accounts;
         FitClaudeCard();
+
+        // Only a real report gets top alignment; the message states are centred.
+        claudeHost.VerticalAlignment = s.Ok && s.Accounts.Count > 0
+            ? VerticalAlignment.Top : VerticalAlignment.Center;
 
         if (!s.Ok)
         {

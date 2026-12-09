@@ -3,6 +3,17 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - Claude usage takes the rail's leftover height
+
+The right rail had a blank band between pinned apps and Claude usage, because the slack row
+lived there so the bottom two cards stayed put. Claude now absorbs that height instead: the
+card reads 241 px with nothing pinned and shrinks to 206 px once three are pinned, while the
+earbuds stay on the bottom edge. No card in the rail sits under a gap any more.
+
+Its short states (off, unreachable, no reports, loading) are centred in the taller card rather
+than stranded at the top of a big box; a real report stays top-aligned so long account lists
+scroll normally.
+
 ## 2026-12-09 - The right rail earns its space (four requests from the owner's own panel)
 
 All four came from him looking at his desk rather than at the plan:
