@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -535,6 +536,41 @@ public partial class MainWindow
         // The theme decision comes before the first palette pass: ApplyThemeSetting sets
         // _lightTheme and then paints. See Theme.cs for why dark is the default.
         ApplyThemeSetting();
+        ApplyAppearance();
+    }
+
+    /// <summary>The shipped font stack, restored when the preference is empty.</summary>
+    private static readonly FontFamily DefaultFont = new("Segoe UI Variable Text, Segoe UI");
+
+    /// <summary>
+    /// Window opacity, the font stack and tabular figures. All three ride WPF's own
+    /// inheritance - the window's <see cref="FrameworkElement.Opacity"/>, its
+    /// <see cref="Control.FontFamily"/> and the inheritable typography property on the root -
+    /// so nothing in the panel has to be re-styled card by card.
+    /// </summary>
+    internal void ApplyAppearance()
+    {
+        var appearance = Prefs.Appearance;
+
+        // The content, not the window: see AppearancePrefs.ContentOpacity for why a real
+        // window opacity would put D20 (the most background window) on a different path.
+        rootBorder.Opacity = appearance.EffectiveContentOpacity;
+
+        var family = AppearancePrefs.NormaliseFont(appearance.FontFamily);
+        try
+        {
+            FontFamily = family.Length == 0 ? DefaultFont : new FontFamily(family);
+        }
+        catch (Exception ex)
+        {
+            Log.Write("font '" + family + "' rejected: " + ex.Message);
+            FontFamily = DefaultFont;
+        }
+
+        // Inheritable, so it reaches every TextBlock that did not ask for something else.
+        Typography.SetNumeralAlignment(rootBorder, appearance.TabularNumbers
+            ? FontNumeralAlignment.Tabular
+            : FontNumeralAlignment.Normal);
     }
 
     /// <summary>

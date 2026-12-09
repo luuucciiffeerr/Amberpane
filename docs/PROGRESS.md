@@ -3,6 +3,25 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The first of the visual half: content opacity, the font, and steady digits
+
+G9's remaining items start here. Three window-level look settings, all riding WPF's own
+inheritance instead of re-styling every card:
+
+- **Content opacity** (0.55 to 1) fades the panel's contents towards its own background. It
+  is deliberately *not* window transparency: `Window.Opacity < 1` turns the window into a
+  layered window, which returned a 0-byte `--screenshot` and would put D20's
+  "most background window" on a different compositing path. See D24.
+- **Font** is an empty-by-default stack; an unknown family falls back rather than throwing
+  somewhere inside the first layout pass.
+- **Tabular numbers** is on by default: `Typography.NumeralAlignment` is inheritable, so one
+  call on the root keeps every column of figures from shifting as values change.
+
+Verified by screenshot with Consolas at 0.72: the font visibly changes, the content dims,
+the background does not, and the capture is 278 KB rather than the 0 bytes the window-level
+version produced. Twelve `AppearanceTests` cover the clamp and the font normalisation.
+
+
 ## 2026-12-09 - The to-do list, from the header button to the same file the CLI writes
 
 A **To-do** button in the panel header opens the task list from the owner's

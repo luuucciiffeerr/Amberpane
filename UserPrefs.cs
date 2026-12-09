@@ -214,6 +214,39 @@ public class MotionPrefs
 }
 
 /// <summary>
+/// The look knobs that are about the window rather than the palette. The theme and the accent
+/// live on <see cref="UserPrefs"/>; these three move the whole surface at once.
+/// </summary>
+public class AppearancePrefs
+{
+    /// <summary>
+    /// How strongly the panel's contents sit against its own background. 1 is the shipped
+    /// look; 0.55 is a quiet night panel.
+    ///
+    /// It fades <c>rootBorder</c>, not the window. A WPF window below 1.0 opacity is rendered
+    /// as a layered window, which breaks off-screen capture and puts the panel's
+    /// "most background window" behaviour (D20) on a different compositing path - too much
+    /// to risk for a dimmer. The desktop therefore does not show through, on purpose.
+    /// </summary>
+    public double ContentOpacity { get; set; } = 1.0;
+
+    public double EffectiveContentOpacity => Math.Clamp(ContentOpacity, 0.55, 1.0);
+
+    /// <summary>Empty keeps the shipped stack: Segoe UI Variable Text, then Segoe UI.</summary>
+    public string FontFamily { get; set; } = "";
+
+    /// <summary>
+    /// Figures of equal width, so a table's columns do not shimmer as its values change. On by
+    /// default: this is a dashboard, and nearly every number in it sits in a column.
+    /// </summary>
+    public bool TabularNumbers { get; set; } = true;
+
+    /// <summary>"" and anything unrecognised both mean the shipped stack, never a crash.</summary>
+    public static string NormaliseFont(string? family) =>
+        string.IsNullOrWhiteSpace(family) ? "" : family.Trim();
+}
+
+/// <summary>
 /// The to-do tool is optional and stays separate. The panel reads and writes the tool's own
 /// data file, so the CLI and the panel are never "synced" - they are the same list. What is
 /// configured here is only where the tool's files live, for the install and the local server.
@@ -290,6 +323,7 @@ public class UserPrefs
     public EarbudsPrefs Earbuds { get; set; } = new();
     public BatteryPrefs Battery { get; set; } = new();
     public TodoPrefs Todo { get; set; } = new();
+    public AppearancePrefs Appearance { get; set; } = new();
 
     // Off by default: the event log records that a notification arrived and from which
     // app, but not its title, so a log shared for support does not leak message text.

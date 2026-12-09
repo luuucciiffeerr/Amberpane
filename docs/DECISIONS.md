@@ -369,3 +369,18 @@ The optional pieces - the tool itself, Python, `cryptography`, `cloudflared` - e
 terminal, the phone and encryption. None is needed to use the panel, so Settings shows each
 one's detected state and installs it only when a button is pressed; the panel never installs
 anything on its own.
+
+## D24 - "Opacity" dims the content, because a layered window would undo D20 (2026-12-09)
+
+The settings matrix asks for a window-opacity control. Set on the window itself
+(`Window.Opacity`), anything below 1.0 makes WPF render the window as a **layered window** -
+and that has two costs this panel cannot pay. Off-screen capture (`--screenshot`,
+`--todo-shot`) returns an empty bitmap, which was observed at 0 bytes; and the window's
+compositing path changes, while D20 depends on a plain, non-activating window that the DWM
+leaves where it is.
+
+**Chosen:** the setting fades `rootBorder` (the panel's own content) between 0.55 and 1.0,
+against the window's own background. The window stays opaque and ordinary, so nothing about
+"behind every other window" changes, screenshots keep working, and the control still does
+what someone asks for late at night: a quieter panel. The desktop does not show through, and
+the help text says so rather than letting people expect glass.
