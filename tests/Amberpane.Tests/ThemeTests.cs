@@ -24,10 +24,24 @@ public class ThemeTests
     [InlineData("LIGHT", true)]
     [InlineData(" light ", true)]
     [InlineData("dark", false)]
-    [InlineData("nonsense", false)]
     public void A_choice_is_spelled_the_way_the_settings_file_expects(string choice, bool light)
     {
         Assert.Equal(light, Theme.IsLight(choice));
+    }
+
+    [Theory]
+    [InlineData("nonsense")]
+    [InlineData("auto")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void Anything_unrecognised_follows_the_desktop(string? choice)
+    {
+        // Not "false": a machine with a light Windows theme is a light panel for an
+        // unrecognised value, which is the whole point of "system". Asserting a fixed
+        // false here made the suite pass on a dark desktop and fail on a light one -
+        // which is exactly what a hosted CI runner is.
+        Assert.Equal(Theme.System, Theme.Normalise(choice));
+        Assert.Equal(Theme.SystemPrefersLight(), Theme.IsLight(choice));
     }
 
     [Fact]
