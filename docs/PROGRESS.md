@@ -3,6 +3,54 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-09 - The right rail earns its space (four requests from the owner's own panel)
+
+All four came from him looking at his desk rather than at the plan:
+
+- **The battery card is one line and a hairline bar** (104 -> 62 px). It only has to say how
+  the PC is doing, so it gave its height back to the cards that have something to say.
+- **The earbuds card is compact and now sits at the bottom** (176 -> 120 px, below Claude
+  usage). It was the card with the most unused space and the least that changes.
+- **Claude usage moved up**, into the slot the earbuds had.
+- **Pinned apps sizes itself to what is pinned.** It no longer has a fixed height in the
+  grid: it is exactly as tall as its content and grows as apps are pinned, with the slack
+  living above the bottom two cards so they stay put.
+
+**Measured rather than eyeballed:** empty the pinned card is 63 px, with three pins 98 px,
+and Claude usage and the earbuds do not move either way. The widget minima followed the
+cards - a floor that assumed a big number would have forced the empty space back in, and a
+test asserted exactly that floor - and the Classic preset table was re-measured from the
+running panel. Pinned apps is the one card whose canvas seed cannot equal the grid, because
+in the grid it keeps growing; that is written into the preset file instead of being hidden.
+## 2026-12-09 - The scrub tool caught a real leak, and the history was cleaned
+
+While writing up the publication, `tools/scrub-check.ps1` refused the commit: a personal
+city name had gone into the docs. That was the tool doing exactly its job, and it prompted
+an audit of the whole tree - which turned up three more:
+
+1. **The accent hue was a table of two phone models** in the palette code. It is now a
+   setting: `-1` (the default) derives a colour from the device id, and a fixed value picks
+   one. The colour the owner's own panel already showed is a value in *his* untracked
+   prefs, not a constant in the source.
+2. **The launcher sites shipped his three as factory defaults.** Now there are none: which
+   sites someone keeps is their business, and the card says "Add" until they do. His own
+   list came over with the migration.
+3. **The tracked scrub pattern list named the things it was looking for** - including the
+   city and his first name. Patterns that name something private moved to the gitignored
+   `private/scrub-extra.txt`; the tracked list keeps only what is safe to publish.
+
+**The owner found a fourth one by using the panel:** the temperature card's header read
+`TEMP A C`. It was not a typo but a double-encoded degree sign - the classic `\u00c2\u00b0`
+mojibake from a file once read as Latin-1 and re-encoded - which is invisible at 14 px and
+looks like a stray letter at 9. A scan of every tracked file found exactly that one
+occurrence, and it is fixed.
+
+**History was rewritten, not just the tip.** Personal values were present in the initial
+import, so a commit that removes them would still publish them to anyone reading `git log`.
+The repository had been public for minutes and nothing had been cloned, so a filter-branch
+pass replaced them across all 49 commits and the branch was force-pushed; before it, the
+whole history was scanned again for each value.
+
 ## 2026-12-09 - Battery of this PC (the "fresh agent adds a widget" run)
 
 A widget added by walking `docs/ADDING-A-WIDGET.md` end to end - the run the publish

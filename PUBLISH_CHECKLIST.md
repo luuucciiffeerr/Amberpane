@@ -11,9 +11,16 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       collision checks recorded in D1 (GitHub, NuGet, winget). *The Microsoft Store name
       check is only needed if a Store listing is ever attempted.*
 - [x] **No personal or regional values in tracked files** - `tools/scrub-check.ps1` runs in
-      CI and prints `clean`; secrets are DPAPI-protected in `secrets.dat` and a test proves
-      a token is in neither `prefs.json` nor an export. *(The full-history secret scan still
-      has to run before the first push - see Open.)*
+      CI and prints `clean`; secrets are DPAPI-protected in `secrets.dat` and a test proves a
+      token is in neither `prefs.json` nor an export. The scrub tool caught a real leak while
+      this was being written (a personal city name in the docs), and the audit that followed
+      removed three more: the accent hue (now a setting, with the owner's colour in his own
+      untracked prefs), the launcher sites that shipped his three as factory defaults (now
+      none), and the tracked pattern list that named what it was looking for (private
+      patterns moved to the gitignored `private/scrub-extra.txt`). History was rewritten and
+      force-pushed so the values are not readable in `git log` either, and the whole history
+      was re-scanned afterwards. A double-encoded degree sign in the XAML, reported by the
+      owner as looking like a typo, was fixed in the same pass.
 - [x] **net10.0-windows, warnings as errors, tests green** - 0 warnings and 93/93 tests in
       both build variants (with and without SoundcoreDesk.Core).
 - [x] **Classic reproduces the original layout** - 17/17 rectangles match the preset table
