@@ -31,9 +31,10 @@ installer deliberately does **not** do for you.
 
 ## Known gaps, stated rather than hidden
 
-- **No icon.** The repository has no `.ico`, because the panel draws its own header mark in
-  XAML and its tray icon at runtime. So the Start Menu shortcut and the Apps & features entry
-  show a generic icon. Adding one is a branding decision, not a build fix.
 - **Not signed.** The MSI and the exe are unsigned, so Windows will warn on first run.
 - **x64 only.** Same as the release zip. The package sets the x64 summary bit; an ARM64 build
   would need its own project.
+- **The icon is extracted from the exe.** `ARPPRODUCTICON` points at `amberpane.exe`, so the
+  Apps & features entry can never disagree with the app - which also means changing the icon
+  is a matter of regenerating `assets/icon/amberpane.ico` (`tools/icon/build-icon.ps1`) and
+  rebuilding both.

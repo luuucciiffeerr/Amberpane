@@ -1458,6 +1458,11 @@ public partial class MainWindow
         // over the bar for apps that expose no cover (radio streams, some players).
         musicArtHost.Visibility = st.Art == null ? Visibility.Collapsed : Visibility.Visible;
         btnMusicPlay.Content = st.IsPlaying ? "\uE769" : "\uE768";
+        // The glyph is the button's only content, so the accessible name and the tooltip
+        // have to say which way it will go - a glyph means nothing in a screen reader.
+        var playLabel = st.IsPlaying ? "Pause" : "Play";
+        System.Windows.Automation.AutomationProperties.SetName(btnMusicPlay, playLabel);
+        btnMusicPlay.ToolTip = playLabel;
         UpdateMediaProgress();
 
         if (st.TrackKey != _lyricsKey)

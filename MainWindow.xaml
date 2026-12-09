@@ -1,7 +1,7 @@
 <Window x:Class="Amberpane.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Amberpane" Width="1600" Height="828"
+        Title="Amberpane" Width="1600" Height="828" Icon="/assets/icon/amberpane.ico"
         WindowStyle="None" Background="{DynamicResource BgBrush}"
         ResizeMode="NoResize" ShowInTaskbar="True" Topmost="True"
         SnapsToDevicePixels="True" UseLayoutRounding="True"
@@ -459,9 +459,12 @@
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Button Content="&#xE892;" FontFamily="{StaticResource IconFont}" Click="MusicPrev_Click" Style="{StaticResource MiniButton}"/>
-                    <Button x:Name="btnMusicPlay" Content="&#xE768;" FontFamily="{StaticResource IconFont}" Click="MusicPlay_Click" Style="{StaticResource MiniButton}"/>
-                    <Button Content="&#xE893;" FontFamily="{StaticResource IconFont}" Click="MusicNext_Click" Style="{StaticResource MiniButton}"/>
+                    <Button Content="&#xE892;" FontFamily="{StaticResource IconFont}" Click="MusicPrev_Click" Style="{StaticResource MiniButton}"
+                            AutomationProperties.Name="Previous track" ToolTip="Previous track"/>
+                    <Button x:Name="btnMusicPlay" Content="&#xE768;" FontFamily="{StaticResource IconFont}" Click="MusicPlay_Click" Style="{StaticResource MiniButton}"
+                            AutomationProperties.Name="Play" ToolTip="Play"/>
+                    <Button Content="&#xE893;" FontFamily="{StaticResource IconFont}" Click="MusicNext_Click" Style="{StaticResource MiniButton}"
+                            AutomationProperties.Name="Next track" ToolTip="Next track"/>
                   </StackPanel>
                   <!-- the bar and the album art share this grid: the art sits centred on the bar -->
                   <Grid x:Name="musicTrack" Grid.Column="1" Margin="9,0" VerticalAlignment="Center" MinHeight="38">

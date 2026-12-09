@@ -4,6 +4,7 @@
     <ROW Property="AI_BITMAP_DISPLAY_MODE" Value="0"/>
     <ROW Property="ALLUSERS" Value="1"/>
     <ROW Property="ARPCOMMENTS" Value="This installer database contains the logic and data required to install [|ProductName]." ValueLocId="*"/>
+    <ROW Property="ARPPRODUCTICON" Value="amberpane.exe" Type="8"/>
     <ROW Property="ARPURLINFOABOUT" Value="https://github.com/luuucciiffeerr/Amberpane"/>
     <ROW Property="ARPURLUPDATEINFO" Value="https://github.com/luuucciiffeerr/Amberpane/releases"/>
     <ROW Property="Manufacturer" Value="Amberpane"/>
@@ -126,6 +127,9 @@
     <ROW Feature_="MainFeature" Component_="Amberpane.exe"/>
     <ROW Feature_="MainFeature" Component_="LICENSE"/>
     <ROW Feature_="MainFeature" Component_="SHORTCUTDIR"/>
+  </COMPONENT>
+  <COMPONENT cid="caphyon.advinst.msicomp.MsiIconsComponent">
+    <ROW Name="amberpane.exe" SourcePath="..\assets\icon\amberpane.ico" Index="0"/>
   </COMPONENT>
   <COMPONENT cid="caphyon.advinst.msicomp.MsiInstExSeqComponent">
     <ROW Action="AI_DOWNGRADE" Condition="AI_NEWERPRODUCTFOUND AND (UILevel &lt;&gt; 5)" Sequence="210"/>

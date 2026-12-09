@@ -47,6 +47,24 @@ internal static class Win32
     public static void MoveWindow(IntPtr h, int x, int y, int w, int ht)
         => SetWindowPos(h, IntPtr.Zero, x, y, w, ht, SWP_NOZORDER | SWP_NOACTIVATE);
 
+    /// <summary>
+    /// The stock title bar is light on a dark window; ask DWM for the dark one. Attribute 20
+    /// is Windows 11 and 10 20H1+, 19 is 1809-1909; a failure on either is silent because a
+    /// plain title bar is a cosmetic miss, not a reason to crash a window.
+    /// </summary>
+    public static void SetDarkTitleBar(System.Windows.Window window, bool dark)
+    {
+        try
+        {
+            var h = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+            if (h == IntPtr.Zero) return;
+            int on = dark ? 1 : 0;
+            if (DwmSetWindowAttribute(h, 20, ref on, sizeof(int)) != 0)
+                DwmSetWindowAttribute(h, 19, ref on, sizeof(int));
+        }
+        catch { }
+    }
+
     /// <summary>Round (2) or square (1) DWM corners.</summary>
     public static void SetCorners(IntPtr h, bool round)
     {

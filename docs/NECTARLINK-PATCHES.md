@@ -2,24 +2,30 @@
 
 Amberpane talks to NectarLink only over its **local automation API** on loopback. Some of
 what the panel needs is newer than the local API in released NectarLink builds, so it lives
-here as a patch against the NectarLink repository - **not** as a fork, and not as a vendored
-copy.
+here as a patch against the NectarLink repository. The patched build is published on the
+owner's fork, **[luuucciiffeerr/nectarlink](https://github.com/luuucciiffeerr/nectarlink)**,
+rebased on upstream's current `main` - the panel is paired with that fork, and nothing is
+vendored here.
 
 Read this file **before** changing anything that talks to NectarLink, and read it again if
 a NectarLink update breaks chat: section 3 is the recipe for putting the patch back.
 
-> Nothing here has been posted upstream. The patch exists on a local branch only, and
-> posting it is the owner's decision (see `docs/DECISIONS.md` and the drafts in the
-> private folder). Do not open a PR, an issue or a discussion on your own.
+> The patch is public on the fork, but it has **not** been offered upstream: no PR, issue or
+> discussion exists. Offering it is the owner's decision (see `docs/DECISIONS.md` and the
+> drafts in the private folder). Do not open one on your own.
 
 ## 1. The patches
 
 | # | Patch | NectarLink files | Panel side | Status |
 |---|-------|------------------|------------|--------|
-| P1 | `POST /v1/chat` - send a chat note that lands as a message bubble | `desktop/app/src/local_api.rs`, `docs/api.md` | `NectarClient.LocalChatAsync` | written on branch `feat/local-api-chat`, commit `48e0e7c`; **not posted** |
+| P1 | `POST /v1/chat` - send a chat note that lands as a message bubble | `desktop/app/src/local_api.rs`, `docs/api.md` | `NectarClient.LocalChatAsync` | on the fork's `main`, commit `b4cf609e`, rebased on upstream `main`; **not offered upstream** |
 
-Branch, in the NectarLink checkout: `feat/local-api-chat`. Diff against `main`:
-`git diff main...HEAD` (104 added lines, 3 changed, in two files).
+The patch started life as one commit on a local branch (`48e0e7c`, superseded by the rebased
+`b4cf609e`). It applies cleanly to today's upstream `main`: `git diff main...HEAD` in the
+NectarLink checkout is 104 added lines and 3 changed, in those two files.
+
+If you need to re-derive it, `feat/local-api-chat` still exists locally, and the fork's `main`
+is the version that is published.
 
 ## 2. Why the panel needs it, and what it does without it
 
@@ -48,7 +54,10 @@ the installed NectarLink may not have.
 ## 3. Re-applying the patch after a NectarLink update
 
 Work in a checkout of `thtbee/nectarlink`. Read their `CONTRIBUTING.md` and `DCO.txt`
-first; every commit is signed off (`git commit -s`).
+first; every commit is signed off (`git commit -s`). When it is ready, push it to the
+**fork's `main`** (`git push fork HEAD:main`, a fast-forward because it sits on upstream's
+tip) so the published build Amberpane pairs with stays current; offering it upstream is a
+separate decision, and not one to take on your own.
 
 1. **Start from a working tree.** `git switch -c feat/local-api-chat` (or reuse the
    branch). Note the upstream commit you branched from.

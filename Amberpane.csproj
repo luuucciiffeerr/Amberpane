@@ -13,6 +13,7 @@
     <AssemblyName>Amberpane</AssemblyName>
     <Version>0.1.0</Version>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>assets\icon\amberpane.ico</ApplicationIcon>
     <Platforms>AnyCPU;x64</Platforms>
     <PlatformTarget>x64</PlatformTarget>
     <ServerGarbageCollection>false</ServerGarbageCollection>
@@ -30,6 +31,9 @@
        survive PublishSingleFile. Built from assets/cat/*.txt by tools/sprites/build-sprites.ps1. -->
   <ItemGroup>
     <Resource Include="assets\cat\cat.png" />
+    <!-- The window and tray icon. Built from tools/icon/build-icon.ps1; the same file is
+         the executable's icon through ApplicationIcon above. -->
+    <Resource Include="assets\icon\amberpane.ico" />
   </ItemGroup>
   <!-- The test project lives under tests/ and is its own assembly; keep its files out
        of the app's default glob so xunit types never leak into the shipped exe. -->

@@ -391,7 +391,7 @@ public partial class SettingsWindow : Window
                     "Dark is what the panel has always looked like. Light suits a bright room or a light desktop. System follows the Windows light/dark setting, and changes with it while the panel is running.",
                     new[] { "dark", "light", "system" },
                     () => Theme.Normalise(_panel.Prefs.Theme),
-                    v => { _panel.Prefs.Theme = v; _panel.ApplyThemeSetting(); }),
+                    v => { _panel.Prefs.Theme = v; _panel.ApplyThemeSetting(); Win32.SetDarkTitleBar(this, !Theme.IsLight(v)); }),
                 Number("Content opacity",
                     "0.55 to 1. Fades the panel's contents towards its own background: a quiet night panel. It is not window transparency - that would need a layered window and would disturb the panel staying behind other apps.",
                     () => _panel.Prefs.Appearance.ContentOpacity,
@@ -594,6 +594,10 @@ public partial class SettingsWindow : Window
             {
                 Action("Version", "Amberpane " + Version + " - an independent, MIT licensed companion for NectarLink.",
                     () => { }),
+                Action("Project page", "Source, issues and releases. " + ProjectUrl,
+                    () => OpenUrl(ProjectUrl), "Open"),
+                Action("NectarLink", "The panel talks to NectarLink's local API. This build is paired with the patched fork that adds chat notes: " + NectarForkUrl,
+                    () => OpenUrl(NectarForkUrl), "Open"),
                 Action("Data folder", AppData.Dir, () => OpenFolder(AppData.Dir)),
                 Action("Licenses", "MIT. Data: Open-Meteo, LRCLIB, frankfurter.dev, tgju (unofficial feed).",
                     () => { }),
@@ -668,21 +672,12 @@ public partial class SettingsWindow : Window
 
     // ---------------- window chrome ----------------
 
-    /// <summary>The stock title bar is light on a dark window; ask DWM for the dark one.</summary>
+    /// <summary>The stock title bar is light on a dark window; ask DWM for the one that matches.</summary>
     protected override void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
-        try
-        {
-            var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
-            int on = 1;
-            DwmSetWindowAttribute(hwnd, 20 /* DWMWA_USE_IMMERSIVE_DARK_MODE */, ref on, sizeof(int));
-        }
-        catch { }
+        Win32.SetDarkTitleBar(this, !Theme.IsLight(_panel.Prefs.Theme));
     }
-
-    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
-    private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
 
     // ---------------- typed field helpers ----------------
 
@@ -1330,6 +1325,26 @@ public partial class SettingsWindow : Window
     }
 
     private void DataFolder_Click(object sender, RoutedEventArgs e) => OpenFolder(AppData.Dir);
+
+    internal const string ProjectUrl = "https://github.com/luuucciiffeerr/Amberpane";
+    internal const string NectarForkUrl = "https://github.com/luuucciiffeerr/nectarlink";
+
+    /// <summary>
+    /// Opens a link, except in demo and safe mode, which promise no side effects at all -
+    /// the same rule the panel's NectarLink button follows.
+    /// </summary>
+    private void OpenUrl(string url)
+    {
+        if (App.NetworkOff) { SetStatus("Demo/safe mode: not opening a browser."); return; }
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Could not open the browser: " + ex.Message);
+        }
+    }
 
     private void Done_Click(object sender, RoutedEventArgs e) => Close();
 }

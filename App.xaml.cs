@@ -230,7 +230,10 @@ public partial class App : System.Windows.Application
 
             _tray = new WinForms.NotifyIcon
             {
-                Icon = System.Drawing.SystemIcons.Application,
+                // The executable's own icon, so the tray can never show a different mark
+                // from the window and the shortcut. ExtractAssociatedIcon reads it from the
+                // file that is running, which also works for the single-file package.
+                Icon = TrayIcon(),
                 Visible = true,
                 Text = "Amberpane - phone + PC desktop monitor",
             };
@@ -338,6 +341,35 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>
+    /// The tray icon: the running executable's own icon, so the tray, the windows and the
+    /// Start Menu shortcut can never disagree about what this app looks like. Falls back to
+    /// the packaged icon and then to the stock one rather than throwing - a tray that
+    /// disappears because of an icon would be a worse bug than a generic tray.
+    /// </summary>
+    private static System.Drawing.Icon TrayIcon()
+    {
+        try
+        {
+            var path = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(path))
+            {
+                var fromExe = System.Drawing.Icon.ExtractAssociatedIcon(path);
+                if (fromExe is not null) return fromExe;
+            }
+        }
+        catch (Exception ex) { Log.Write("tray icon from exe: " + ex.Message); }
+
+        try
+        {
+            var stream = GetResourceStream(new Uri("pack://application:,,,/assets/icon/amberpane.ico"))?.Stream;
+            if (stream is not null) return new System.Drawing.Icon(stream);
+        }
+        catch (Exception ex) { Log.Write("tray icon from resource: " + ex.Message); }
+
+        return System.Drawing.SystemIcons.Application;
+    }
+
+    /// <summary>
     /// Opens the to-do panel. One window however it was asked for: the header button, the
     /// tray, or the settings page. It edits the tool's own file, so there is no service to
     /// start and closing it loses nothing.
@@ -349,7 +381,7 @@ public partial class App : System.Windows.Application
             _todo.Activate();
             return;
         }
-        _todo = new TodoWindow();
+        _todo = new TodoWindow { DarkChrome = !Theme.IsLight(_main?.Prefs?.Theme ?? Theme.Dark) };
         _todo.Closed += (_, _) => _todo = null;
         _todo.Show();
     }

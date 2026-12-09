@@ -24,6 +24,19 @@ public partial class TodoWindow : Window
     private string _search = "";
     private TodoItem? _editing;
 
+    /// <summary>
+    /// True when the panel is on the dark palette, so the title bar matches the window under
+    /// it. Set by whoever opens the window; it defaults to dark, which is the shipped theme.
+    /// </summary>
+    internal bool DarkChrome { get; set; } = true;
+
+    /// <summary>The stock title bar is light on a dark window; ask DWM for the one that matches.</summary>
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        Win32.SetDarkTitleBar(this, DarkChrome);
+    }
+
     public TodoWindow()
     {
         InitializeComponent();
