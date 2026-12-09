@@ -5,6 +5,11 @@ uses Semantic Versioning once it ships.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-09
+
+The first release: the panel as it is used every day, published so it can be installed without
+building it.
+
 ### Added
 - An application icon, drawn from the panel's own mark (`tools/icon/build-icon.ps1`): the
   executable, all three windows, the tray and the installer now share one identity instead of
