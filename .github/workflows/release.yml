@@ -72,11 +72,27 @@ jobs:
           } | Set-Content SHA256SUMS.txt -Encoding ASCII
           Get-Content SHA256SUMS.txt
 
+      - name: Release notes from the changelog
+        shell: pwsh
+        run: |
+          # The body is the section for this version, not the whole file (which would open
+          # with "# Changelog" and an empty Unreleased heading).
+          $v = "${{ steps.v.outputs.version }}"
+          $out = New-Object System.Collections.Generic.List[string]
+          $inside = $false
+          foreach ($line in (Get-Content CHANGELOG.md)) {
+            if ($line -match ('^## \[?v?' + [regex]::Escape($v) + '\]?(\s|$)')) { $inside = $true; continue }
+            if ($inside -and $line -match '^## ') { break }
+            if ($inside) { $out.Add($line) }
+          }
+          if ($out.Count -eq 0) { $out.Add("Amberpane $v") }
+          $out | Set-Content release-notes.md -Encoding UTF8
+          Get-Content release-notes.md | Select-Object -First 4
+
       - name: Publish the release
         uses: softprops/action-gh-release@v2
         with:
           files: |
             Amberpane-*.zip
             SHA256SUMS.txt
-          generate_release_notes: true
-          body_path: CHANGELOG.md
+          body_path: release-notes.md

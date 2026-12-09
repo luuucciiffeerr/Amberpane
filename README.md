@@ -12,10 +12,12 @@ weather, exchange rates, now-playing media and (optionally) Claude usage. It fil
 monitor's work area, sits **behind** normal windows, never takes focus, and never covers the
 taskbar or a dock.
 
-> **Status: source published, pre-1.0.** No release has been published yet. The build below
-> takes a couple of minutes, and `tools/build-installer.ps1` turns it into a one-click MSI.
-> The panel is in daily use on the machine it was written on, which is why the rough edges are
-> named in the docs instead of being hidden.
+> **Status: 0.1.0 is published.** Download `Amberpane-0.1.0-win-x64.zip` from the
+> [releases page](https://github.com/luuucciiffeerr/Amberpane/releases/latest), unzip it
+> anywhere and run `Amberpane.exe` - the build is self-contained, so no .NET runtime is
+> needed. Or build it yourself in a couple of minutes; `tools/build-installer.ps1` turns it
+> into a one-click MSI. The panel is in daily use on the machine it was written on, which is
+> why the rough edges are named in the docs instead of being hidden.
 
 ![Amberpane in demo mode](docs/demo.png)
 

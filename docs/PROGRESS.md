@@ -43,7 +43,12 @@ workflow names the failing test in a run annotation instead of only printing cou
 Verified: 283 tests, 0 warnings, format/scrub/notices/links clean, ui-smoke 0 failed / 1
 skipped / 86 passed, e2e-behind 10/10, MSI payload hash identical, CI green.
 
-Next: the owner's go to publish a `v0.1.0` release (tag + binaries).
+Then the owner's go: **v0.1.0 is tagged and published** - two zips and `SHA256SUMS.txt`, built
+from the tag by `release.yml`. The last fix before it was the header: a canvas preset's rows
+are measured from the top of the panel, but the header is drawn in front of the canvas, so
+Compact's first row (y=34) started six pixels inside the header (14..40) and cut through the
+app name. The canvas now moves down by exactly enough to clear it, and no further than the
+slack at the bottom.
 
 ## 2026-12-09 - The first of the visual half: content opacity, the font, and steady digits
 

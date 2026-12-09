@@ -209,7 +209,17 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
 
 **Published on 2026-12-09 with the owner's explicit go:** the repository is public at
 [github.com/luuucciiffeerr/Amberpane](https://github.com/luuucciiffeerr/Amberpane), MIT, and
-his own panel now runs this build (D19). What was published: source only - **no release, no
-tag, no binaries, and nothing posted to the NectarLink project** (the two drafts in
-`private/DRAFTS.md` are still unposted, and posting them is a separate decision).
-dependency update PRs from dependabot are open and green; merging them is the owner's call.
+his own panel now runs this build (D19).
+
+**v0.1.0 is the first release** (2026-12-09). The tag `v0.1.0` follows
+`.github/workflows/release.yml`: it builds and tests from the tag on a hosted runner and
+attaches three files - `Amberpane-0.1.0-win-x64.zip` (self-contained, 74.7 MB),
+`Amberpane-0.1.0-win-x64-framework.zip` (6.6 MB, needs the .NET 10 desktop runtime) and
+`SHA256SUMS.txt`. `tools/package-release.ps1` and `tools/build-installer.ps1` produce the same
+binaries locally, which is how the MSI is made: `installer/Amberpane-SetupFiles/Amberpane.msi`
+is **not** attached to the release, because Advanced Installer is commercial and a hosted
+runner cannot build it - attaching it is a manual drag onto the release page.
+
+Still true and unchanged: **nothing has been posted to the NectarLink project** (the two
+drafts in `private/DRAFTS.md` are unposted, and posting them is a separate decision). The
+dependency-update PRs from dependabot are open and green; merging them is the owner's call.
