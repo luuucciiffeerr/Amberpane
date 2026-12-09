@@ -877,9 +877,14 @@
                phone, in plain language, with a button that fixes or explains each line -->
 
         </Grid>
-          <!-- in-panel add-site dialog -->
-          <Grid x:Name="addSiteOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="6" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="21">
-            <Border VerticalAlignment="Center" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
+          <!-- In-panel dialogs. They fill the body grid so the backdrop dims the whole panel,
+               and the card itself is anchored to the right edge at a fixed width, so it reads
+               as the right rail expanding. Without the fixed width a Border stretches to the
+               panel's width and the content lands at the far left, over the phone column -
+               that was the "profiles open on the left side" bug. -->
+          <Grid x:Name="addSiteOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="21">
+            <Border VerticalAlignment="Top" HorizontalAlignment="Right" Width="420" Margin="6"
+                    Background="{DynamicResource CardAltBrush}" CornerRadius="14"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="14,12">
               <StackPanel>
                 <TextBlock Text="Add a site" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,9"/>
@@ -900,8 +905,9 @@
             </Border>
           </Grid>
           <!-- in-panel claude-monitor settings -->
-          <Grid x:Name="claudeOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="6" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="22">
-            <Border VerticalAlignment="Center" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
+          <Grid x:Name="claudeOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="22">
+            <Border VerticalAlignment="Top" HorizontalAlignment="Right" Width="460" Margin="6"
+                    Background="{DynamicResource CardAltBrush}" CornerRadius="14"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="14,12">
               <StackPanel>
                 <TextBlock Text="Claude monitor server" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}" Margin="0,0,0,9"/>
@@ -922,9 +928,9 @@
               </StackPanel>
             </Border>
           </Grid>
-          <Grid x:Name="connectOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="6" Grid.RowSpan="3" Background="#E60A1108"
+          <Grid x:Name="connectOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Background="#E60A1108"
                 Visibility="Collapsed" Panel.ZIndex="70">
-            <Border VerticalAlignment="Center" HorizontalAlignment="Center" Width="540"
+            <Border VerticalAlignment="Top" HorizontalAlignment="Right" Width="540" Margin="6"
                     MaxHeight="660" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="18,16">
               <Grid>
@@ -964,9 +970,11 @@
               </Grid>
             </Border>
           </Grid>
-          <!-- in-panel profile menu (no separate window / popup) -->
-          <Grid x:Name="profileOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="6" Grid.RowSpan="3" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="20">
-            <Border VerticalAlignment="Top" Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
+          <!-- in-panel profile menu (no separate window / popup): a centred card, the same
+               treatment the connection checklist gets, so it cannot cover the phone column -->
+          <Grid x:Name="profileOverlay" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Background="#E60A1108" Visibility="Collapsed" Panel.ZIndex="20">
+            <Border VerticalAlignment="Top" HorizontalAlignment="Right" Width="430" MaxHeight="600"
+                    Margin="6" Background="{DynamicResource CardAltBrush}" CornerRadius="14"
                     BorderBrush="{DynamicResource LineBrush}" BorderThickness="1" Padding="12,10">
               <Grid>
                 <Grid.RowDefinitions>
@@ -981,7 +989,9 @@
                   <TextBlock x:Name="profileTitle" Text="Open in profile" FontSize="11" FontWeight="SemiBold"
                              Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center"/>
                   <Button Grid.Column="1" Content="&#xE711;" FontFamily="{StaticResource IconFont}" Click="ProfileClose_Click"
-                          Style="{StaticResource MiniButton}" Padding="7,2" Margin="0"/>
+                          Style="{StaticResource MiniButton}" Padding="7,2" Margin="0"
+                          AutomationProperties.Name="Close the profile menu"
+                          ToolTip="Close"/>
                 </Grid>
                 <ScrollViewer Grid.Row="1" MaxHeight="560" VerticalScrollBarVisibility="Auto" Margin="0,8,0,0">
                   <StackPanel x:Name="profileList"/>

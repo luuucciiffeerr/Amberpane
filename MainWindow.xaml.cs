@@ -1455,6 +1455,9 @@ public partial class MainWindow : Window
         SetActStatus("Sending " + setting + "...");
         var r = await Nectar.AgentWithConfirmationAsync("phone.settings_set", args, s => Ui(() => SetActStatus(s)), Cts.Token);
         SetActStatus(r.Ok ? "Done - " + setting : r.Explain);
+        // One log line per tap: the status line is transient, the log is how a "the button
+        // did nothing" report can be answered later.
+        Log.Event("phone", setting + " -> " + (r.Ok ? "ok" : r.Code + " (" + r.Explain + ")"));
         if (r.Ok) Wake();
     }
 

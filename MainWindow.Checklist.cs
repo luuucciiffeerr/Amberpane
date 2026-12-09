@@ -128,6 +128,7 @@ public partial class MainWindow
 
     private static void OpenNectarReleases()
     {
+        if (App.NetworkOff) return;   // demo/safe mode: never open a browser
         try
         {
             Process.Start(new ProcessStartInfo("https://github.com/thtbee/nectarlink/releases")

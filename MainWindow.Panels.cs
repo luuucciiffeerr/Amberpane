@@ -2214,14 +2214,20 @@ public partial class MainWindow
             SetActStatus("Clearing " + (done + 1) + " of " + items.Count + "...");
             var args = new Dictionary<string, object?> { ["device"] = n.DeviceId, ["key"] = n.Key };
             var r = await Nectar.AgentWithConfirmationAsync("notification.dismiss", args, s => Ui(() => SetActStatus(s)), Cts.Token);
-            if (!r.Ok && r.Code is "SCOPE_DENIED" or "READ_ONLY")
+            // Every failure has to stop the loop. Counting a failed dismissal as "cleared"
+            // used to print "Cleared 2 notifications." when the phone had not been touched.
+            if (!r.Ok)
             {
-                SetActStatus("Cannot clear: " + r.Explain);
+                SetActStatus(done == 0
+                    ? "Could not clear: " + r.Explain
+                    : "Cleared " + done + " of " + items.Count + ", then: " + r.Explain);
+                Log.Event("notif", "clear all stopped at " + (done + 1) + "/" + items.Count + " -> " + r.Code);
                 return;
             }
             done++;
         }
         SetActStatus("Cleared " + done + " notifications.");
+        Log.Event("notif", "clear all -> cleared " + done);
         Wake();
     }
 

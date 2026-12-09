@@ -61,6 +61,19 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       the wrong reason.*
 - [x] **`docs/MANUAL_QA.md`** - the owner's checks, including the earbuds, the four form
       factors and the settings actions.
+- [x] **Every control on every surface is driven** - `tools/ui-smoke.ps1` walks the panel,
+      all 13 Settings pages, the To-do window and the four in-panel overlays in a throwaway
+      profile (`--fresh-profile --demo --nectar-dir --todo-file`, with the real prefs.json
+      and real to-do file hashed before and after), asserts that each control is reachable
+      and that each flow leaves an observable result, and fails on a control that swallows a
+      click. It found three real defects on its first pass, all fixed: the profile menu's
+      close button had no accessible name, "Clear all" said "Cleared 2 notifications." when
+      every dismissal had failed, and the phone toggles left no trace in the log. The four
+      in-panel overlays now all expand from the right rail - a centred version had put them
+      over the phone column, and the test asserts `left edge > panel midpoint` for each.
+      Last run: **0 failed, 1 skipped, 82 passed** (the skip is the chat Reply composer,
+      which the demo data does not build). The plan it implements is
+      `docs/UI-TEST-PLAN.md`.
 
 ## Mostly done
 

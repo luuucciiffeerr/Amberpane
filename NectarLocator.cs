@@ -162,6 +162,15 @@ internal static class NectarLocator
     /// <summary>Opens NectarLink, or brings the running window to the front.</summary>
     public static bool Open(out string message)
     {
+        // Demo and safe mode promise no external side effects. Opening (or focusing) another
+        // application is exactly that, so report instead of doing it - which also keeps the
+        // automated UI test from launching the owner's real NectarLink.
+        if (App.NetworkOff)
+        {
+            message = "Demo/safe mode: not opening NectarLink.";
+            return false;
+        }
+
         var running = Process.GetProcessesByName(ProcessName).FirstOrDefault();
         if (running is not null)
         {
