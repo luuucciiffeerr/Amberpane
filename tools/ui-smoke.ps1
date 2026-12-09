@@ -650,6 +650,20 @@ $pr = $script:PanelRect
             Assert 'theme switches back to dark' ($t -eq 'dark') ('Theme=' + $t)
         }
         Assert 'settings survives the deep pass' ((MainWindow $script:AppPid 'Amberpane settings') -ne $null)
+        # The background mode is a Choice, so its segments are reachable by name and the
+        # round trip is checkable in the isolated prefs file.
+        $deep = FirstBy $sw 'Deep' 'RadioButton'
+        Assert 'background control present' ($deep -ne $null)
+        if ($deep) {
+            [void](InvokeEl $deep); Start-Sleep -Milliseconds 900
+            $bg = (Get-Content (Join-Path $profileDir 'prefs.json') -Raw | ConvertFrom-Json).Appearance.Background
+            Assert 'background switches to deep' ($bg -eq 'deep') ('Background=' + $bg)
+            $wash = FirstBy $sw 'Wash' 'RadioButton'
+            if ($wash) { [void](InvokeEl $wash); Start-Sleep -Milliseconds 900 }
+            $bg = (Get-Content (Join-Path $profileDir 'prefs.json') -Raw | ConvertFrom-Json).Appearance.Background
+            Assert 'background switches back to wash' ($bg -eq 'wash') ('Background=' + $bg)
+        }
+        Assert 'settings survives the background change' ((MainWindow $script:AppPid 'Amberpane settings') -ne $null)
         [void](InvokeEl (ById $sw 'btnDone'))
         Start-Sleep -Milliseconds 700
         Assert 'settings closes after the deep pass' ((MainWindow $script:AppPid 'Amberpane settings') -eq $null)

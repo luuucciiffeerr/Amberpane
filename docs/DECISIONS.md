@@ -384,3 +384,22 @@ against the window's own background. The window stays opaque and ordinary, so no
 "behind every other window" changes, screenshots keep working, and the control still does
 what someone asks for late at night: a quieter panel. The desktop does not show through, and
 the help text says so rather than letting people expect glass.
+
+## D25 - The look knobs are paint and geometry, never a different window (2026-12-09)
+
+The settings matrix asks for backgrounds, density and a UI scale. The first two are paint and
+one shared number; the last two would change the window itself, and that is where the panel's
+promises live.
+
+**Chosen:** three background paints (`wash`, `flat`, `deep`) built from the live palette, and
+one card corner radius (6 to 20) set as the `CardCorner` resource every card reads. Both are
+pure functions of (mode, colours) in `PanelBackground`, so the picture is asserted in a test
+instead of eyeballed on one monitor, and both repaint live without touching the window - D20
+and D24 stay true.
+
+**Not shipped, and this is the decision:** *density* and *UI scale*. The panel is a fixed-size
+wallpaper whose card rectangles come from the preset table and are asserted against it; density
+would move two 16 px gutters and nothing else, and a scale transform would either letterbox the
+preset or clip it, at exactly the sizes the layout was measured at. A knob that can only make
+things worse is not a feature. If a smaller panel is wanted, that is the form factors (Island,
+Dock, Compact) and the size settings, which already exist and are tested.

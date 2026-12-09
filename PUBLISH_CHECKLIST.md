@@ -84,7 +84,7 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       sampler and the process pass. `tools/e2e-zero-requests.ps1` proves it from outside -
       all 18 widgets off means **0 HTTP requests** to NectarLink, defaults means 8, so the
       zero is the gate and not a broken probe.
-- [~] **Settings window** - search, revert (per row and whole window), export/import,
+- [x] **Settings window** - search, revert (per row and whole window), export/import,
       live apply, and the Motion, Shortcuts and Advanced pages are in; both parity tests
       are green: docs-to-model, and model-to-control (`SettingsUiParityTests` reflects
       every settable key and fails if the settings window does not reference it, with each
@@ -93,9 +93,15 @@ Legend: **[x]** done and verified · **[~]** mostly done, the gap is named · **
       item count and poll seconds, process refresh and icons, metric sample period, weather
       and rates refresh, plus the cat and privacy rows. Every one of them drives the code
       that uses it, and each is clamped so a hand-edited file cannot spin a timer
-      (`PrefClampTests`, 19 tests). *Gap: the purely visual half of 9.3 - themes and
-      backgrounds, density, font and UI scale - which needs a light theme and a reflow pass
-      rather than rows over existing behaviour.*
+      (`PrefClampTests`, 19 tests). The purely visual half is in as well: the
+      light/dark/system theme, the background paint (wash, flat, deep) and the shared card
+      corner radius join the font stack, tabular figures, content opacity and the accent
+      colours. The look knobs are pure functions of (mode, colours) in `PanelBackground`, so
+      they are asserted in `AppearanceLookTests` (21 tests) rather than eyeballed, and the
+      round trip is driven end to end by the UI smoke test (it switches Background to deep
+      and back and checks the isolated prefs both times). *Density and UI scale are
+      deliberately not shipped - a fixed-size wallpaper has nothing to redistribute and a
+      scale transform would clip or letterbox the measured presets. The reasoning is D25.*
 - [~] **"Open NectarLink"** - located by process, registry, shortcut or install folder,
       launched or focused, honest when not installed; a button on the panel, an entry in the
       tray, and a global hotkey of its own (empty by default, refused with a message rather

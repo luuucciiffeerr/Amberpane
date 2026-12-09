@@ -420,11 +420,9 @@ public partial class MainWindow
         // logo tile), so the live accent is the fill colour, not the text colour.
         if (!AccentLive.IsFrozen) AccentLive.Color = accentFill;
 
-        var brush = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 1) };
-        brush.GradientStops.Add(new GradientStop(bg, 0));
-        brush.GradientStops.Add(new GradientStop(Mix(bg, accent, 0.12), 0.55));
-        brush.GradientStops.Add(new GradientStop(bg, 1));
-        rootBorder.Background = brush;
+        _bgColor = bg;
+        _accentColor = accent;
+        ApplySurfaceLook();
 
         // The sheen band is white in the XAML gradient; tint it from the accent, and the
         // second band from the second accent.
@@ -466,8 +464,7 @@ public partial class MainWindow
     private static Color FromHsl(double h, double s, double l, byte a = 255) =>
         Hsl.FromHsl(h, s, l, a);
 
-    private static Color Mix(Color a, Color b, double t)
-        => Color.FromRgb((byte)(a.R + (b.R - a.R) * t), (byte)(a.G + (b.G - a.G) * t), (byte)(a.B + (b.B - a.B) * t));
+    private static Color Mix(Color a, Color b, double t) => PanelBackground.Mix(a, b, t);
 
     private static readonly string[] AnimatedPalette =
     {
@@ -571,6 +568,31 @@ public partial class MainWindow
         Typography.SetNumeralAlignment(rootBorder, appearance.TabularNumbers
             ? FontNumeralAlignment.Tabular
             : FontNumeralAlignment.Normal);
+
+        // The background paint and the card radius are part of the same "look" group, so a
+        // change to either repaints at once rather than at the next theme switch.
+        ApplySurfaceLook();
+    }
+
+    // The last palette colours, kept so the background can be repainted on its own (the
+    // Background setting changes paint, not palette).
+    private Color _bgColor = Colors.Black;
+    private Color _accentColor = Colors.White;
+
+    /// <summary>
+    /// Paints the root border with the chosen background and sets the one card radius.
+    /// Called from the palette pass (theme, accent) and from <see cref="ApplyAppearance"/>
+    /// (the Background and Card corner settings), so both stay live.
+    /// </summary>
+    private void ApplySurfaceLook()
+    {
+        rootBorder.Background = PanelBackground.Build(
+            Prefs.Appearance.EffectiveBackground, _bgColor, _accentColor, _lightTheme);
+
+        double radius = Prefs.Appearance.EffectiveCardRadius;
+        if (Application.Current.Resources["CardCorner"] is CornerRadius existing
+            && Math.Abs(existing.TopLeft - radius) < 0.01) return;
+        Application.Current.Resources["CardCorner"] = new CornerRadius(radius);
     }
 
     /// <summary>

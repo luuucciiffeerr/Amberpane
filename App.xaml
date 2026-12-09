@@ -35,11 +35,13 @@
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
 
     <!-- ============ cards ============ -->
+    <!-- One radius for every card, set from code so the Appearance page can move it. -->
+    <CornerRadius x:Key="CardCorner">14</CornerRadius>
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
       <Setter Property="BorderBrush" Value="{DynamicResource LineSoftBrush}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="14"/>
+      <Setter Property="CornerRadius" Value="{DynamicResource CardCorner}"/>
       <Setter Property="Padding" Value="14"/>
     </Style>
 

@@ -396,6 +396,29 @@ public partial class SettingsWindow : Window
                     "0.55 to 1. Fades the panel's contents towards its own background: a quiet night panel. It is not window transparency - that would need a layered window and would disturb the panel staying behind other apps.",
                     () => _panel.Prefs.Appearance.ContentOpacity,
                     v => { _panel.Prefs.Appearance.ContentOpacity = Math.Clamp(v, 0.55, 1.0); _panel.ApplyAppearance(); }),
+                Choice("Background",
+                    "What is painted behind the cards. Wash is the shipped diagonal tint from the accent, Flat is one plain colour, Deep pools the light in the middle and lets the corners fall away. All three are paint, not transparency.",
+                    new[] { "Wash", "Flat", "Deep" },
+                    () => _panel.Prefs.Appearance.EffectiveBackground switch
+                    {
+                        PanelBackground.Flat => "Flat",
+                        PanelBackground.Deep => "Deep",
+                        _ => "Wash",
+                    },
+                    v =>
+                    {
+                        _panel.Prefs.Appearance.Background = v switch
+                        {
+                            "Flat" => PanelBackground.Flat,
+                            "Deep" => PanelBackground.Deep,
+                            _ => PanelBackground.Wash,
+                        };
+                        _panel.ApplyAppearance();
+                    }),
+                Number("Card corner",
+                    "6 to 20 pixels of corner radius, shared by every card so the panel stays of a piece. It also sets the roundness of the rails and the dialogs.",
+                    () => _panel.Prefs.Appearance.EffectiveCardRadius,
+                    v => { _panel.Prefs.Appearance.CardRadius = Math.Clamp(v, PanelBackground.MinCardRadius, PanelBackground.MaxCardRadius); _panel.ApplyAppearance(); }),
                 Text("Font",
                     "Empty keeps the shipped stack (Segoe UI Variable Text, then Segoe UI). Any installed family name works; the panel falls back rather than failing.",
                     () => _panel.Prefs.Appearance.FontFamily,

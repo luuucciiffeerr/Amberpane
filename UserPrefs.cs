@@ -244,6 +244,21 @@ public class AppearancePrefs
     /// <summary>"" and anything unrecognised both mean the shipped stack, never a crash.</summary>
     public static string NormaliseFont(string? family) =>
         string.IsNullOrWhiteSpace(family) ? "" : family.Trim();
+
+    /// <summary>
+    /// wash | flat | deep: how the panel's own background is painted behind the cards.
+    /// It is paint, not transparency - see <see cref="ContentOpacity"/> for why the window
+    /// itself is never made see-through.
+    /// </summary>
+    public string Background { get; set; } = PanelBackground.Wash;
+
+    public string EffectiveBackground => PanelBackground.Normalise(Background);
+
+    /// <summary>6 to 20: the corner radius every card shares. One number, so the panel stays of a piece.</summary>
+    public double CardRadius { get; set; } = PanelBackground.DefaultCardRadius;
+
+    public double EffectiveCardRadius =>
+        Math.Clamp(CardRadius, PanelBackground.MinCardRadius, PanelBackground.MaxCardRadius);
 }
 
 /// <summary>
