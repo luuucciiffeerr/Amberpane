@@ -403,3 +403,27 @@ would move two 16 px gutters and nothing else, and a scale transform would eithe
 preset or clip it, at exactly the sizes the layout was measured at. A knob that can only make
 things worse is not a feature. If a smaller panel is wanted, that is the form factors (Island,
 Dock, Compact) and the size settings, which already exist and are tested.
+
+## D26 - ARMOURY CRATE profiles are thermal writes plus Windows power plans (2026-12-18)
+
+Three compact header buttons - **Silent**, **Performance**, **Turbo** - in the empty centre
+column, so they add no row and no vertical space. The mapping is the G713QR one measured on
+the owner's chassis with a load test: ATKACPI `DEVS(0x00120075, v)` with **2 = Silent,
+0 = Performance, 1 = Turbo**, and the matching Windows power schemes
+`64a64f24-…` / `27fa6203-…` / `6fecc5ae-…`.
+
+**Chosen:** each click sends the thermal policy through `\\.\ATKACPI` (`0x0022240C`, DEVS
+header + device/value, result 1) and activates the matching Windows plan through
+`PowerSetActiveScheme`, in that order and off the UI thread. The lit button is the profile
+whose plan is active, re-read every two seconds with `PowerGetActiveScheme`, so an outside
+switch (Fn+F5, ARMOURY CRATE) moves the highlight too; any other plan lights nothing. Demo and
+safe mode read the state truthfully but ignore clicks so a test or screenshot run can never
+change the owner's fans or plan.
+
+**Why not the service or the registry:** ARMOURY CRATE's own service protocol was not
+reversed, and writing its registry state would fight the service. A direct DEVS write changes
+the EC thermal/fan policy but not the service's UI or `ThrottleModeOnAC`; setting the plan
+ourselves keeps the owner's visible state honest. The cost is that ARMOURY CRATE's own window
+does not reflect a switch made here, and `DSTS(0x00120075)` reads a constant, so the power
+plan is the only public source of truth. On a non-ASUS PC the thermal write fails plainly and
+the toast says so instead of pretending the profile changed.

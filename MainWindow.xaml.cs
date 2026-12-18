@@ -885,6 +885,7 @@ public partial class MainWindow : Window
         UpdateMetrics();
         UpdateTables();
         InitPanels();
+        InitProfileSwitch();
     }
 
     /// <summary>The header's Settings button: the same window the tray opens.</summary>
@@ -920,6 +921,7 @@ public partial class MainWindow : Window
             Cts.Cancel();
             Wake();
             ShutdownPanels();
+            StopProfileSwitch();
             _clockTimer?.Stop(); _metricTimer?.Stop(); _procTimer?.Stop();
             MetricsSys.Dispose();
             Nectar.Dispose();

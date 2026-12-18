@@ -458,6 +458,10 @@ public partial class MainWindow
             var c = FromHsl((h + orb.HueOffset + 360) % 360, 0.72, light ? 0.72 : 0.56);
             orb.Shape.Fill = RadialGlow(c, orb.Alpha * orbScale);
         }
+
+        // The profile pills carry local brushes (TintPill), so a theme or accent change
+        // has to re-tint them here rather than relying on DynamicResource.
+        RepaintProfileSwitch();
     }
 
     private static RadialGradientBrush RadialGlow(Color c, double alpha)

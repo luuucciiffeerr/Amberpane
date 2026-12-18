@@ -3,6 +3,38 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-18 - ARMOURY CRATE profile buttons in the header
+
+The owner asked for three compact buttons - Silent, Performance, Turbo - that show the active
+ARMOURY CRATE profile and switch it on click. They sit as a segmented strip (`ProfileButton`,
+10.5 px, 10,2 padding) in the empty centre column of `panelHeader`, so no row was added and no
+card moved. The active pill takes the accent fill with dark ink; the others sit on the chip
+surface with dim text, and all three carry `AutomationProperties.ItemStatus` (`Active`).
+
+**Hardware path.** `ArmouryProfiles` (`ArmouryProfiles.cs`) is the single place holding the
+G713QR mapping verified earlier with a 16-thread load test: `DEVS(0x00120075, 2/0/1)` for
+Silent/Performance/Turbo plus the matching Windows power scheme
+(`64a64f24…`, `27fa6203…`, `6fecc5ae…`). `ArmouryHardware` opens `\\.\ATKACPI`
+for each write (`0x0022240C`, result 1) and uses powrprof `PowerSetActiveScheme` /
+`PowerGetActiveScheme`; `ArmouryProfileSwitcher` owns the order (thermal, then plan).
+`MainWindow.Profile.cs` runs a click off the dispatcher, logs `[profile] Silent thermal=ok
+scheme=ok active=Silent`, toasts any half-failure, ignores clicks in demo/safe mode, and
+polls the active scheme every 2 s so outside switches redraw the highlight. Theme changes
+re-tint the local pill brushes through `RepaintProfileSwitch`.
+
+**Verified:** 295 tests (10 new in `ArmouryProfileTests`, fake hardware only), build 0
+warnings, `dotnet format --verify-no-changes`, scrub, notices and links clean. `ui-smoke`
+passed 0 failed / 1 skipped / 86 passed (the leftover sweep invokes the three buttons in demo;
+they are ignored and the real prefs hash is unchanged). `e2e-behind` passed 12/12 with the
+OpenCode window temporarily moved off monitor 2 - it covered the panel's left half and was
+correctly staying in front of the panel, so the real-click checks failed for an environmental
+reason until it was moved. On the live personal build, invoking Silent changed the active
+scheme to `64a64f24…` with the highlight on Silent; Turbo restored `6fecc5ae…` with the
+highlight on Turbo; `prefs.json` stayed at SHA-256 `9C7471D5…`.
+
+**Next:** owner's visual check of the strip in Compact/Classic, and the pending reboot for
+the 12 GiB fixed pagefile.
+
 ## 2026-12-09 - The first reboot after the release: a green panel, and a checklist
 
 The owner restarted Windows and reported that an old version had booted: the panel was green,

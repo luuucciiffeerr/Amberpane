@@ -111,6 +111,17 @@
       <Setter Property="Margin" Value="0,0,5,0"/>
     </Style>
 
+    <!-- The three ARMOURY CRATE profile pills in the header: tighter than MiniButton
+         and packed as one segmented strip. The lit one gets the accent fill in code;
+         the idle ones sit on the chip surface, so the strip reads as one control. -->
+    <Style x:Key="ProfileButton" TargetType="Button" BasedOn="{StaticResource PillButton}">
+      <Setter Property="Padding" Value="10,2"/>
+      <Setter Property="FontSize" Value="10.5"/>
+      <Setter Property="FontWeight" Value="Medium"/>
+      <Setter Property="Margin" Value="0"/>
+      <Setter Property="MinHeight" Value="0"/>
+    </Style>
+
     <Style x:Key="InputBox" TargetType="TextBox">
       <Setter Property="Background" Value="{DynamicResource BgBrush}"/>
       <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>

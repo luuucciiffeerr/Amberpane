@@ -91,6 +91,8 @@ Each flow is a script with an explicit expectation.
 2. **To-do** opens `Amberpane to-do`; type a task, **Add**, assert it appears in the list;
    tick it complete, assert the tick stuck; delete it, assert the list is back; **Close**.
 3. **NectarLink** does not crash and leaves a status line (open or toast).
+3a. **ARMOURY CRATE profiles** Silent / Performance / Turbo are present, at most one is
+   `Active`, and a demo click is logged as ignored without changing the highlight.
 
 **Phone card**
 4. Wi-Fi, Bluetooth, DND, Ringer, Torch: click each, assert its state flips, click again,
