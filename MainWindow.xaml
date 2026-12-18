@@ -68,24 +68,6 @@
             <TextBlock Text="DEMO" FontSize="9" FontWeight="Bold" Foreground="#FF1A1400"/>
           </Border>
         </StackPanel>
-        <!-- ARMOURY CRATE profile switch: the empty centre column carries the three
-             modes as a compact strip. The lit pill is the active Windows power plan;
-             Profile_Click switches the thermal policy and that plan together. -->
-        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center"
-                    VerticalAlignment="Center" Margin="12,0">
-          <Button x:Name="btnProfileSilent" Style="{StaticResource ProfileButton}"
-                  Content="Silent" Tag="Silent" Click="Profile_Click"
-                  ToolTip="Silent: quieter fans, lower CPU power. Switches the ARMOURY CRATE thermal profile and Windows power plan."
-                  AutomationProperties.Name="Silent profile"/>
-          <Button x:Name="btnProfilePerformance" Style="{StaticResource ProfileButton}"
-                  Content="Performance" Tag="Performance" Click="Profile_Click" Margin="3,0,0,0"
-                  ToolTip="Performance: balanced fans and CPU power. Switches the ARMOURY CRATE thermal profile and Windows power plan."
-                  AutomationProperties.Name="Performance profile"/>
-          <Button x:Name="btnProfileTurbo" Style="{StaticResource ProfileButton}"
-                  Content="Turbo" Tag="Turbo" Click="Profile_Click" Margin="3,0,0,0"
-                  ToolTip="Turbo: maximum fans and CPU power. Switches the ARMOURY CRATE thermal profile and Windows power plan."
-                  AutomationProperties.Name="Turbo profile"/>
-        </StackPanel>
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
           <TextBlock x:Name="txtToast" Text="" FontSize="10.5" Foreground="{DynamicResource WarnTextBrush}"
                      VerticalAlignment="Center" Margin="0,0,12,0" MaxWidth="420"
@@ -737,10 +719,10 @@
              (330 -> 226), because the canvas has no slack left to grow into. -->
         <Grid x:Name="rightCol" Grid.Column="4">
           <Grid.RowDefinitions>
-            <!-- battery is one line and a hairline bar: it only has to say how the PC is
-                 doing, so it gives its height back to the cards that have something to say -->
-            <RowDefinition Height="74"/>
-            <RowDefinition Height="238"/>
+            <!-- battery is its line, bar and the compact ARMOURY CRATE strip under it;
+                 the launcher gives up the 32 px the strip needs so nothing below moves -->
+            <RowDefinition Height="106"/>
+            <RowDefinition Height="206"/>
             <!-- pinned apps takes exactly what it needs and grows as more are pinned -->
             <RowDefinition Height="Auto"/>
             <!-- Claude usage takes the leftover height rather than leaving a blank gap in the
@@ -753,6 +735,7 @@
           <Border x:Name="cardBattery" Grid.Row="0" Style="{StaticResource Card}" Padding="13,9" Margin="0,0,0,12">
             <Grid>
               <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -777,6 +760,23 @@
                 <Border x:Name="batteryFill" Grid.Column="0" Background="{DynamicResource AccentFillBrush}" CornerRadius="3"/>
                 <Border Grid.Column="1" Background="{DynamicResource ChipBrush}" CornerRadius="3"/>
               </Grid>
+              <!-- ARMOURY CRATE profile switch, directly under the battery indicator.
+                   The lit pill is the active Windows power plan; Profile_Click switches
+                   the thermal policy and that plan together. -->
+              <WrapPanel Grid.Row="3" Orientation="Horizontal" Margin="0,5,0,0">
+                <Button x:Name="btnProfileSilent" Style="{StaticResource ProfileButton}"
+                        Content="Silent" Tag="Silent" Click="Profile_Click" Margin="0,0,3,0"
+                        ToolTip="Silent: quieter fans, lower CPU power. Switches the ARMOURY CRATE thermal profile and Windows power plan."
+                        AutomationProperties.Name="Silent profile"/>
+                <Button x:Name="btnProfilePerformance" Style="{StaticResource ProfileButton}"
+                        Content="Performance" Tag="Performance" Click="Profile_Click" Margin="0,0,3,0"
+                        ToolTip="Performance: balanced fans and CPU power. Switches the ARMOURY CRATE thermal profile and Windows power plan."
+                        AutomationProperties.Name="Performance profile"/>
+                <Button x:Name="btnProfileTurbo" Style="{StaticResource ProfileButton}"
+                        Content="Turbo" Tag="Turbo" Click="Profile_Click"
+                        ToolTip="Turbo: maximum fans and CPU power. Switches the ARMOURY CRATE thermal profile and Windows power plan."
+                        AutomationProperties.Name="Turbo profile"/>
+              </WrapPanel>
             </Grid>
           </Border>
 

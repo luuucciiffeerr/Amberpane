@@ -65,8 +65,8 @@ public static class LayoutPresets
         // remainder. Pinned apps and Claude split one flexible row between them, so these two
         // rectangles are what they measure with nothing pinned and no accounts reported; they
         // are the only seeds that cannot match the grid exactly, and that is deliberate.
-        ("pc-battery", 1282, 52, 300, 62),
-        ("launcher-profiles", 1282, 126, 300, 238),
+        ("pc-battery", 1282, 52, 300, 94),
+        ("launcher-profiles", 1282, 158, 300, 206),
         ("pinned-apps", 1282, 364, 300, 63),
         ("ai-usage", 1282, 439, 300, 213),
         ("earbuds", 1282, 664, 300, 148));

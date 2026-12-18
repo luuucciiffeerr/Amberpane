@@ -3,13 +3,17 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
-## 2026-12-18 - ARMOURY CRATE profile buttons in the header
+## 2026-12-18 - ARMOURY CRATE profile buttons under the battery indicator
 
 The owner asked for three compact buttons - Silent, Performance, Turbo - that show the active
-ARMOURY CRATE profile and switch it on click. They sit as a segmented strip (`ProfileButton`,
-10.5 px, 10,2 padding) in the empty centre column of `panelHeader`, so no row was added and no
-card moved. The active pill takes the accent fill with dark ink; the others sit on the chip
-surface with dim text, and all three carry `AutomationProperties.ItemStatus` (`Active`).
+ARMOURY CRATE profile and switch it on click, then specified where: on the battery card,
+under the battery indicator. They sit there as a segmented strip (`ProfileButton`, 10.5 px,
+10,2 padding) in a new Auto row at the bottom of `cardBattery`. The battery's row in the
+right rail grows 74 -> 106 px and the launcher row gives up exactly that much (238 -> 206),
+so nothing below the battery moves; `ClassicRects` and the Compact preset carry the
+matching rectangles. The active pill takes the accent fill with dark ink; the others sit on
+the chip surface with dim text, and all three carry `AutomationProperties.ItemStatus`
+(`Active`).
 
 **Hardware path.** `ArmouryProfiles` (`ArmouryProfiles.cs`) is the single place holding the
 G713QR mapping verified earlier with a 16-thread load test: `DEVS(0x00120075, 2/0/1)` for
@@ -32,8 +36,8 @@ reason until it was moved. On the live personal build, invoking Silent changed t
 scheme to `64a64f24…` with the highlight on Silent; Turbo restored `6fecc5ae…` with the
 highlight on Turbo; `prefs.json` stayed at SHA-256 `9C7471D5…`.
 
-**Next:** owner's visual check of the strip in Compact/Classic, and the pending reboot for
-the 12 GiB fixed pagefile.
+**Next:** owner's visual check of the strip under the battery indicator in Compact/Classic,
+and the pending reboot for the 12 GiB fixed pagefile.
 
 ## 2026-12-09 - The first reboot after the release: a green panel, and a checklist
 

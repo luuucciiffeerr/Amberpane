@@ -9,7 +9,7 @@ using System.Windows.Threading;
 namespace Amberpane;
 
 /// <summary>
-/// The three compact ARMOURY CRATE profile buttons in the panel header. They show the
+/// The three compact ARMOURY CRATE profile buttons under the battery indicator. They show the
 /// profile whose Windows power plan is active and switch the thermal policy together with
 /// that plan; the state is re-read on a slow heartbeat so an outside switch (Fn+F5 or
 /// ARMOURY CRATE itself) moves the highlight too.
@@ -23,7 +23,7 @@ public partial class MainWindow
     private bool _profileApplying;
     private bool _profileReady;
 
-    /// <summary>Starts the highlight heartbeat; called once after the header and palette exist.</summary>
+    /// <summary>Starts the highlight heartbeat; called once after the panels and palette exist.</summary>
     private void InitProfileSwitch()
     {
         _profileReady = true;

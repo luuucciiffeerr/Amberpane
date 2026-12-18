@@ -406,8 +406,10 @@ Dock, Compact) and the size settings, which already exist and are tested.
 
 ## D26 - ARMOURY CRATE profiles are thermal writes plus Windows power plans (2026-12-18)
 
-Three compact header buttons - **Silent**, **Performance**, **Turbo** - in the empty centre
-column, so they add no row and no vertical space. The mapping is the G713QR one measured on
+Three compact buttons - **Silent**, **Performance**, **Turbo** - directly under the battery
+indicator inside the battery card, as one segmented strip. The card row grows by 32 px and the
+launcher row gives up exactly that much, so nothing below the battery moves. The mapping is
+the G713QR one measured on
 the owner's chassis with a load test: ATKACPI `DEVS(0x00120075, v)` with **2 = Silent,
 0 = Performance, 1 = Turbo**, and the matching Windows power schemes
 `64a64f24-…` / `27fa6203-…` / `6fecc5ae-…`.
