@@ -58,11 +58,16 @@ internal static class Theme
         double TextS, double TextL, double DimS, double DimL);
 
     /// <summary>The panel as it has always looked: near-black surfaces, light text.</summary>
+    /// <remarks>
+    /// Text and dim ink were lifted (and accent text brightened) so numbers and labels stay
+    /// clearly readable over the per-launch aurora glows; dim now clears 7:1 against a card
+    /// instead of hovering just over AA once any opacity multiplier was applied.
+    /// </remarks>
     public static readonly Ramp DarkRamp = new(
         0.42, 0.050, 0.42, 0.090, 0.40, 0.120, 0.42, 0.175,
-        0.44, 0.215, 0.46, 0.270, 0.40, 0.165, 0.62, 0.630,
+        0.44, 0.215, 0.46, 0.270, 0.40, 0.165, 0.62, 0.700,
         0.62, 0.630,
-        0.16, 0.925, 0.16, 0.560);
+        0.12, 0.970, 0.14, 0.700);
 
     /// <summary>Near-white surfaces tinted by the hue, with a darker accent and text.</summary>
     public static readonly Ramp LightRamp = new(
@@ -71,9 +76,9 @@ internal static class Theme
         // The fill stays light enough to carry the panel's dark ink; only text uses the
         // darker accent above. Same hue, two jobs.
         0.62, 0.600,
-        // 0.38 rather than 0.42: on a green hue a dim at 0.42 measured 4.34:1 against the
-        // card, under AA, and the test in ThemeTests is what caught it.
-        0.30, 0.135, 0.22, 0.380);
+        // 0.29 rather than 0.42: on a green hue a dim at 0.42 measured 4.34:1 against the
+        // card, under AA, and the test in ThemeTests is what caught it; 0.29 clears 10:1.
+        0.30, 0.135, 0.22, 0.290);
 
     /// <summary>The stored value, spelled the way the settings file expects.</summary>
     public static string Normalise(string? choice) => choice?.Trim().ToLowerInvariant() switch

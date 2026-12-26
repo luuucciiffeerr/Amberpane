@@ -3,6 +3,29 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-26 - Text and number readability over the pale backdrop
+
+The owner asked for the numbers and text in the UI to be more readable over the pale
+(glowing) background by raising their opacity.
+
+**Palette and surfaces:** `Theme.DarkRamp` now uses brighter primary ink (L 0.97), a much
+brighter secondary/dim ink (L 0.70, clearing 7:1 on a card instead of ~4.8:1 before any
+opacity), and a brighter accent text (L 0.70, fills unchanged). The light theme's dim ink
+also moved to L 0.29. `ApplyThemeColors` paints surfaces nearly opaque (surface 244, card
+242, cardAlt 246, chip 248, hover 250, line 205, lineSoft 190) so the aurora glows behind a
+card cannot wash the ink out; state text colours were lifted (good 0.74, warn/bad 0.70).
+`App.xaml`'s default brushes were updated to match.
+
+**Removed dimming multipliers:** every text-only `Opacity` (0.65-0.8) in `MainWindow.xaml`
+(hints, captions, status lines, music app, table hints, clock secondary date) and the three
+in `MainWindow.Panels.cs` (profile host, weather timestamps) were removed so text paints at
+full opacity; decorative/animation opacity values were left alone.
+
+**Verified:** build 0 warnings, 331 tests green (`ThemeTests` secondary-ink bar raised to
+AAA 7:1 across four hues), format and scrub clean. Published and deployed to the Startup exe;
+live screenshot confirms labels, table numbers and secondary text are clearly legible over
+the glow.
+
 ## 2026-12-26 - Animated second accent removed; random per-launch backdrop restored
 
 The owner reported the breathing second sheen (D21) as an unsmooth pale wash that made the

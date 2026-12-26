@@ -354,11 +354,11 @@
                     <Button Content="Send files" Click="Attach_Click" Style="{StaticResource MiniButton}"
                             Margin="0" Padding="9,3"/>
                     <TextBlock Grid.Column="1" Text="Browse, or drop files on this card"
-                               FontSize="9" Foreground="{DynamicResource DimBrush}" Opacity="0.75"
+                               FontSize="9" Foreground="{DynamicResource DimBrush}"
                                VerticalAlignment="Center" Margin="8,0,0,0"/>
                   </Grid>
                   <TextBlock x:Name="sendStatus" Text="" FontSize="9" Foreground="{DynamicResource DimBrush}"
-                             Opacity="0.8" Margin="1,6,0,0" TextWrapping="Wrap"/>
+                             Margin="1,6,0,0" TextWrapping="Wrap"/>
                   <!-- last two things this phone sent to the PC (timeline) -->
                   <StackPanel x:Name="recvPanel" Margin="1,8,0,0" Visibility="Collapsed">
                     <Grid Margin="0,0,0,4">
@@ -369,7 +369,7 @@
                       <TextBlock Text="FROM THIS PHONE" FontSize="8.5" FontWeight="SemiBold"
                                  Foreground="{DynamicResource DimBrush}"/>
                       <TextBlock x:Name="recvNote" Grid.Column="1" Text="" FontSize="8.5"
-                                 Foreground="{DynamicResource DimBrush}" Opacity="0.7"/>
+                                 Foreground="{DynamicResource DimBrush}"/>
                     </Grid>
                     <StackPanel x:Name="recvHost"/>
                   </StackPanel>
@@ -433,7 +433,7 @@
                 <TextBlock x:Name="timeText" Text="--:--:--" FontSize="48" FontWeight="Bold"
                            Foreground="{DynamicResource TextBrush}" FontFamily="Segoe UI Variable Display, Segoe UI"/>
                 <TextBlock x:Name="dateText" Text="" FontSize="14" Foreground="{DynamicResource DimBrush}" Margin="2,1,0,0"/>
-                <TextBlock x:Name="jalaliText" Text="" FontSize="12" Foreground="{DynamicResource DimBrush}" Opacity="0.75" Margin="2,1,0,0"/>
+                <TextBlock x:Name="jalaliText" Text="" FontSize="12" Foreground="{DynamicResource DimBrush}" Margin="2,1,0,0"/>
                 <Border Background="{DynamicResource ChipBrush}" CornerRadius="7" HorizontalAlignment="Left" Margin="2,8,0,0" Padding="8,3">
                   <TextBlock x:Name="dayText" Text="" FontSize="10" Foreground="{DynamicResource AccentBrush}"/>
                 </Border>
@@ -459,7 +459,7 @@
                           ToolTip="Album art">
                     <Grid>
                       <TextBlock x:Name="musicNote" Text="&#x266A;" FontSize="17"
-                                 Foreground="{DynamicResource DimBrush}" Opacity="0.7"
+                                 Foreground="{DynamicResource DimBrush}"
                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
                       <Image x:Name="musicArt" Stretch="UniformToFill" Visibility="Collapsed"/>
                     </Grid>
@@ -470,7 +470,7 @@
                     <TextBlock x:Name="musicArtist" Text="" FontSize="11" Foreground="{DynamicResource DimBrush}"
                                TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
                     <TextBlock x:Name="musicApp" Text="" FontSize="9" Foreground="{DynamicResource DimBrush}"
-                               Opacity="0.7" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
+                               TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
                   </StackPanel>
                   <Button x:Name="btnMusicMode" Grid.Column="2" Content="Queue" Click="MusicMode_Click"
                           Style="{StaticResource MiniButton}" VerticalAlignment="Top" Padding="8,2"/>
@@ -664,7 +664,7 @@
                 <Grid Margin="1,0,1,7">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <TextBlock Text="PROCESSES BY RAM" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="1" Text="right-click to end" FontSize="9" Foreground="{DynamicResource DimBrush}" Opacity="0.65" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Text="right-click to end" FontSize="9" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
                 </Grid>
                 <ListView x:Name="lvRam" Grid.Row="1" Background="Transparent" BorderThickness="0"
                           Foreground="{DynamicResource TextBrush}" FontSize="11.5"
@@ -710,7 +710,7 @@
                 <Grid Margin="1,0,1,7">
                   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                   <TextBlock Text="PROCESSES BY CPU" FontSize="9.5" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
-                  <TextBlock Grid.Column="1" Text="right-click to end" FontSize="9" Foreground="{DynamicResource DimBrush}" Opacity="0.65" VerticalAlignment="Center"/>
+                  <TextBlock Grid.Column="1" Text="right-click to end" FontSize="9" Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
                 </Grid>
                 <ListView x:Name="lvCpu" Grid.Row="1" Background="Transparent" BorderThickness="0"
                           Foreground="{DynamicResource TextBrush}" FontSize="11.5"
@@ -960,7 +960,7 @@
                 <TextBox x:Name="siteNameBox" Style="{StaticResource InputBox}" Margin="0,3,0,9"/>
                 <TextBlock Text="URL" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
                 <TextBox x:Name="siteUrlBox" Style="{StaticResource InputBox}" Margin="0,3,0,4"/>
-                <TextBlock Text="e.g. https://example.com" FontSize="8.5" Foreground="{DynamicResource DimBrush}" Opacity="0.65" Margin="1,0,0,8"/>
+                <TextBlock Text="e.g. https://example.com" FontSize="8.5" Foreground="{DynamicResource DimBrush}" Margin="1,0,0,8"/>
                 <TextBlock x:Name="siteAddStatus" FontSize="9" Foreground="{DynamicResource WarnTextBrush}"
                            TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
@@ -984,7 +984,7 @@
                 <TextBlock Text="TOKEN" FontSize="9" FontWeight="SemiBold" Foreground="{DynamicResource DimBrush}"/>
                 <TextBox x:Name="claudeTokenBox" Style="{StaticResource InputBox}" Margin="0,3,0,4"/>
                 <TextBlock Text="https://monitor.example.com/export/all - leave the token empty for a local server"
-                           FontSize="8.5" Foreground="{DynamicResource DimBrush}" Opacity="0.65" TextWrapping="Wrap" Margin="1,0,0,8"/>
+                           FontSize="8.5" Foreground="{DynamicResource DimBrush}" TextWrapping="Wrap" Margin="1,0,0,8"/>
                 <TextBlock x:Name="claudeSaveStatus" FontSize="9" Foreground="{DynamicResource WarnTextBrush}"
                            TextWrapping="Wrap" Margin="0,0,0,8" Visibility="Collapsed"/>
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">

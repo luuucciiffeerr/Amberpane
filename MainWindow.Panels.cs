@@ -401,15 +401,17 @@ public partial class MainWindow
         bool light = _lightTheme;
         var ramp = light ? Theme.LightRamp : Theme.DarkRamp;
         var bg = FromHsl(h, ramp.BgS, ramp.BgL);
-        var surface = FromHsl(h, ramp.SurfaceS, ramp.SurfaceL, 236);
-        var card = FromHsl(h, ramp.CardS, ramp.CardL, 224);
-        var cardAlt = FromHsl(h, ramp.CardAltS, ramp.CardAltL, 232);
-        var chip = FromHsl(h, ramp.ChipS, ramp.ChipL, 240);
+        // Surfaces are nearly opaque so the aurora glows behind them cannot wash out the
+        // text sitting on top; the translucency is now only a hint of the backdrop.
+        var surface = FromHsl(h, ramp.SurfaceS, ramp.SurfaceL, 244);
+        var card = FromHsl(h, ramp.CardS, ramp.CardL, 242);
+        var cardAlt = FromHsl(h, ramp.CardAltS, ramp.CardAltL, 246);
+        var chip = FromHsl(h, ramp.ChipS, ramp.ChipL, 248);
         // Hover is the chip surface lifted a few lightness points: it reads as the same
         // material catching light, in both themes, at any accent hue.
-        var hover = FromHsl(h, ramp.ChipS, Math.Min(0.95, ramp.ChipL + (light ? 0.030 : 0.050)), 245);
-        var line = FromHsl(h, ramp.LineS, ramp.LineL, 175);
-        var lineSoft = FromHsl(h, ramp.LineSoftS, ramp.LineSoftL, 165);
+        var hover = FromHsl(h, ramp.ChipS, Math.Min(0.95, ramp.ChipL + (light ? 0.030 : 0.050)), 250);
+        var line = FromHsl(h, ramp.LineS, ramp.LineL, 205);
+        var lineSoft = FromHsl(h, ramp.LineSoftS, ramp.LineSoftL, 190);
         var accent = FromHsl(h, ramp.AccentS, ramp.AccentL);
         var accentFill = FromHsl(h, ramp.AccentFillS, ramp.AccentFillL);
         var text = FromHsl(h, ramp.TextS, ramp.TextL);
@@ -433,9 +435,9 @@ public partial class MainWindow
         SetPalette("GreenBrush", light ? FromHsl(140, 0.55, 0.560) : FromHsl(140, 0.55, 0.680));
         SetPalette("RedBrush", light ? FromHsl(6, 0.62, 0.550) : FromHsl(6, 0.58, 0.640));
         SetPalette("YellowBrush", light ? FromHsl(43, 0.70, 0.620) : FromHsl(43, 0.62, 0.610));
-        SetPalette("GoodTextBrush", FromHsl(140, 0.62, light ? 0.300 : 0.680));
-        SetPalette("WarnTextBrush", FromHsl(43, 0.80, light ? 0.330 : 0.610));
-        SetPalette("BadTextBrush", FromHsl(6, 0.70, light ? 0.400 : 0.640));
+        SetPalette("GoodTextBrush", FromHsl(140, 0.62, light ? 0.300 : 0.740));
+        SetPalette("WarnTextBrush", FromHsl(43, 0.80, light ? 0.330 : 0.700));
+        SetPalette("BadTextBrush", FromHsl(6, 0.70, light ? 0.400 : 0.700));
 
         // Every accent *fill* carries dark ink (the selected day, the ONLINE pill, the
         // logo tile), so the live accent is the fill colour, not the text colour.
@@ -656,7 +658,6 @@ public partial class MainWindow
                 Text = host,
                 FontSize = 9,
                 Foreground = (Brush)Application.Current.FindResource("DimBrush"),
-                Opacity = 0.8,
                 TextTrimming = TextTrimming.CharacterEllipsis,
             });
 
@@ -1296,7 +1297,6 @@ public partial class MainWindow
                 Text = PlaceLabel + "  -  " + w.Updated.ToString("HH:mm", CultureInfo.InvariantCulture),
                 FontSize = 8.5,
                 Foreground = (Brush)FindResource("DimBrush"),
-                Opacity = 0.7,
             });
             return;
         }
@@ -1331,7 +1331,6 @@ public partial class MainWindow
             Text = "updated " + w.Updated.ToString("HH:mm", CultureInfo.InvariantCulture),
             FontSize = 8.5,
             Foreground = (Brush)FindResource("DimBrush"),
-            Opacity = 0.7,
             Margin = new Thickness(1, 2, 0, 0),
         });
     }

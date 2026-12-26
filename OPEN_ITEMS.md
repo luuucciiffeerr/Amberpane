@@ -15,6 +15,11 @@ the running panel visibly shows it.
   .bat, .cmd) onto the **Pinned apps** card to pin it; unit-tested. Live drag check still to do.
 ## Done
 
+- [x] **Higher-contrast UI text over the backdrop** - raised primary/dim/accent text
+  lightness and state-text colours, made cards/chips nearly opaque against the aurora glow,
+  and removed the 0.65-0.8 opacity multipliers on text in XAML/code. Verified live in a
+  screenshot and with `ThemeTests` at a 7:1 secondary-ink bar.
+
 - [x] **Reminder interrupts from the Telegram bot** — bot `Mailbox` tab + read-only
   `doGet?action=mailbox` wired to the real Apps Script Web App URL + token in Settings
   (`reminders: mailbox reachable` in the log) and confirmed working live with a real

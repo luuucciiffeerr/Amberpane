@@ -80,11 +80,14 @@ public class ThemeTests
     [InlineData(0)]
     [InlineData(108)]
     [InlineData(228)]
-    public void Secondary_text_still_passes_AA_in_both_themes(double hue)
+    [InlineData(300)]
+    public void Secondary_text_clears_AAA_in_both_themes(double hue)
     {
-        Assert.True(ContrastOf(hue, Theme.DarkRamp, text: false) >= 4.5,
+        // Secondary ink (labels, units, captions) used to sit just over AA; it now has to
+        // read as easily as body text over the pale aurora backdrop, so it clears 7:1 too.
+        Assert.True(ContrastOf(hue, Theme.DarkRamp, text: false) >= 7,
             $"dark secondary text at hue {hue}: {ContrastOf(hue, Theme.DarkRamp, false):0.0}");
-        Assert.True(ContrastOf(hue, Theme.LightRamp, text: false) >= 4.5,
+        Assert.True(ContrastOf(hue, Theme.LightRamp, text: false) >= 7,
             $"light secondary text at hue {hue}: {ContrastOf(hue, Theme.LightRamp, false):0.0}");
     }
 
