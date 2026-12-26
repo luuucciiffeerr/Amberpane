@@ -653,6 +653,7 @@ public partial class MainWindow : Window
         // A bar shows its row and nothing else: the header and the cards of the full panel
         // would otherwise be squeezed into a 200 px strip behind it.
         panelBody.Visibility = mode == WindowPlacement.Dock ? Visibility.Collapsed : Visibility.Visible;
+        UpdateRemindersVisibility();
 
         if (layoutView.Visibility != Visibility.Visible) return;
 
@@ -1049,6 +1050,7 @@ public partial class MainWindow : Window
         }
         if (_calendarDay != now.Date) { _calendarDay = now.Date; BuildCalendar(); }
         UpdateHost(now);
+        UpdateUntil();
         dayText.Text = now.ToString("yyyy") + "  -  week " + System.Globalization.ISOWeek.GetWeekOfYear(now);
         double secDeg = now.Second * 6 + now.Millisecond * 0.006;
         double minDeg = now.Minute * 6 + now.Second * 0.1;

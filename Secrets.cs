@@ -18,6 +18,7 @@ public static class Secrets
     public static class Keys
     {
         public const string ClaudeMonitorToken = "claude-monitor-token";
+        public const string ReminderMailboxToken = "reminder-mailbox-token";
     }
 
     public static string FilePath => AppData.PathOf("secrets.dat");

@@ -36,7 +36,11 @@
       </Grid>
     </Viewbox>
 
-    <Grid x:Name="panelBody" Margin="18,14,18,16">
+    <!-- ZIndex above the canvas layout surface (50): in Compact/Custom/Strip the cards live
+         in layoutView, so the in-panel dialogs (profile menu, add-site, Claude settings,
+         checklist) have to sit above those cards to be seen and clicked. The panel body
+         has no background of its own, so empty space still lets clicks through. -->
+    <Grid x:Name="panelBody" Margin="18,14,18,16" Panel.ZIndex="56">
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto"/>
         <RowDefinition Height="*"/>
@@ -442,12 +446,25 @@
                   <RowDefinition Height="Auto"/>
                   <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
+                <!-- header: the album art sits above the progress bar, in its own row, never on it -->
                 <Grid Grid.Row="0">
                   <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
                   </Grid.ColumnDefinitions>
-                  <StackPanel Margin="2,0,8,0" VerticalAlignment="Center">
+                  <Border x:Name="musicArtHost" Width="42" Height="42" CornerRadius="10" Margin="0,0,9,0"
+                          Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}"
+                          BorderThickness="1" VerticalAlignment="Center" ClipToBounds="True"
+                          ToolTip="Album art">
+                    <Grid>
+                      <TextBlock x:Name="musicNote" Text="&#x266A;" FontSize="17"
+                                 Foreground="{DynamicResource DimBrush}" Opacity="0.7"
+                                 HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                      <Image x:Name="musicArt" Stretch="UniformToFill" Visibility="Collapsed"/>
+                    </Grid>
+                  </Border>
+                  <StackPanel Grid.Column="1" Margin="0,0,8,0" VerticalAlignment="Center">
                     <TextBlock x:Name="musicTitle" Text="Nothing playing" FontSize="13" FontWeight="SemiBold"
                                Foreground="{DynamicResource TextBrush}" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="musicArtist" Text="" FontSize="11" Foreground="{DynamicResource DimBrush}"
@@ -455,10 +472,10 @@
                     <TextBlock x:Name="musicApp" Text="" FontSize="9" Foreground="{DynamicResource DimBrush}"
                                Opacity="0.7" TextTrimming="CharacterEllipsis" Margin="0,1,0,0"/>
                   </StackPanel>
-                  <Button x:Name="btnMusicMode" Grid.Column="1" Content="Queue" Click="MusicMode_Click"
+                  <Button x:Name="btnMusicMode" Grid.Column="2" Content="Queue" Click="MusicMode_Click"
                           Style="{StaticResource MiniButton}" VerticalAlignment="Top" Padding="8,2"/>
                 </Grid>
-                <Grid Grid.Row="1" Margin="0,8,0,0">
+                <Grid Grid.Row="1" Margin="0,7,0,0">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="*"/>
@@ -472,25 +489,44 @@
                     <Button Content="&#xE893;" FontFamily="{StaticResource IconFont}" Click="MusicNext_Click" Style="{StaticResource MiniButton}"
                             AutomationProperties.Name="Next track" ToolTip="Next track"/>
                   </StackPanel>
-                  <!-- the bar and the album art share this grid: the art sits centred on the bar -->
-                  <Grid x:Name="musicTrack" Grid.Column="1" Margin="9,0" VerticalAlignment="Center" MinHeight="38">
+                  <!-- the bar has this row to itself; the cover moved up into the header -->
+                  <Grid x:Name="musicTrack" Grid.Column="1" Margin="9,0" VerticalAlignment="Center" Height="18">
                     <Border Height="6" CornerRadius="3" Background="{DynamicResource ChipBrush}" VerticalAlignment="Center"/>
                     <Border x:Name="musicProgress" Height="6" CornerRadius="3" Background="{DynamicResource AccentFillBrush}"
                             HorizontalAlignment="Left" Width="0" VerticalAlignment="Center"/>
-                    <Border x:Name="musicArtHost" Width="38" Height="38" CornerRadius="9"
-                            Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource LineBrush}"
-                            BorderThickness="1" HorizontalAlignment="Center" VerticalAlignment="Center"
-                            ClipToBounds="True" Visibility="Collapsed"
-                            ToolTip="Album art">
-                      <Image x:Name="musicArt" Stretch="UniformToFill"/>
-                    </Border>
                   </Grid>
                   <TextBlock x:Name="musicTime" Grid.Column="2" Text="--:--" FontSize="9.5"
                              Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
                 </Grid>
-                <ScrollViewer Grid.Row="2" Margin="0,7,0,0" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
-                  <StackPanel x:Name="musicList"/>
-                </ScrollViewer>
+                <Grid Grid.Row="2" Margin="0,6,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel x:Name="musicList"/>
+                  </ScrollViewer>
+                  <!-- until-date timer: round progress ring, in the blank space under the player -->
+                  <StackPanel x:Name="untilHost" Grid.Column="1" Width="98" Margin="10,0,0,0"
+                              VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <Grid Width="68" Height="68" HorizontalAlignment="Center">
+                      <Ellipse x:Name="untilRingTrack" Width="68" Height="68" Stroke="{DynamicResource ChipBrush}" StrokeThickness="6"/>
+                      <Ellipse x:Name="untilRingArc" Width="68" Height="68" Stroke="{DynamicResource AccentBrush}" StrokeThickness="6"
+                               StrokeDashCap="Round" RenderTransformOrigin="0.5,0.5" Visibility="Collapsed">
+                        <Ellipse.RenderTransform>
+                          <RotateTransform Angle="-90"/>
+                        </Ellipse.RenderTransform>
+                      </Ellipse>
+                      <TextBlock x:Name="untilPercent" Text="0%" FontSize="15" FontWeight="Bold"
+                                 Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Grid>
+                    <TextBlock x:Name="untilDaysLeft" Text="" FontSize="10.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextBrush}" HorizontalAlignment="Center" Margin="0,3,0,0"
+                               TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="untilLabel" Text="" FontSize="9" Foreground="{DynamicResource DimBrush}"
+                               HorizontalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  </StackPanel>
+                </Grid>
               </Grid>
             </Grid>
           </Border>
@@ -797,7 +833,8 @@
             </Grid>
           </Border>
 
-          <Border x:Name="cardPins" Grid.Row="2" Style="{StaticResource Card}" Padding="13,11" Margin="0,0,0,12">
+          <Border x:Name="cardPins" Grid.Row="2" Style="{StaticResource Card}" Padding="13,11" Margin="0,0,0,12"
+                  AllowDrop="True" DragEnter="Pins_DragOver" DragOver="Pins_DragOver" DragLeave="Pins_DragLeave" Drop="Pins_Drop">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>
@@ -1062,6 +1099,15 @@
                      Foreground="{DynamicResource DimBrush}" VerticalAlignment="Center"/>
         </Grid>
       </Border>
+
+      <!-- reminder interrupts: an overlay only. It is not in the layout catalogue and not
+           in any preset, so it reserves no space on the panel; the layer has no background
+           so empty space lets the mouse through, and only the cards hit-test. Cards stack
+           upward from the bottom edge and stay until their tick button is pressed. -->
+      <Grid x:Name="remindersLayer" Visibility="Collapsed" Panel.ZIndex="80"
+            VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,16">
+        <StackPanel x:Name="remindersHost" VerticalAlignment="Bottom"/>
+      </Grid>
     </Grid>
   </Border>
 </Window>

@@ -73,6 +73,7 @@ public partial class MainWindow
         layoutView.Visibility = visible
             ? (Layout.IsCanvasMode ? Visibility.Visible : Visibility.Collapsed)
             : Visibility.Collapsed;
+        UpdateRemindersVisibility();
     }
 
     /// <summary>Collapsed means "do not take focus"; open means "the user may type here".</summary>

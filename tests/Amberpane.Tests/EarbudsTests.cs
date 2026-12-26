@@ -57,6 +57,33 @@ public class EarbudsTests
     public void Battery_levels_render_honestly(int value, string expected) =>
         Assert.Equal(expected, EarbudsPresentation.BatteryText(value));
 
+    [Theory]
+    [InlineData(-1, -1)]
+    [InlineData(0, 0)]
+    [InlineData(1, 20)]
+    [InlineData(3, 60)]
+    [InlineData(5, 100)]
+    [InlineData(9, 100)]
+    public void Protocol_battery_steps_become_percent(int step, int expected) =>
+        Assert.Equal(expected, EarbudsPresentation.BatteryPercent(step));
+
+    [Fact]
+    public void Raw_protocol_steps_map_to_percent_on_the_card_not_to_single_digits()
+    {
+        var state = new DeviceState { TwsConnected = true, LeftBattery = 5, RightBattery = 5, CaseBattery = 4 };
+        var snapshot = EarbudsPresentation.From(state, "Liberty 4 NC");
+
+        Assert.Equal(100, snapshot.Left);
+        Assert.Equal(100, snapshot.Right);
+        Assert.Equal(80, snapshot.Case);
+        Assert.Equal("L 100%  R 100%  case 80%", EarbudsPresentation.BatteryStatus(snapshot));
+
+        // A side the earbuds did not report stays missing instead of turning into a figure.
+        var unreported = EarbudsPresentation.From(new DeviceState { TwsConnected = true, LeftBattery = 5, RightBattery = -1 }, "Buds");
+        Assert.Equal(100, unreported.Left);
+        Assert.Equal(-1, unreported.Right);
+    }
+
     [Fact]
     public void A_missing_side_is_shown_as_missing_not_as_zero()
     {
@@ -72,9 +99,9 @@ public class EarbudsTests
         var state = new DeviceState
         {
             TwsConnected = true,
-            LeftBattery = 92,
-            RightBattery = 88,
-            CaseBattery = 76,
+            LeftBattery = 5,
+            RightBattery = 4,
+            CaseBattery = 3,
             RightCharging = true,
             FirmwareLeft = "1.2.3",
             GamingMode = true,
@@ -92,9 +119,9 @@ public class EarbudsTests
         Assert.Equal(EarbudsState.Connected, snapshot.State);
         Assert.True(snapshot.IsLive);
         Assert.Equal("Liberty 4 NC", snapshot.DeviceName);
-        Assert.Equal(92, snapshot.Left);
-        Assert.Equal(88, snapshot.Right);
-        Assert.Equal(76, snapshot.Case);
+        Assert.Equal(100, snapshot.Left);
+        Assert.Equal(80, snapshot.Right);
+        Assert.Equal(60, snapshot.Case);
         Assert.True(snapshot.RightCharging);
         Assert.Equal("Noise cancelling", snapshot.Ambient);
         Assert.Equal("Adaptive", snapshot.ModeDetail);
@@ -150,7 +177,7 @@ public class EarbudsTests
     [Fact]
     public void One_earbud_in_the_case_is_reported_as_one()
     {
-        var snapshot = EarbudsPresentation.From(new DeviceState { TwsConnected = false, LeftBattery = 50, RightBattery = -1 }, "Buds");
+        var snapshot = EarbudsPresentation.From(new DeviceState { TwsConnected = false, LeftBattery = 5, RightBattery = -1 }, "Buds");
         Assert.Equal("One earbud connected", snapshot.Detail);
     }
 

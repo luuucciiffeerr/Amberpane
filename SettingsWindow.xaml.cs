@@ -116,6 +116,15 @@ public partial class SettingsWindow : Window
                     CopyDiagnostics, "Copy"),
                 Action("Open the data folder", "Preferences, the encrypted secret store and the logs live here.",
                     () => OpenFolder(AppData.Dir), "Open folder"),
+                Toggle("Show the until-date timer",
+                    "The round countdown ring in the clock card, under the music player.",
+                    () => _panel.Prefs.Until.Enabled, v => _panel.Prefs.Until.Enabled = v),
+                Text("Until timer start date",
+                    "yyyy-MM-dd. Seeded with the first day the panel ran.",
+                    () => _panel.Prefs.Until.StartDate, v => _panel.Prefs.Until.StartDate = v),
+                Text("Until timer target date",
+                    "yyyy-MM-dd. Defaults to the next 6 May, which is 16 Ordibehesht.",
+                    () => _panel.Prefs.Until.TargetDate, v => _panel.Prefs.Until.TargetDate = v),
             },
         });
 
@@ -163,6 +172,17 @@ public partial class SettingsWindow : Window
                     () => _panel.Prefs.ClaudeMonitorToken, v => _panel.Prefs.ClaudeMonitorToken = v),
                 Text("AI usage status file", "Optional fallback: a status.json on this PC.",
                     () => _panel.Prefs.ClaudeStatusPath, v => _panel.Prefs.ClaudeStatusPath = v),
+
+                Text("Reminder mailbox URL", "The reminder bot's Apps Script /exec URL. Empty keeps the mailbox off and makes no request.",
+                    () => _panel.Prefs.Reminders.Url, v => _panel.Prefs.Reminders.Url = v),
+                Secret("Reminder mailbox token", "Matches WIDGET_TOKEN in the bot's Script Properties. Stored encrypted, never in prefs.json.",
+                    () => _panel.Prefs.RemindersToken, v => _panel.Prefs.RemindersToken = v),
+                Number("Reminder poll seconds", "10 to 300. How often the panel checks the read-only mailbox for fired reminders.",
+                    () => _panel.Prefs.Reminders.PollSeconds,
+                    v => _panel.Prefs.Reminders.PollSeconds = (int)Math.Round(Math.Clamp(v, 10, 300))),
+                Action("Test reminder mailbox", "Asks the mailbox for its recent items and reports how many came back (never the titles).",
+                    () => _ = TestRemindersAsync(), "Test"),
+
                 Action("Connection checklist",
                     "Shows, line by line, what is missing between this panel and the phone: installed, running, token, API, and whether the phone answers.",
                     () => _panel.ShowConnectionChecklist("Connection checklist"), "Show"),
@@ -1123,6 +1143,25 @@ public partial class SettingsWindow : Window
     }
 
     // ---------------- actions ----------------
+
+    /// <summary>The Settings "Test" button for the reminder mailbox: one request, a count
+    /// in the status line, and never a reminder title.</summary>
+    private async Task TestRemindersAsync()
+    {
+        SetStatus("Checking the reminder mailbox...");
+        try
+        {
+            var res = await RemindersClient.FetchAsync(_panel.Prefs.Reminders.Url, _panel.Prefs.RemindersToken, CancellationToken.None);
+            SetStatus(res.Ok
+                ? "Reminder mailbox answered: " + res.Items.Count + " item" + (res.Items.Count == 1 ? "" : "s") + " waiting."
+                : "Reminder mailbox: " + res.Error);
+        }
+        catch (Exception ex)
+        {
+            SetStatus("Reminder mailbox: " + ex.Message);
+        }
+        _panel.RefreshIntegrationState();
+    }
 
     private void SearchCity()
     {

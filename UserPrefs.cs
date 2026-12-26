@@ -272,6 +272,34 @@ public class TodoPrefs
     public string ToolFolder { get; set; } = "";
 }
 
+/// <summary>
+/// The until-date countdown drawn as a ring in the clock card. Empty dates are seeded on
+/// first use: start = the day it is first seen, target = the next 6 May (16 Ordibehesht).
+/// </summary>
+public class UntilTimerPrefs
+{
+    public bool Enabled { get; set; } = true;
+    public string StartDate { get; set; } = "";
+    public string TargetDate { get; set; } = "";
+
+    /// <summary>Fills missing or malformed dates; returns true when something changed.</summary>
+    public bool EnsureSeeded(DateTime today)
+    {
+        bool changed = false;
+        if (!UntilTimer.TryParse(StartDate, out _))
+        {
+            StartDate = UntilTimer.Format(today.Date);
+            changed = true;
+        }
+        if (!UntilTimer.TryParse(TargetDate, out _))
+        {
+            TargetDate = UntilTimer.Format(UntilTimer.NextTarget(today));
+            changed = true;
+        }
+        return changed;
+    }
+}
+
 public class UserPrefs
 {
     public MotionPrefs Motion { get; set; } = new();
@@ -339,6 +367,8 @@ public class UserPrefs
     public BatteryPrefs Battery { get; set; } = new();
     public TodoPrefs Todo { get; set; } = new();
     public AppearancePrefs Appearance { get; set; } = new();
+    public UntilTimerPrefs Until { get; set; } = new();
+    public RemindersPrefs Reminders { get; set; } = new();
 
     // Off by default: the event log records that a notification arrived and from which
     // app, but not its title, so a log shared for support does not leak message text.
@@ -351,6 +381,10 @@ public class UserPrefs
     public string ClaudeMonitorUrl { get; set; } = "";
     [JsonIgnore] public string ClaudeMonitorToken { get; set; } = "";
     public string ClaudeStatusPath { get; set; } = "";
+
+    // Optional reminder mailbox (the Telegram bot's read-only /exec endpoint). Off by
+    // default. The token lives in the secret store (DPAPI), never in prefs.json.
+    [JsonIgnore] public string RemindersToken { get; set; } = "";
 
     // Unknown keys written by a newer build are carried through a save instead of
     // being silently dropped, so downgrading and upgrading cannot lose settings.
@@ -381,6 +415,10 @@ public class UserPrefs
                 {
                     if (p.Sites.Count == 0) p.Sites = DefaultSites();
                     p.ClaudeMonitorToken = Secrets.Get(Secrets.Keys.ClaudeMonitorToken) ?? "";
+                    p.RemindersToken = Secrets.Get(Secrets.Keys.ReminderMailboxToken) ?? "";
+                    // First run of the until timer: seed start = today, target = next 6 May
+                    // once, so the counter does not reset every launch.
+                    if (p.Until.EnsureSeeded(DateTime.Today)) p.Save();
                     if (!string.IsNullOrEmpty(legacyToken))
                     {
                         Secrets.Set(Secrets.Keys.ClaudeMonitorToken, legacyToken);
@@ -395,6 +433,8 @@ public class UserPrefs
         catch (Exception ex) { Log.Write("prefs load failed: " + ex.Message); }
         var fresh = new UserPrefs();
         fresh.ClaudeMonitorToken = Secrets.Get(Secrets.Keys.ClaudeMonitorToken) ?? "";
+        fresh.RemindersToken = Secrets.Get(Secrets.Keys.ReminderMailboxToken) ?? "";
+        fresh.Until.EnsureSeeded(DateTime.Today);
         return fresh;
     }
 
@@ -438,8 +478,9 @@ public class UserPrefs
     {
         try
         {
-            // The token is never part of the JSON; it goes to the secret store.
+            // Tokens are never part of the JSON; they go to the secret store.
             Secrets.Set(Secrets.Keys.ClaudeMonitorToken, ClaudeMonitorToken);
+            Secrets.Set(Secrets.Keys.ReminderMailboxToken, RemindersToken);
             var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
             AppData.WriteAtomic(FilePath, json);
         }

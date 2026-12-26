@@ -91,7 +91,11 @@ public partial class MainWindow
         _lastWeather = DateTime.MinValue;
         _lastRates = DateTime.MinValue;
         _lastClaude = DateTime.MinValue;
+        _lastReminderPoll = DateTime.MinValue;
+        _reminderFailures = 0;
+        _reminderOkLogged = false;
 
+        UpdateUntil(true);
         if (!Prefs.Weather.IsConfigured) ApplyWeatherNotConfigured();
         if (!Prefs.Rates.Configured) ApplyRatesNotConfigured();
         if (string.IsNullOrWhiteSpace(Prefs.ClaudeMonitorUrl) && string.IsNullOrWhiteSpace(Prefs.ClaudeStatusPath))

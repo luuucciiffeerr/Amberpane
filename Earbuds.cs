@@ -95,6 +95,14 @@ public static class EarbudsPresentation
         _ => "Transport",
     };
 
+    /// <summary>
+    /// The Soundcore protocol reports battery as six coarse steps (0-5), not percent:
+    /// the official SoundcoreDesk app shows the same value as Clamp(step, 0, 5) * 20.
+    /// A negative step means the earbuds did not report that side at all.
+    /// </summary>
+    public static int BatteryPercent(int step) =>
+        step < 0 ? -1 : Math.Clamp(step, 0, 5) * 20;
+
     /// <summary>0-100, or "--" when the earbuds did not report that side.</summary>
     public static string BatteryText(int value) => value < 0 ? "--" : value + "%";
 
@@ -135,9 +143,11 @@ public static class EarbudsPresentation
             State = EarbudsState.Connected,
             Detail = state.TwsConnected ? "Both earbuds connected" : "One earbud connected",
             DeviceName = deviceName,
-            Left = state.LeftBattery,
-            Right = state.RightBattery,
-            Case = state.CaseBattery,
+            // Raw protocol steps (0-5), converted here so every display path sees percent
+            // and the card agrees with SoundcoreDesk (100%, not 5%).
+            Left = BatteryPercent(state.LeftBattery),
+            Right = BatteryPercent(state.RightBattery),
+            Case = BatteryPercent(state.CaseBattery),
             LeftCharging = state.LeftCharging,
             RightCharging = state.RightCharging,
             TwsConnected = state.TwsConnected,

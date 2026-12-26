@@ -68,6 +68,7 @@ public partial class MainWindow
     private int _catScale = 1;
 
     private DateTime _calendarDay = DateTime.MinValue;
+    private string _untilKey = "";
     private DateTime _lastWeather = DateTime.MinValue;
     private DateTime _lastRates = DateTime.MinValue;
     private bool _weatherIdleShown;               // "not configured" is drawn once, not every poll
@@ -102,6 +103,7 @@ public partial class MainWindow
         BuildCalendar();
         BuildBackgroundAnimation();
         InitCat();
+        InitReminders();
         CleanOutbox();
 
         profileOverlay.MouseLeftButtonUp += (_, e) =>
@@ -263,6 +265,10 @@ public partial class MainWindow
                 // One more local reading, on its own schedule: the battery costs one
                 // kernel call and does nothing at all while its widget is off.
                 await BatteryStageAsync(ct).ConfigureAwait(false);
+
+                // The Telegram bot's read-only reminder mailbox. Off until a URL is set,
+                // on its own schedule, and it can never hold up another panel.
+                await RemindersStageAsync(ct).ConfigureAwait(false);
 
                 if (!App.NetworkOff && IsWidgetEnabled("notifications") &&
                     (DateTime.UtcNow - _lastReceived).TotalSeconds > Prefs.Notifications.EffectivePollSeconds)
@@ -1099,7 +1105,7 @@ public partial class MainWindow
         {
             pinsHost.Children.Add(new TextBlock
             {
-                Text = "No pins yet. Use + Add to pick any app.",
+                Text = "No pins yet. Drop a shortcut here, or use + Add.",
                 FontSize = 10,
                 Foreground = (Brush)FindResource("DimBrush"),
                 TextWrapping = TextWrapping.Wrap,
@@ -1172,6 +1178,57 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>Drag feedback: only a supported shortcut lights the card up.</summary>
+    private void Pins_DragOver(object sender, DragEventArgs e)
+    {
+        bool ok = TryGetDroppedPaths(e.Data, out var paths) && Array.Exists(paths, PinDrop.IsSupported);
+        e.Effects = ok ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Handled = true;
+        if (ok) cardPins.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
+        else cardPins.ClearValue(Border.BorderBrushProperty);
+    }
+
+    private void Pins_DragLeave(object sender, DragEventArgs e)
+        => cardPins.ClearValue(Border.BorderBrushProperty);
+
+    /// <summary>Dropping a desktop shortcut (or several) pins it; duplicates and
+    /// unsupported files are ignored with a one-line toast.</summary>
+    private void Pins_Drop(object sender, DragEventArgs e)
+    {
+        cardPins.ClearValue(Border.BorderBrushProperty);
+        e.Handled = true;
+        if (!TryGetDroppedPaths(e.Data, out var paths)) return;
+
+        var added = PinDrop.Resolve(paths, Prefs.Pins);
+        if (added.Count == 0)
+        {
+            Toast(Array.Exists(paths, PinDrop.IsSupported)
+                ? "That app is already pinned."
+                : "Drop a shortcut or program to pin it (.lnk, .exe, .url, .bat, .cmd).");
+            return;
+        }
+        foreach (var pin in added) Prefs.Pins.Add(pin);
+        Prefs.Save();
+        BuildPins();
+        Toast(added.Count == 1 ? "Pinned " + added[0].Name : "Pinned " + added.Count + " apps");
+    }
+
+    private static bool TryGetDroppedPaths(System.Windows.IDataObject data, out string[] paths)
+    {
+        paths = Array.Empty<string>();
+        try
+        {
+            if (!data.GetDataPresent(DataFormats.FileDrop)) return false;
+            if (data.GetData(DataFormats.FileDrop) is string[] list && list.Length > 0)
+            {
+                paths = list;
+                return true;
+            }
+        }
+        catch { }
+        return false;
+    }
+
     private void PinAdd_Click(object sender, RoutedEventArgs e)
     {
         var dlg = new OpenFileDialog
@@ -1195,6 +1252,62 @@ public partial class MainWindow
     /// turned on; with it off the strip simply counts Gregorian days, so the card is
     /// never half-empty and never lies about which calendar it is showing.
     /// </summary>
+    /// <summary>
+    /// The round until-date ring in the clock card. Pure date arithmetic: it is only
+    /// touched when the day or the configured dates change, not every tick.
+    /// </summary>
+    private void UpdateUntil(bool force = false)
+    {
+        var today = DateTime.Today;
+        var u = Prefs.Until;
+        string key = today.ToString(UntilTimer.DateFormat, CultureInfo.InvariantCulture) +
+                     "|" + u.Enabled + "|" + u.StartDate + "|" + u.TargetDate;
+        if (!force && key == _untilKey) return;
+        _untilKey = key;
+
+        var p = UntilTimer.Compute(today, u);
+        if (!p.Valid)
+        {
+            untilHost.Visibility = Visibility.Collapsed;
+            return;
+        }
+        untilHost.Visibility = Visibility.Visible;
+        untilPercent.Text = p.Percent + "%";
+
+        untilDaysLeft.Text = p.State == "done"
+            ? "Done"
+            : p.DaysLeft + (p.DaysLeft == 1 ? " day left" : " days left");
+
+        if (UntilTimer.TryParse(u.TargetDate, out var target))
+        {
+            var (_, jm, jd) = ToJalali(target);
+            untilLabel.Text = jd + " " + JalaliMonths[jm - 1] + " \u00B7 " +
+                              target.ToString("d MMM", CultureInfo.InvariantCulture);
+        }
+        else
+        {
+            untilLabel.Text = "";
+        }
+
+        // An Ellipse's dash lengths are measured in stroke thicknesses, so the full
+        // perimeter is pi * (diameter - thickness) / thickness units. A small minimum
+        // sliver shows that the countdown has started once the fraction rounds to 0.
+        const double diameter = 68, thickness = 6;
+        double perimeter = Math.PI * (diameter - thickness) / thickness;
+        double arc = Math.Clamp(p.Fraction, 0, 1);
+        if (arc <= 0.0005)
+        {
+            untilRingArc.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            untilRingArc.Visibility = Visibility.Visible;
+            double visible = Math.Max(arc, 0.02);
+            untilRingArc.StrokeDashArray = new DoubleCollection { perimeter * visible, perimeter };
+            untilRingArc.StrokeDashOffset = 0;
+        }
+    }
+
     private bool UsesPersianCalendar =>
         string.Equals(Prefs.Calendar.Secondary, "persian", StringComparison.OrdinalIgnoreCase);
 
@@ -1458,7 +1571,8 @@ public partial class MainWindow
             musicArtist.Text = "Start music in any app";
             musicApp.Text = "";
             musicArt.Source = null;
-            musicArtHost.Visibility = Visibility.Collapsed;
+            musicArt.Visibility = Visibility.Collapsed;
+            musicNote.Visibility = Visibility.Visible;
             btnMusicPlay.Content = "\uE768";
             musicTime.Text = "--:--";
             SetProgress(0);
@@ -1474,9 +1588,10 @@ public partial class MainWindow
         musicArtist.Text = st.Artist;
         musicApp.Text = ShortApp(st.App);
         musicArt.Source = st.Art;
-        // The art now sits centred on the progress bar, so an empty frame would float
-        // over the bar for apps that expose no cover (radio streams, some players).
-        musicArtHost.Visibility = st.Art == null ? Visibility.Collapsed : Visibility.Visible;
+        // The cover sits in the header above the bar. Apps without a cover keep the
+        // placeholder note; they never show an empty frame over the bar.
+        musicArt.Visibility = st.Art == null ? Visibility.Collapsed : Visibility.Visible;
+        musicNote.Visibility = st.Art == null ? Visibility.Visible : Visibility.Collapsed;
         btnMusicPlay.Content = st.IsPlaying ? "\uE769" : "\uE768";
         // The glyph is the button's only content, so the accessible name and the tooltip
         // have to say which way it will go - a glyph means nothing in a screen reader.
