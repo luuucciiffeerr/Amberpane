@@ -1212,7 +1212,7 @@ public partial class MainWindow : Window
             RenderSpark(spCpuTemp, hostTemp, Series["cputemp"], 100, 170);
             RenderSpark(spGpuTemp, hostTemp, Series["gputemp"], 100, 170);
 
-            double peak = Math.Max(1.0, Series["net"].Snapshot().Max());
+            double peak = Math.Max(1.0, Series["net"].Max());
             // hold the scale with a slow decay so the network line does not jump
             _netScale = Math.Max(peak, _netScale * 0.97);
             RenderSpark(spNet, hostNet, Series["net"], _netScale, 170);
@@ -1253,7 +1253,15 @@ public partial class MainWindow : Window
             pl.RenderTransform = shift;
         }
         // Slide the freshly drawn line in from one step so it scrolls smoothly
-        // instead of snapping a pixel row each tick.
+        // instead of snapping a pixel row each tick. Motion Off or Reduced skips the
+        // slide entirely: the line simply appears in its new place, and seven sparklines
+        // stop keeping the compositor awake for 170 ms of every second.
+        if (!Motion.Enabled || Motion.Reduced)
+        {
+            shift.BeginAnimation(TranslateTransform.XProperty, null);
+            shift.X = 0;
+            return;
+        }
         double step = n > 1 ? w / (n - 1) : 0;
         shift.BeginAnimation(TranslateTransform.XProperty,
             new DoubleAnimation(step, 0, TimeSpan.FromMilliseconds(slideMs))

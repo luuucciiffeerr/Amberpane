@@ -3,6 +3,49 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-26 - Premium UI/UX pass, compact fit fix, until ring centred, runtime trims
+
+**Compact fit.** The Compact preset's first row started at y=34, under the 40 px header line,
+so the runtime clearance shift pushed the whole canvas down and left the bottom cards flush
+with the window edge (process tables and the Claude card cut mid-row). `CompactRects` now
+starts at y=44 and ends at y=812 on the 828 canvas: 12 px gaps in the left column, 10 px in
+the middle and right rail, 16 px of clear air at the bottom, the AI usage card took height
+from pinned apps (which sizes to its rows). Two layout tests pin this down: every Compact
+card starts below the header line, ends above the bottom air, and no two overlap. Live
+`--dump-layout` shows all bottom cards ending at 812 and the screenshot shows the window
+background below them.
+
+**Until ring centred.** The countdown ring under the music player was right-aligned past the
+queue area. `untilHost` now lives between two equal star columns, so it sits on the music
+column's midline under the controls and progress bar; the queue/lyrics text wraps in the
+space to its left.
+
+**Design system polish (UI/UX Pro Max principles, existing identity kept).**
+- App-wide keyboard focus ring: `FocusVisualStyle` keyed to `SystemParameters.FocusVisualStyleKey`
+  (2 px accent outline, -3 margin, no layout shift) applies to every focusable control;
+  `InputBox` also lights its border on hover/focus and uses the accent selection brush.
+- `HoverBrush` palette token (accent-tinted, one step above `ChipBrush`), set in
+  `ApplyThemeColors` for both dark and light ramps; list/tile hover states use it.
+- `PillButton` and `TileButton` hover as a translucent state layer over the control's own
+  fill (the TextBrush veil at 0.08) instead of replacing the background, so accent-filled
+  buttons stay accent under the pointer; disabled buttons dim to 0.45.
+- `TextOptions.TextFormattingMode="Display"` on the main window (already on Settings/Todo).
+- Reminder cards: 440 px wide, 14/10 padding, 16 radius, GPU drop shadow (`RenderingBias.Performance`),
+  13 px title, 36x36 tick button (was 32), named automation peers.
+- Automation names added for the Settings revert button; the music play/pause button keeps
+  its name in sync with its glyph.
+
+**Runtime.**
+- `SystemMetrics.SampleNet` caches the chosen adapter for 15 s (and re-picks on read failure)
+  instead of enumerating `NetworkInterface.GetAllNetworkInterfaces()` every second.
+- `RingBuffer.Max()` scales the net sparkline without a `Snapshot()` copy each tick.
+- Sparkline slide animation is skipped when motion is off or reduced.
+- Measured idle after restart: 0.73% average CPU over 20 s (16 cores), 440 MB working set.
+
+**Verified:** build 0 warnings, 327 tests green (two new layout tests), `dotnet format`
+clean, scrub clean. Published to dist, deployed to the Startup exe, restarted; screenshot
+confirms the compact layout, centred until ring, and bottom air; settings/docs regenerated.
+
 ## 2026-12-26 - Earbud battery, music cover, until timer, overlay z-order, pins drop, reminder pop-ups
 
 **Earbud battery.** `Earbuds.cs` now maps the Soundcore protocol's raw 0-5 battery steps to
@@ -40,8 +83,9 @@ no auto-dismiss; cards persist across restarts; hidden in dock/island-collapsed)
 Integrations: URL, token (DPAPI `reminder-mailbox-token`), poll seconds, Test.
 
 **Verified:** build 0 warnings, 325 tests green, `dotnet format` clean, scrub clean. Deployed
-to the Startup exe and restarted: window at -1600,0 1600x828, `Until` seeded, music cover and
-ring visible in Compact, profile overlay opened above the Compact cards and closed with its X.
+to the Startup exe and restarted: window placed on the second monitor's full work area, `Until`
+seeded, music cover and ring visible in Compact, profile overlay opened above the Compact cards
+and closed with its X.
 Reminder mailbox exercised against a local loopback mock (two cards appeared, newest at the
 bottom; ticking via UIA removed one card and wrote `Dismissed`; it stayed erased on the next
 poll; restart restored the remaining card). Test prefs/store were cleaned up afterwards.

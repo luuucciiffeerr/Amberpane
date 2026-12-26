@@ -71,29 +71,35 @@ public static class LayoutPresets
         ("ai-usage", 1282, 439, 300, 213),
         ("earbuds", 1282, 664, 300, 148));
 
-    // Tighter chrome, not smaller cards: the outer margin drops from 18/52 to 10/34 and the
-    // column gap from 16 to 8, which widens the main column from 812 to 844. Cards keep the
-    // sizes their content needs, so nothing clips - the first attempt shrank them and the
-    // quick toggles, the calendar strip and the process rows all overflowed.
+    // Tighter chrome, not smaller cards: the outer margin drops from 18/52 to 10 and the
+    // column gap from 16 to 8, which widens the main column from 812 to 844.
+    //
+    // The first row starts at y=44, below the 40 px header line, and the last row ends at
+    // y=812: 16 px of clear air at the bottom of the 828 canvas. Starting at 34 and relying
+    // on the runtime header-clearance shift pushed the whole canvas down 8 px and left the
+    // bottom cards flush with the window edge, where their last rows were clipped. Gaps are
+    // 12 px down the left column and 10 px in the middle and right rail, so every card reads
+    // as its own surface; the AI usage card took the height from pinned apps (which sizes to
+    // its rows) so a full account list is no longer cut mid-row.
     private static readonly IReadOnlyDictionary<string, RectD> CompactRects = Table(
-        ("phone-primary", 10, 34, 420, 209),
-        ("notifications", 10, 253, 420, 477),
-        ("phone-secondary", 10, 740, 420, 80),
-        ("clock-calendar", 438, 34, 844, 208),
-        ("calendar-strip", 438, 253, 844, 82),
-        ("pc-cpu", 438, 345, 134, 122),
-        ("pc-ram", 580, 345, 134, 122),
-        ("pc-gpu", 722, 345, 134, 122),
-        ("pc-temps", 864, 345, 134, 122),
-        ("pc-disk", 1006, 345, 134, 122),
-        ("pc-net", 1148, 345, 134, 122),
-        ("process-ram", 438, 477, 418, 331),
-        ("process-cpu", 864, 477, 418, 331),
-        ("pc-battery", 1290, 34, 300, 104),
-        ("launcher-profiles", 1290, 150, 300, 164),
-        ("pinned-apps", 1290, 326, 300, 145),
-        ("earbuds", 1290, 483, 300, 150),
-        ("ai-usage", 1290, 645, 300, 160));
+        ("phone-primary", 10, 44, 420, 209),
+        ("notifications", 10, 265, 420, 455),
+        ("phone-secondary", 10, 732, 420, 80),
+        ("clock-calendar", 438, 44, 844, 208),
+        ("calendar-strip", 438, 264, 844, 82),
+        ("pc-cpu", 438, 356, 134, 122),
+        ("pc-ram", 580, 356, 134, 122),
+        ("pc-gpu", 722, 356, 134, 122),
+        ("pc-temps", 864, 356, 134, 122),
+        ("pc-disk", 1006, 356, 134, 122),
+        ("pc-net", 1148, 356, 134, 122),
+        ("process-ram", 438, 488, 418, 324),
+        ("process-cpu", 864, 488, 418, 324),
+        ("pc-battery", 1290, 44, 300, 104),
+        ("launcher-profiles", 1290, 158, 300, 164),
+        ("pinned-apps", 1290, 332, 300, 116),
+        ("earbuds", 1290, 458, 300, 150),
+        ("ai-usage", 1290, 618, 300, 194));
 
     // One row, for a bar along the top or bottom edge. The row is as tall as the phone card
     // needs (209), so the quick toggles sit inside their card instead of spilling past it.

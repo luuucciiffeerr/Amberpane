@@ -172,6 +172,37 @@ public class LayoutEngineTests
     }
 
     [Fact]
+    public void Compact_starts_below_the_header_and_leaves_air_at_the_bottom()
+    {
+        // 42 is the header line plus its 2 px guard (see CanvasClearance); 816 leaves 12 px
+        // of clear air above the 828 canvas edge. Starting higher (or ending lower) is what
+        // made the runtime clearance shift push the bottom cards flush to the window edge.
+        var rects = LayoutPresets.Find(LayoutPresets.Compact)!.Rects;
+        foreach (var widget in WidgetCatalog.All)
+        {
+            var r = rects[widget.Descriptor.Id];
+            Assert.True(r.Y >= 42, $"compact/{widget.Descriptor.Id} starts at y {r.Y}, under the header line");
+            Assert.True(r.Y + r.H <= 816.01,
+                $"compact/{widget.Descriptor.Id} ends at {r.Y + r.H}; needs 12 px of bottom air");
+        }
+    }
+
+    [Fact]
+    public void Compact_cards_do_not_overlap()
+    {
+        var rects = LayoutPresets.Find(LayoutPresets.Compact)!.Rects.ToList();
+        for (int i = 0; i < rects.Count; i++)
+            for (int j = i + 1; j < rects.Count; j++)
+            {
+                var a = rects[i].Value;
+                var b = rects[j].Value;
+                bool overlap = a.X < b.X + b.W - 0.01 && b.X < a.X + a.W - 0.01 &&
+                               a.Y < b.Y + b.H - 0.01 && b.Y < a.Y + a.H - 0.01;
+                Assert.False(overlap, $"compact cards overlap: {rects[i].Key} and {rects[j].Key}");
+            }
+    }
+
+    [Fact]
     public void Edits_are_kept_per_preset_so_switching_does_not_lose_them()
     {
         var prefs = new LayoutPrefs { Preset = LayoutPresets.Compact };

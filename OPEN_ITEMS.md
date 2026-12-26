@@ -17,12 +17,17 @@ the running panel visibly shows it.
   `doGet?action=mailbox` and the panel overlay built and verified against a local mock (cards
   stack upward bottom-centre, tick erases locally and stays dismissed, cards survive restart,
   no timer). Waiting for the real Apps Script URL + token in Settings and one real reminder.
-- [ ] **Premium design system + UI/UX pass (UI/UX Pro Max)** — next: analyze the app, establish
-  a premium design system, improve typography, spacing, hierarchy, colour, micro-interactions,
-  responsive layouts and accessibility without losing any functionality; add runtime/hardware
-  optimisations that keep every feature.
-
 ## Done
+
+- [x] **Premium design system + UI/UX pass (UI/UX Pro Max)** and **runtime optimisation** —
+  app-wide 2 px accent keyboard focus ring, `HoverBrush` token and translucent hover layer on
+  pill/tile buttons, disabled dimming, accent selection brush, display text rendering, 36 px
+  reminder tick and elevated reminder cards with a GPU shadow, automation names for the
+  Settings revert button and play/pause state; network adapter cached for 15 s (was enumerated
+  every second), `RingBuffer.Max()` without per-tick snapshot copies, sparkline slide skipped
+  under reduced motion. Idle 0.73% avg CPU. Compact layout no longer clips: cards start at
+  y=44 and end at 812 on the 828 canvas with 16 px bottom air (two new layout tests); the
+  until-date ring now sits centred under the music bar instead of right-aligned.
 
 - [x] **Music player cover bug** — album art moved into its own header row above the progress
   bar; bar now has its row to itself (verified on the running panel).

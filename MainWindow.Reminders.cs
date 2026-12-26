@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 
 namespace Amberpane;
@@ -52,17 +53,17 @@ public partial class MainWindow
             Width = 4,
             CornerRadius = new CornerRadius(2),
             Background = accent,
-            Margin = new Thickness(0, 1, 10, 1),
+            Margin = new Thickness(0, 2, 12, 2),
         };
 
         var title = new TextBlock
         {
             Text = item.Title,
-            FontSize = 12.5,
+            FontSize = 13,
             FontWeight = FontWeights.SemiBold,
             Foreground = text,
             TextWrapping = TextWrapping.Wrap,
-            MaxHeight = 54,
+            MaxHeight = 56,
             TextTrimming = TextTrimming.CharacterEllipsis,
         };
 
@@ -75,16 +76,16 @@ public partial class MainWindow
         {
             Text = "\uE823",
             FontFamily = (FontFamily)FindResource("IconFont"),
-            FontSize = 10,
+            FontSize = 10.5,
             Foreground = dim,
             VerticalAlignment = VerticalAlignment.Center,
         });
         when.Children.Add(new TextBlock
         {
             Text = ReminderFormat.When(item),
-            FontSize = 10.5,
+            FontSize = 11,
             Foreground = dim,
-            Margin = new Thickness(5, 0, 0, 0),
+            Margin = new Thickness(6, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             TextTrimming = TextTrimming.CharacterEllipsis,
         });
@@ -98,15 +99,15 @@ public partial class MainWindow
             Style = (Style)FindResource("PillButton"),
             Content = "\uE73E",
             FontFamily = (FontFamily)FindResource("IconFont"),
-            FontSize = 13,
+            FontSize = 14,
             FontWeight = FontWeights.Bold,
             Foreground = new SolidColorBrush(Color.FromRgb(0x0B, 0x12, 0x0A)),
             Background = (Brush)FindResource("AccentFillBrush"),
             BorderBrush = Brushes.Transparent,
-            Width = 32,
-            Height = 32,
+            Width = 36,
+            Height = 36,
             Padding = new Thickness(0),
-            Margin = new Thickness(10, 0, 0, 0),
+            Margin = new Thickness(12, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
             ToolTip = "Done \u2014 erase this reminder",
         };
@@ -124,16 +125,28 @@ public partial class MainWindow
 
         var card = new Border
         {
-            Width = 420,
-            Margin = new Thickness(0, 0, 0, 8),
-            Padding = new Thickness(12, 10, 10, 10),
-            CornerRadius = new CornerRadius(14),
+            Width = 440,
+            Margin = new Thickness(0, 0, 0, 10),
+            Padding = new Thickness(14, 12, 10, 12),
+            CornerRadius = new CornerRadius(16),
             Background = (Brush)FindResource("CardAltBrush"),
             BorderBrush = (Brush)FindResource("LineBrush"),
             BorderThickness = new Thickness(1),
             HorizontalAlignment = HorizontalAlignment.Center,
             Tag = item.Id,
             Child = grid,
+            // A soft drop shadow lifts the card off the panel behind it. RenderingBias is
+            // Performance so the blur runs on the GPU; there are only as many shadows as
+            // cards waiting to be ticked.
+            Effect = new DropShadowEffect
+            {
+                BlurRadius = 24,
+                ShadowDepth = 5,
+                Direction = 270,
+                Opacity = 0.45,
+                Color = Colors.Black,
+                RenderingBias = RenderingBias.Performance,
+            },
         };
         tick.Click += (_, _) => DismissReminder(item.Id, card);
 

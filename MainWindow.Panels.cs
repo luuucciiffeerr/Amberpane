@@ -410,6 +410,9 @@ public partial class MainWindow
         var card = FromHsl(h, ramp.CardS, ramp.CardL, 224);
         var cardAlt = FromHsl(h, ramp.CardAltS, ramp.CardAltL, 232);
         var chip = FromHsl(h, ramp.ChipS, ramp.ChipL, 240);
+        // Hover is the chip surface lifted a few lightness points: it reads as the same
+        // material catching light, in both themes, at any accent hue.
+        var hover = FromHsl(h, ramp.ChipS, Math.Min(0.95, ramp.ChipL + (light ? 0.030 : 0.050)), 245);
         var line = FromHsl(h, ramp.LineS, ramp.LineL, 175);
         var lineSoft = FromHsl(h, ramp.LineSoftS, ramp.LineSoftL, 165);
         var accent = FromHsl(h, ramp.AccentS, ramp.AccentL);
@@ -422,6 +425,7 @@ public partial class MainWindow
         SetPalette("CardBrush", card);
         SetPalette("CardAltBrush", cardAlt);
         SetPalette("ChipBrush", chip);
+        SetPalette("HoverBrush", hover);
         SetPalette("LineBrush", line);
         SetPalette("LineSoftBrush", lineSoft);
         SetPalette("AccentBrush", accent);
@@ -494,7 +498,7 @@ public partial class MainWindow
 
     private static readonly string[] AnimatedPalette =
     {
-        "BgBrush", "SurfaceBrush", "CardBrush", "CardAltBrush", "ChipBrush",
+        "BgBrush", "SurfaceBrush", "CardBrush", "CardAltBrush", "ChipBrush", "HoverBrush",
         "LineBrush", "LineSoftBrush", "AccentBrush", "AccentFillBrush",
         // Text and state colours move with the theme, so they have to be mutable too.
         "TextBrush", "DimBrush", "GreenBrush", "RedBrush", "YellowBrush",
@@ -788,7 +792,7 @@ public partial class MainWindow
             ToolTip = "Remove " + site.Name,
             Child = removeGlyph,
         };
-        remove.MouseEnter += (_, _) => remove.Background = (Brush)Application.Current.FindResource("ChipBrush");
+        remove.MouseEnter += (_, _) => remove.Background = (Brush)Application.Current.FindResource("HoverBrush");
         remove.MouseLeave += (_, _) => remove.Background = Brushes.Transparent;
         remove.MouseLeftButtonUp += (_, e) => { e.Handled = true; RemoveSite(site); };
 
@@ -1072,7 +1076,7 @@ public partial class MainWindow
             Child = grid,
             ToolTip = p.Browser + "  -  " + p.Key,
         };
-        border.MouseEnter += (_, _) => border.Background = (Brush)FindResource("ChipBrush");
+        border.MouseEnter += (_, _) => border.Background = (Brush)FindResource("HoverBrush");
         border.MouseLeave += (_, _) => border.Background = Brushes.Transparent;
         border.MouseLeftButtonUp += (_, _) => LaunchInProfile(site, p);
         return border;
@@ -1145,7 +1149,7 @@ public partial class MainWindow
                 ToolTip = pin.Path,
                 ContextMenu = BuildPinMenu(pin),
             };
-            border.MouseEnter += (_, _) => border.Background = (Brush)FindResource("ChipBrush");
+            border.MouseEnter += (_, _) => border.Background = (Brush)FindResource("HoverBrush");
             border.MouseLeave += (_, _) => border.Background = Brushes.Transparent;
             border.MouseLeftButtonUp += (_, _) => LaunchPin(pin);
             pinsHost.Children.Add(border);
@@ -1574,6 +1578,7 @@ public partial class MainWindow
             musicArt.Visibility = Visibility.Collapsed;
             musicNote.Visibility = Visibility.Visible;
             btnMusicPlay.Content = "\uE768";
+            System.Windows.Automation.AutomationProperties.SetName(btnMusicPlay, "Play");
             musicTime.Text = "--:--";
             SetProgress(0);
             _lyrics = null;
@@ -2655,7 +2660,7 @@ public partial class MainWindow
             },
         };
         System.Windows.Automation.AutomationProperties.SetName(close, "Remove received");
-        close.MouseEnter += (_, _) => close.Background = (Brush)FindResource("ChipBrush");
+        close.MouseEnter += (_, _) => close.Background = (Brush)FindResource("HoverBrush");
         close.MouseLeave += (_, _) => close.Background = Brushes.Transparent;
         close.Click += (_, _) => HideReceived(item);
         Grid.SetColumn(close, 3);

@@ -11,6 +11,9 @@
     <SolidColorBrush x:Key="CardBrush" Color="#FF172614"/>
     <SolidColorBrush x:Key="CardAltBrush" Color="#FF1E3319"/>
     <SolidColorBrush x:Key="ChipBrush" Color="#FF24381F"/>
+    <!-- One step lighter than ChipBrush: the hover/press surface for pills, tiles and rows.
+         Re-tinted with the accent in ApplyThemeColors, like every other palette token. -->
+    <SolidColorBrush x:Key="HoverBrush" Color="#FF2D4727"/>
     <SolidColorBrush x:Key="LineBrush" Color="#FF25391F"/>
     <SolidColorBrush x:Key="LineSoftBrush" Color="#FF1A2916"/>
     <SolidColorBrush x:Key="TextBrush" Color="#FFE9F2E6"/>
@@ -33,6 +36,20 @@
     <SolidColorBrush x:Key="MintBrush" Color="#FF5FC9A8"/>
 
     <FontFamily x:Key="IconFont">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
+
+    <!-- Keyboard focus ring: a 2 px accent outline outside the control, so every focusable
+         control (including the custom-templated pill, tile, switch and segment styles) has
+         a visible, consistent focus state without shifting layout by a single pixel. -->
+    <Style x:Key="{x:Static SystemParameters.FocusVisualStyleKey}">
+      <Setter Property="Control.Template">
+        <Setter.Value>
+          <ControlTemplate>
+            <Border BorderBrush="{DynamicResource AccentBrush}" BorderThickness="2"
+                    CornerRadius="10" Margin="-3" SnapsToDevicePixels="True"/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
 
     <!-- ============ cards ============ -->
     <!-- One radius for every card, set from code so the Appearance page can move it. -->
@@ -64,18 +81,29 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="9"
-                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                    Padding="{TemplateBinding Padding}"
-                    RenderTransformOrigin="0.5,0.5">
-              <Border.RenderTransform>
+            <!-- The hover state is a translucent state layer on top of the button's own fill,
+                 not a replacement fill: an accent-filled button (selected day, the reminder
+                 tick, a lit profile pill) stays accent under the pointer, while chip buttons
+                 still visibly lift. Works in both themes because the veil is TextBrush. -->
+            <Grid RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform>
                 <ScaleTransform x:Name="sc" ScaleX="1" ScaleY="1"/>
-              </Border.RenderTransform>
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            </Border>
+              </Grid.RenderTransform>
+              <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="9"
+                      BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                      Padding="{TemplateBinding Padding}">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <Border x:Name="veil" CornerRadius="9" Background="{DynamicResource TextBrush}"
+                      Opacity="0" IsHitTestVisible="False"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="veil" Property="Opacity" Value="0.08"/>
                 <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Trigger.EnterActions>
@@ -131,6 +159,15 @@
       <Setter Property="Padding" Value="7,4"/>
       <Setter Property="FontSize" Value="11"/>
       <Setter Property="CaretBrush" Value="{DynamicResource AccentBrush}"/>
+      <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+      <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource DimBrush}"/>
+        </Trigger>
+        <Trigger Property="IsKeyboardFocused" Value="True">
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        </Trigger>
+      </Style.Triggers>
     </Style>
 
     <!-- ============ quick-setting tile ============ -->
@@ -142,18 +179,21 @@
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="Button">
-            <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="13"
-                    Width="70" Height="66" RenderTransformOrigin="0.5,0.5">
-              <Border.RenderTransform>
+            <Grid Width="70" Height="66" RenderTransformOrigin="0.5,0.5">
+              <Grid.RenderTransform>
                 <ScaleTransform x:Name="sc" ScaleX="1" ScaleY="1"/>
-              </Border.RenderTransform>
-              <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                <TextBlock x:Name="glyph" FontFamily="{StaticResource IconFont}" FontSize="17"
-                           HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
-                <TextBlock x:Name="label" Text="{TemplateBinding Content}" FontSize="9.5" Margin="0,5,0,0"
-                           HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
-              </StackPanel>
-            </Border>
+              </Grid.RenderTransform>
+              <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="13">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                  <TextBlock x:Name="glyph" FontFamily="{StaticResource IconFont}" FontSize="17"
+                             HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                  <TextBlock x:Name="label" Text="{TemplateBinding Content}" FontSize="9.5" Margin="0,5,0,0"
+                             HorizontalAlignment="Center" Foreground="{TemplateBinding Foreground}"/>
+                </StackPanel>
+              </Border>
+              <Border x:Name="veil" CornerRadius="13" Background="{DynamicResource TextBrush}"
+                      Opacity="0" IsHitTestVisible="False"/>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="Tag" Value="wifi"><Setter TargetName="glyph" Property="Text" Value="&#xE701;"/></Trigger>
               <Trigger Property="Tag" Value="bluetooth"><Setter TargetName="glyph" Property="Text" Value="&#xE702;"/></Trigger>
@@ -161,7 +201,10 @@
               <Trigger Property="Tag" Value="ringer"><Setter TargetName="glyph" Property="Text" Value="&#xE767;"/></Trigger>
               <Trigger Property="Tag" Value="flashlight"><Setter TargetName="glyph" Property="Text" Value="&#xE706;"/></Trigger>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="bd" Property="Opacity" Value="0.85"/>
+                <Setter TargetName="veil" Property="Opacity" Value="0.08"/>
+              </Trigger>
+              <Trigger Property="IsEnabled" Value="False">
+                <Setter TargetName="bd" Property="Opacity" Value="0.45"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
                 <Trigger.EnterActions>

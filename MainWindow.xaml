@@ -5,6 +5,7 @@
         WindowStyle="None" Background="{DynamicResource BgBrush}"
         ResizeMode="NoResize" ShowInTaskbar="True" Topmost="True"
         SnapsToDevicePixels="True" UseLayoutRounding="True"
+        TextOptions.TextFormattingMode="Display"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
         Loaded="Window_Loaded" SourceInitialized="Window_SourceInitialized"
         Deactivated="Window_Deactivated" Closing="Window_Closing">
@@ -502,13 +503,17 @@
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
                   </Grid.ColumnDefinitions>
-                  <ScrollViewer VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
+                  <ScrollViewer Grid.Column="0" VerticalScrollBarVisibility="Hidden" HorizontalScrollBarVisibility="Disabled">
                     <StackPanel x:Name="musicList"/>
                   </ScrollViewer>
-                  <!-- until-date timer: round progress ring, in the blank space under the player -->
-                  <StackPanel x:Name="untilHost" Grid.Column="1" Width="98" Margin="10,0,0,0"
-                              VerticalAlignment="Center" HorizontalAlignment="Right">
+                  <!-- until-date timer: round progress ring, dead centre under the player bar.
+                       Equal star columns either side keep it on the music column's midline, and
+                       the queue/lyrics list wraps in the space to its left instead of pushing
+                       the ring out to the right edge. -->
+                  <StackPanel x:Name="untilHost" Grid.Column="1" Width="98"
+                              VerticalAlignment="Center" HorizontalAlignment="Center">
                     <Grid Width="68" Height="68" HorizontalAlignment="Center">
                       <Ellipse x:Name="untilRingTrack" Width="68" Height="68" Stroke="{DynamicResource ChipBrush}" StrokeThickness="6"/>
                       <Ellipse x:Name="untilRingArc" Width="68" Height="68" Stroke="{DynamicResource AccentBrush}" StrokeThickness="6"

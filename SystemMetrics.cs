@@ -27,6 +27,14 @@ public sealed class RingBuffer
         for (int k = 0; k < _buf.Length; k++) o[k] = _buf[(_i + k) % _buf.Length];
         return o;
     }
+    /// <summary>Largest sample without copying the ring (used to scale the network sparkline).</summary>
+    public double Max()
+    {
+        double m = 0;
+        for (int k = 0; k < Count; k++)
+            if (_buf[k] > m) m = _buf[k];
+        return m;
+    }
 }
 
 /// <summary>CPU / RAM / GPU / disk / network sampling plus cheap process enumeration.</summary>
@@ -148,32 +156,59 @@ public sealed class SystemMetrics : IDisposable
         return bad.Any(b => tag.Contains(b));
     }
 
+    // Re-enumerating every adapter through NetworkInterface.GetAllNetworkInterfaces() once a
+    // second was the biggest single cost in the metrics tick (the WMI-backed list builds
+    // fresh objects for every NIC, virtual ones included). The adapter choice changes only
+    // when a cable is plugged, Wi-Fi switches, or an adapter comes up, so it is picked again
+    // every 15 s and immediately on a read failure; byte counters are still read every tick.
+    private NetworkInterface? _netNic;
+    private DateTime _netPickAt;
+
+    private NetworkInterface? PickNetNic()
+    {
+        var now = DateTime.UtcNow;
+        if (_netNic != null && (now - _netPickAt).TotalSeconds < 15) return _netNic;
+        _netPickAt = now;
+        var nics = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(n => n.OperationalStatus == OperationalStatus.Up)
+            .Where(n => n.NetworkInterfaceType is not NetworkInterfaceType.Loopback
+                                                and not NetworkInterfaceType.Tunnel)
+            .Where(n => !IsVirtual(n))
+            .ToList();
+
+        var wired = nics.FirstOrDefault(n => n.NetworkInterfaceType
+            is NetworkInterfaceType.Ethernet
+            or NetworkInterfaceType.GigabitEthernet
+            or NetworkInterfaceType.FastEthernetT
+            or NetworkInterfaceType.FastEthernetFx);
+        _netNic = wired
+                  ?? nics.FirstOrDefault(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)
+                  ?? nics.FirstOrDefault();
+        return _netNic;
+    }
+
     private void SampleNet()
     {
         try
         {
-            var nics = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up)
-                .Where(n => n.NetworkInterfaceType is not NetworkInterfaceType.Loopback
-                                                    and not NetworkInterfaceType.Tunnel)
-                .Where(n => !IsVirtual(n))
-                .ToList();
-
-            var wired = nics.FirstOrDefault(n => n.NetworkInterfaceType
-                is NetworkInterfaceType.Ethernet
-                or NetworkInterfaceType.GigabitEthernet
-                or NetworkInterfaceType.FastEthernetT
-                or NetworkInterfaceType.FastEthernetFx);
-            var chosen = wired
-                         ?? nics.FirstOrDefault(n => n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211)
-                         ?? nics.FirstOrDefault();
+            var chosen = PickNetNic();
 
             if (chosen == null) { NetAvailable = false; NetMBps = 0; return; }
 
             NetInterfaceName = chosen.Name;
             NetInterfaceWired = chosen.NetworkInterfaceType != NetworkInterfaceType.Wireless80211;
 
-            var stats = chosen.GetIPStatistics();
+            IPInterfaceStatistics stats;
+            try { stats = chosen.GetIPStatistics(); }
+            catch
+            {
+                // The cached adapter went away (unplugged, disabled, removed): re-pick next tick.
+                _netNic = null;
+                _netPickAt = DateTime.MinValue;
+                NetAvailable = false;
+                NetMBps = 0;
+                return;
+            }
             long bytes = stats.BytesReceived + stats.BytesSent;
             var now = DateTime.UtcNow;
             string key = chosen.Id;

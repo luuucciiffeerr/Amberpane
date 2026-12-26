@@ -991,6 +991,7 @@ public partial class SettingsWindow : Window
                 Style = (Style)FindResource("PillButton"),
                 ToolTip = "Put this setting back to how it was when the window opened",
             };
+            System.Windows.Automation.AutomationProperties.SetName(revert, "Revert " + field.Label);
             revert.Click += RevertRow_Click;
             Grid.SetColumn(revert, 1);
             grid.Children.Add(revert);
