@@ -13,11 +13,19 @@ the running panel visibly shows it.
   (Windows had Bluetooth off during verification).
 - [ ] **Pinned apps drag and drop** — implemented: drag a shortcut/program (.lnk, .exe, .url,
   .bat, .cmd) onto the **Pinned apps** card to pin it; unit-tested. Live drag check still to do.
-- [ ] **Reminder interrupts from the Telegram bot** — bot `Mailbox` tab + read-only
-  `doGet?action=mailbox` and the panel overlay built and verified against a local mock (cards
-  stack upward bottom-centre, tick erases locally and stays dismissed, cards survive restart,
-  no timer). Waiting for the real Apps Script URL + token in Settings and one real reminder.
 ## Done
+
+- [x] **Reminder interrupts from the Telegram bot** — bot `Mailbox` tab + read-only
+  `doGet?action=mailbox` wired to the real Apps Script Web App URL + token in Settings
+  (`reminders: mailbox reachable` in the log) and confirmed working live with a real
+  reminder. Card stacking, local tick dismissal and persistence across restart were verified
+  against a local mock earlier.
+
+- [x] **Remove the animated backlight; random per-launch backdrop** — removed the stepped
+  second sheen band and its timer/`Motion.Changed` hooks; the background is a random pattern
+  of four soft aurora glows generated fresh each launch (`AuroraPattern.Generate`) behind one
+  static accent sheen. Verified on the running panel across two launches: different patterns,
+  dark and readable, no pale wash, idle 0.62 %.
 
 - [x] **Premium design system + UI/UX pass (UI/UX Pro Max)** and **runtime optimisation** —
   app-wide 2 px accent keyboard focus ring, `HoverBrush` token and translucent hover layer on

@@ -60,17 +60,16 @@ Then check: does it still end cleanly at level **Off** (instant state, no leftov
 opacity)? Does it still read correctly at **Reduced**? Does the panel's idle CPU stay where
 it was?
 
-## The ambient second accent
+## Ambient background (static)
 
-The panel carries two sheen bands: the accent, and a second one 32 degrees further round the
-wheel. The second fades in and out and drifts a little, on a **two-second step** - not an
-animation - over a 96-second cycle, so the panel breathes instead of sitting on one colour.
+The backdrop is painted once at launch from a random pattern: four large soft colour glows
+(`AuroraPattern.Generate`) at random positions, sizes and hue offsets, behind one static
+accent sheen band. Nothing in the background moves and no timer drives it, so the idle
+budget is untouched.
 
-It is stepped because it was measured: the equivalent storyboard cost 3.75 % of the machine
-against a 1.05 % baseline, while stepping costs 1.06 %. See `D21` in `docs/DECISIONS.md`.
-
-It obeys the same gates as everything else: `Motion.Enabled`, reduced motion (where it is
-left still at a fixed opacity), the speed multiplier, and the tray's **Pause animations**.
+The animated "second accent" (D21) was removed on 2026-12-26 at the owner's request: the
+stepped pale band read as an unsmooth wash that made the whole panel hard to read. See D27
+in `docs/DECISIONS.md`.
 
 ## Performance
 

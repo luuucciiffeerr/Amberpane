@@ -4,6 +4,39 @@ using System.Windows.Media;
 
 namespace Amberpane;
 
+/// <summary>One soft glow in the per-launch background pattern, in canvas coordinates.</summary>
+public readonly record struct AuroraOrbSpec(double X, double Y, double Size, double Alpha, double HueOffset);
+
+/// <summary>
+/// The per-launch background pattern: a handful of large, soft colour glows scattered at
+/// random positions, sizes and hue offsets. Pure maths on a caller's <see cref="Random"/> so
+/// every launch paints a new backdrop and tests can pin the bounds instead of a picture.
+/// Static by design - no timer and no per-frame work drives it.
+/// </summary>
+public static class AuroraPattern
+{
+    public const int OrbCount = 4;
+    public const double MinSize = 360, MaxSize = 680;
+    public const double MinAlpha = 22, MaxAlpha = 42;
+    public const int HueSpread = 34;
+
+    public static AuroraOrbSpec[] Generate(Random rng, double width, double height)
+    {
+        var orbs = new AuroraOrbSpec[OrbCount];
+        for (int i = 0; i < OrbCount; i++)
+        {
+            double size = MinSize + rng.NextDouble() * (MaxSize - MinSize);
+            orbs[i] = new AuroraOrbSpec(
+                rng.NextDouble() * width - size * 0.35,
+                rng.NextDouble() * height - size * 0.35,
+                size,
+                MinAlpha + rng.NextDouble() * (MaxAlpha - MinAlpha),
+                rng.Next(-HueSpread, HueSpread + 1));
+        }
+        return orbs;
+    }
+}
+
 /// <summary>
 /// The two look knobs that are about the panel's own surface rather than its palette: how
 /// the background behind the cards is painted, and how round the cards are.

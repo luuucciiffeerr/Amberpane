@@ -226,7 +226,11 @@ the Classic canvas has **no slack**. Every column's rows already sum to exactly 
 the body is tall, so a new card can only be drawn by taking height from an existing row -
 the question was which row, because that decides how many other widgets' rectangles move.
 
-## D21 - A second accent, stepped rather than animated (2026-12-09)
+## D21 - A second accent, stepped rather than animated (2026-12-09) - SUPERSEDED by D27
+
+> **Superseded 2026-12-26 (D27):** the owner reported the stepped band as an unsmooth pale
+> wash that made the panel hard to read. It was removed; the backdrop is the static
+> per-launch random aurora again.
 
 The owner asked for the panel's colour to stop being one flat accent: a second colour, a
 little further round the wheel, that the panel drifts towards and back "gently, in a fluid
@@ -429,3 +433,22 @@ ourselves keeps the owner's visible state honest. The cost is that ARMOURY CRATE
 does not reflect a switch made here, and `DSTS(0x00120075)` reads a constant, so the power
 plan is the only public source of truth. On a non-ASUS PC the thermal write fails plainly and
 the toast says so instead of pretending the profile changed.
+
+## D27 - The backdrop is a random static pattern, not an animated band (2026-12-26)
+
+The owner reported the animated second accent from D21 as "a low frame rate unsmooth pale
+whiteish pattern that makes the entire app pale and hard to read" and asked for it to be
+removed in favour of a background pattern generated at random on every launch, as before.
+
+**Chosen:** remove `sheenSecond`, the stepped timer (`ApplyLiquidMotion` /
+`StepLiquidAccent`) and the `Motion.Changed` / `Motion.Stretch` hooks that existed only
+for it. The backdrop is the original per-launch aurora again: `AuroraPattern.Generate`
+(pure, in `Appearance.cs`) scatters four large soft glows at random positions, sizes and
+hue offsets behind one static accent sheen band. Nothing animates and no timer runs, so
+idle cost is only the launch-time paint. `AuroraPatternTests` pins the bounds and that
+different seeds produce different patterns.
+
+**Why:** the band was full-window, stepped every two seconds (a visible snap in a pale wash
+over translucent cards), and it fought text contrast instead of supporting it. A static
+random pattern keeps the "never looks the same twice" quality with no recurring repaint or
+readability cost.

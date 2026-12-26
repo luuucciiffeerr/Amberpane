@@ -3,6 +3,31 @@
 Newest first. One entry per phase/commit of substance: what was done, what was verified,
 what is next.
 
+## 2026-12-26 - Animated second accent removed; random per-launch backdrop restored
+
+The owner reported the breathing second sheen (D21) as an unsmooth pale wash that made the
+whole panel hard to read, and asked for it to be removed and for a new random pattern on
+every launch, as before.
+
+**Removed:** `sheenSecond` from `MainWindow.xaml`; `BuildLiquidAccent`,
+`ApplyLiquidMotion`, `StepLiquidAccent`, `SecondAccentShift`, `_sheenSecondStop`,
+`_liquidTimer`, `_liquidPhase` from `MainWindow.Panels.cs`; and the `Motion.Changed`
+event and `Motion.Stretch` helper that existed only for it (`Motion.Paused` is a plain
+property again). No background timer or per-frame work is left.
+
+**Random per-launch backdrop:** the original aurora is back as a pure generator,
+`AuroraPattern.Generate` in `Appearance.cs`: four large soft glows at random positions,
+sizes (360-680), alpha (22-42) and hue offsets (-34..+34), painted once at launch behind the
+single static accent sheen band. `AuroraPatternTests` pins different seeds -> different
+patterns, same seed -> same pattern, and every orb in bounds.
+
+**Verified:** build 0 warnings, 330 tests green, format + scrub clean. Published to dist,
+deployed to the Startup exe. Two consecutive launches differed across the backdrop (mean
+absolute channel difference 4.37 on a 6 px sample grid) while both screenshots stayed dark
+with readable text; no pale wash. Idle after warmup: 0.62 % average CPU over 20 s, 435 MB
+working set; `reminders: mailbox reachable` still logged. Docs D21 marked superseded, D27
+added, MOTION and PUBLISH_CHECKLIST updated.
+
 ## 2026-12-26 - Premium UI/UX pass, compact fit fix, until ring centred, runtime trims
 
 **Compact fit.** The Compact preset's first row started at y=34, under the 40 px header line,
